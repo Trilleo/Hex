@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Version 1.12.3
+
 ### New Features
 
 #### Block Highlight
