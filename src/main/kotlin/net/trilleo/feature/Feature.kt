@@ -5,7 +5,9 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.network.chat.Component
+import net.minecraft.world.level.chunk.LevelChunk
 import net.trilleo.config.ConfigCategory
 
 /**
@@ -57,6 +59,15 @@ interface Feature {
 
     /** The local player left the world. */
     fun onWorldLeave(client: Minecraft) {}
+
+    /**
+     * A chunk arrived on the client — newly in range, or re-sent whole. Runs on the client thread. Keep it
+     * cheap: a player flying fast loads dozens of these a second, so queue work for a tick rather than doing it.
+     */
+    fun onChunkLoad(level: ClientLevel, chunk: LevelChunk) {}
+
+    /** A chunk left the client. Anything held about it should be dropped. */
+    fun onChunkUnload(level: ClientLevel, chunk: LevelChunk) {}
 
     /**
      * An incoming game chat message. Return `false` to swallow it (hide it from the chat), `true` to let

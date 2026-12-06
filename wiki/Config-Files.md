@@ -19,6 +19,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `reminders.json`      | [Reminders](Reminders) and their panel settings                                    | ✅                               |
 | `regions.json`        | [Regions](Regions) and their settings                                              | ✅                               |
 | `highlights.json`     | [Entity highlight](Entity-Highlight) rules and their settings                      | ✅                               |
+| `block_highlights.json` | [Block highlight](Block-Highlight) rules and their settings                      | ✅                               |
 | `chathighlights.json` | [Chat highlight](Chat-Highlight) rules and their settings                          | ✅                               |
 | `suggest.json`        | [Command suggestions](Command-Suggestions) *settings*                              | ✅                               |
 | `notebook.json`       | [Notebook](Notebook) *display settings* — sort, previews, layout, spacing, opacity | ✅                               |

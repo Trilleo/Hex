@@ -753,6 +753,61 @@ Note that a glow drawn through terrain shows you where something is before you c
 than most of what Hex does, which is why it is opt-in per rule rather than on by default; see the note on Hypixel's
 rules in the [README](../README.md).
 
+## Block highlight
+
+Pick the block types you are looking for and every one of them in the loaded world gets a coloured box around it, so a
+vein of Mithril or a gemstone pocket stands out from across a cave. A rule can name as many block types as you like:
+Mithril is six different blocks, and one rule outlines all of them in one colour.
+
+Open the list from the **Block Highlight** tab of `/hexa config`, with `/hexa blocks edit`, or by binding **Open Block
+Highlights** under Options → Controls → **Hex**.
+
+### Making one
+
+- **Look at a block** and press **Add this** in the list, run `/hexa blocks add`, or bind **Highlight Block You Look
+  At**. Hex makes a rule for that block, named after it and set to the island you are on, and opens it. If a rule
+  already has that block, that rule opens instead.
+- **Presets…** offers ready-made rules: Mithril, Titanium, Glacite, Umber, Tungsten and treasure chests for mining,
+  the twelve gemstones, and the vanilla ores. Clicking one copies it into your rules, where you can change it like any
+  other. `/hexa blocks preset mithril` does the same from chat.
+- **Add empty** makes a blank rule for you to fill in.
+
+### Choosing blocks
+
+The **Blocks** row of a rule opens the block picker: every block in the game with its icon, searchable by name or id.
+Click a block to add it to the rule, click it again to take it out. **Selected** shows only the rule's own blocks.
+Inside the rule editor, **Add this block** adds whatever your crosshair is on without leaving the screen.
+
+### Settings per rule
+
+- **Island** — the island the rule works on, as the scoreboard shows it. Blank means everywhere.
+- **Outline colour** — the box colour, or Chroma for one that flows through the rainbow.
+- **Range** — how far away a block is still outlined.
+- **See through walls (X-ray)** — off by default. See below.
+
+The list shows each rule's colour and how many of its blocks are in range right now, so you can tell a rule works
+without walking around looking for one.
+
+### Visible blocks only, unless you say otherwise
+
+By default only a block with at least one face open to the world is outlined — next to air, water, glass, a slab or
+anything else you can see past — and the box is hidden behind terrain like the block itself. A vein buried in stone is
+not shown, and nothing appears that you could not already see.
+
+**See through walls** changes both: hidden blocks count, and boxes draw through everything. That is X-ray. Hypixel's
+rules forbid it and can get you banned, so leave it off there.
+
+### Tab settings
+
+**Default colour** for rules without one, **Fill opacity** (0% draws the edges only), **Outline width**, **Most drawn at
+once** — only the nearest this many are outlined, so a rule for a common block cannot flood the screen — **Chroma
+speed**, and **Skyblock only**.
+
+### Limits
+
+Only loaded chunks can be searched, so nothing past your render distance is found. A chunk holding more than 1024
+matching blocks keeps only the first 1024; the list says so when that happens.
+
 ## Chat highlight
 
 The words you care about, picked out of chat in a colour you choose. A rule watches for a piece of text, and when a

@@ -12,6 +12,7 @@ switched to chroma the way any other colour is chosen: click the swatch beside t
 | [Item customization](Item-Customization) | The item's name                  | Item Customization tab |
 | [Chat highlight](Chat-Highlight)         | The highlighted words            | Chat Highlight tab     |
 | [Entity highlight](Entity-Highlight)     | The glow outline                 | Entity Highlight tab   |
+| [Block highlight](Block-Highlight)       | The block outline boxes          | Block Highlight tab    |
 | [Regions](Regions)                       | The box, cylinder or sphere      | Regions tab            |
 | [Reminders](Reminders)                   | Panel background, text and flash | Reminders tab          |
 | [Titles](Titles)                         | Both lines of an alert title     | Titles tab             |

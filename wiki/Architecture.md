@@ -43,6 +43,7 @@ what it needs:
 | `onClientTick(client)`          | Every client tick                                                                       |
 | `onHudRender(extractor, delta)` | Draw the feature's HUD overlay, once per frame                                          |
 | `onWorldJoin` / `onWorldLeave`  | Connection lifecycle                                                                    |
+| `onChunkLoad` / `onChunkUnload` | A chunk arrived on or left the client                                                   |
 | `onChatReceive(message)`        | Return `false` to swallow the message                                                   |
 | `onChatModify(message)`         | Return a replacement for a message every feature has allowed                            |
 | `onShutdown()`                  | Flush unsaved config                                                                    |
@@ -50,7 +51,7 @@ what it needs:
 The two chat hooks are separate because Fabric's two events are: `ALLOW_GAME` can only swallow a message and
 `MODIFY_GAME` can only replace it. They fire in that order, so a swallowed message never reaches `onChatModify`.
 
-Features are Kotlin `object`s, one package each: `attack`, `chat`, `freecam`, `hand`, `highlight`, `itemcustom`,
+Features are Kotlin `object`s, one package each: `attack`, `blockhighlight`, `chat`, `freecam`, `hand`, `highlight`, `itemcustom`,
 `keybind`, `notebook`, `region`, `reminder`, `sensitivity`, `suggest`, `update`.
 
 ## The event hub

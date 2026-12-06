@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer
 import net.minecraft.client.KeyMapping
 import net.minecraft.resources.Identifier
 import net.trilleo.attack.AttackModeFeature
+import net.trilleo.blockhighlight.BlockHighlightFeature
 import net.trilleo.chat.ChatHighlightFeature
 import net.trilleo.feature.Features
 import net.trilleo.freecam.FreecamFeature
@@ -58,6 +59,7 @@ object Hex : ClientModInitializer {
         // the same tick's reminder dispatch, so a region-armed reminder starts counting without a tick's lag.
         Features.register(RegionFeature)
         Features.register(HighlightFeature)
+        Features.register(BlockHighlightFeature)
         Features.register(ReminderFeature)
         Features.register(NotebookFeature)
         Features.register(SuggestFeature)

@@ -30,6 +30,7 @@
 - [Reminders](Reminders)
 - [Regions](Regions)
 - [Entity highlight](Entity-Highlight)
+- [Block highlight](Block-Highlight)
 - [Chat highlight](Chat-Highlight)
 - [Notebook](Notebook)
 - [Command suggestions](Command-Suggestions)

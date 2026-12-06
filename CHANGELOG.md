@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### New Features
+
+#### Block Highlight
+
++ Added **Block highlight**: choose block types and every one of them in the loaded world gets a coloured box around
+  it, so a Mithril vein or a gemstone pocket stands out from across a cave.
+    + One rule can name any number of blocks, with its own colour (chroma included), island and range.
+    + Pick blocks in a searchable block picker with icons, or look at a block and press **Add this**, run
+      `/hexa blocks add`, or bind **Highlight Block You Look At**.
+    + **Presets…** adds ready-made rules for Mithril, Titanium, Glacite, Umber, Tungsten, treasure chests, all twelve
+      gemstones and the vanilla ores. `/hexa blocks preset <name>` does the same from chat.
+    + Only blocks with a face open to the world are outlined, and terrain hides the boxes like the blocks themselves.
+      A per-rule **See through walls (X-ray)** switch exists for places where that is allowed — not Hypixel.
+    + Tab settings for the default colour, fill opacity, outline width, how many boxes to draw at once, chroma speed
+      and Skyblock only. Rules are saved in `config/hex/block_highlights.json` and follow config profiles.
+
+### Technical Details
+
+#### Block Highlight
+
++ New `net.trilleo.blockhighlight` package. `BlockScanner` scans each chunk once on arrival, skipping any 16³ section
+  whose palette cannot hold a wanted block, within a 3 ms budget per tick, nearest chunks first. It rescans only when a
+  fingerprint of the live rules changes, so colour and range sliders never trigger a rescan.
++ New `ClientLevelMixin` hooks `ClientLevel.sendBlockUpdated`, so the changed block and its six neighbours are judged
+  again on the next tick. Edge blocks of neighbouring chunks are judged again when a chunk loads.
++ `BlockHighlightRenderer` draws through the game's gizmo shapes, as region previews do, so there is no render code of
+  its own. Boxes are depth tested unless the rule sees through walls.
++ `Feature` gains `onChunkLoad` / `onChunkUnload`, fed from Fabric's `ClientChunkEvents` in `Features`.
+
 ## Version 1.12.2
 
 ### New Features

@@ -19,7 +19,7 @@ title screen it is the only way in, since the command needs a chat box and the k
 ## How the menu is laid out
 
 - **Tabs down the side**, one per feature: Keybinds, Freecam, Hand, Item Customization, Sounds, Titles, Reminders,
-  Regions, Entity Highlight, Command Suggestions, trilleo.net Sync, Updates. Each feature contributes its own tab, so the
+  Regions, Entity Highlight, Block Highlight, Command Suggestions, trilleo.net Sync, Updates. Each feature contributes its own tab, so the
   sidebar reflects what the mod actually has.
 - **A search box** filters settings across *all* tabs at once, so you can find a setting without knowing which feature
   owns it.
@@ -55,6 +55,7 @@ A few lists are deliberately not caught by a tab reset, because they are data ra
 | **Reminders**           | The [reminder](Reminders) panel's position, scale, colours and row count; chroma speed; snooze length          |
 | **Regions**             | [Region](Regions) drawing, names, through-walls, colours and chroma speed, default radius, exit margin         |
 | **Entity Highlight**    | The [highlight rules](Entity-Highlight) list, scan interval, default glow colour, chroma speed                 |
+| **Block Highlight**     | The [block rules](Block-Highlight) list, presets, default colour, fill, outline width, box limit, chroma speed |
 | **Chat Highlight**      | The [chat highlight rules](Chat-Highlight) list, default colour, and its [chroma](Chroma-Text) speed and width |
 | **Command Suggestions** | Everything about [command suggestions](Command-Suggestions), and the dashboard                                 |
 | **trilleo.net Sync**    | [trilleo.net sync](Trilleo-Sync): linking and uploads — per installation, never part of a profile              |

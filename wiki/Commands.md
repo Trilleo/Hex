@@ -19,6 +19,7 @@ Run `/hexa` on its own to see the mod version and which subcommands exist. Runni
 | `/hexa remind …`    | [Reminders](Reminders)                        |
 | `/hexa region …`    | [Regions](Regions)                            |
 | `/hexa highlight …` | [Entity highlight](Entity-Highlight)          |
+| `/hexa blocks …`    | [Block highlight](Block-Highlight)            |
 | `/hexa chat …`      | [Chat highlight](Chat-Highlight)              |
 | `/hexa note …`      | [Notebook](Notebook)                          |
 | `/hexa suggest …`   | [Command suggestions](Command-Suggestions)    |
@@ -117,6 +118,26 @@ Every capture ends by opening the region for editing. See [Regions](Regions).
 
 `nearby` prints names as Hex reads them, with Hypixel's colour codes and invisible padding stripped — those are the
 strings a rule matches against, so it is what to copy from. See [Entity highlight](Entity-Highlight).
+
+## Block highlight
+
+```
+/hexa blocks add [name]       — a rule for the block under your crosshair, then opens it
+/hexa blocks preset <name>    — add a ready-made rule (Tab completes the names)
+/hexa blocks presets          — open the presets screen
+/hexa blocks list             — every rule, and how many of its blocks are in range now
+/hexa blocks edit             — open the block rules list
+```
+
+`name` only labels the new rule; the block is the one you are looking at. If a rule already has that block, it is
+opened instead:
+
+```
+/hexa blocks add mithril
+/hexa blocks preset ruby
+```
+
+See [Block highlight](Block-Highlight).
 
 ## Chat highlight
 

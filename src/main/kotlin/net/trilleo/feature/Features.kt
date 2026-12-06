@@ -3,6 +3,7 @@ package net.trilleo.feature
 import com.mojang.blaze3d.platform.InputConstants
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
@@ -170,6 +171,14 @@ object Features {
             // The next server may be another account, and a profile ID must never carry across to it.
             SkyblockProfile.reset()
             features.forEach { if (it.enabled) it.onWorldLeave(client) }
+        }
+
+        ClientChunkEvents.CHUNK_LOAD.register { level, chunk ->
+            features.forEach { if (it.enabled) it.onChunkLoad(level, chunk) }
+        }
+
+        ClientChunkEvents.CHUNK_UNLOAD.register { level, chunk ->
+            features.forEach { if (it.enabled) it.onChunkUnload(level, chunk) }
         }
 
         ClientReceiveMessageEvents.ALLOW_GAME.register { message, _ ->
