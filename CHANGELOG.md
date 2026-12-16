@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Version 1.12.4
+
 ### New Features
 
 #### Share to Chat
