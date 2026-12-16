@@ -32,6 +32,7 @@
 - [Entity highlight](Entity-Highlight)
 - [Block highlight](Block-Highlight)
 - [Chat highlight](Chat-Highlight)
+- [Share to chat](Share-to-Chat)
 - [Notebook](Notebook)
 - [Command suggestions](Command-Suggestions)
 - [trilleo.net sync](Trilleo-Sync)

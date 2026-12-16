@@ -21,6 +21,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `highlights.json`     | [Entity highlight](Entity-Highlight) rules and their settings                      | ✅                               |
 | `block_highlights.json` | [Block highlight](Block-Highlight) rules and their settings                      | ✅                               |
 | `chathighlights.json` | [Chat highlight](Chat-Highlight) rules and their settings                          | ✅                               |
+| `chat_share.json`     | [Share to chat](Share-to-Chat) settings and the panel's last choices               | ✅                               |
 | `suggest.json`        | [Command suggestions](Command-Suggestions) *settings*                              | ✅                               |
 | `notebook.json`       | [Notebook](Notebook) *display settings* — sort, previews, layout, spacing, opacity | ✅                               |
 | `vanilla_keys.json`   | Minecraft's own key bindings, when **MC keys** is on                               | ✅                               |

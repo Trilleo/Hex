@@ -6,6 +6,7 @@ import net.minecraft.resources.Identifier
 import net.trilleo.attack.AttackModeFeature
 import net.trilleo.blockhighlight.BlockHighlightFeature
 import net.trilleo.chat.ChatHighlightFeature
+import net.trilleo.chatshare.ChatShareFeature
 import net.trilleo.feature.Features
 import net.trilleo.freecam.FreecamFeature
 import net.trilleo.hand.HandFeature
@@ -48,6 +49,7 @@ object Hex : ClientModInitializer {
         Features.register(HandFeature)
         Features.register(AttackModeFeature)
         Features.register(ItemCustomizeFeature)
+        Features.register(ChatShareFeature)
         // Ahead of everything that makes a noise, which by now is most of the mod: a feedback slot read
         // before sounds.json has loaded would fall back to stock rather than to what the player chose.
         Features.register(SoundFeature)

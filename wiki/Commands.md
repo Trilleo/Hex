@@ -21,6 +21,7 @@ Run `/hexa` on its own to see the mod version and which subcommands exist. Runni
 | `/hexa highlight …` | [Entity highlight](Entity-Highlight)          |
 | `/hexa blocks …`    | [Block highlight](Block-Highlight)            |
 | `/hexa chat …`      | [Chat highlight](Chat-Highlight)              |
+| `/hexa share`       | Open the [share to chat](Share-to-Chat) panel |
 | `/hexa note …`      | [Notebook](Notebook)                          |
 | `/hexa suggest …`   | [Command suggestions](Command-Suggestions)    |
 | `/hexa sync …`      | [trilleo.net sync](Trilleo-Sync)              |
@@ -159,6 +160,14 @@ by which rules claimed it and whether they would have hidden it:
 ```
 
 See [Chat highlight](Chat-Highlight).
+
+## Share to chat
+
+```
+/hexa share              — open the share to chat panel
+```
+
+The same panel as the **✉** button on your inventory. See [Share to chat](Share-to-Chat).
 
 ## Notebook
 

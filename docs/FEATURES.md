@@ -854,6 +854,44 @@ Rules live in `config/hex/chathighlights.json` and take part in config profiles 
 in the chat log keep whatever styling they arrived with: chat is styled once, on arrival, so switching a rule on changes
 the next message rather than the ones above it.
 
+## Share to chat
+
+Tell your party, guild or a friend where you are without typing it out. Open your inventory and press the small **✉**
+button in its top-right corner, above the crafting output, and the share panel opens.
+
+**What to include.** Tick any of these; the message joins them with ` | `:
+
+- **Coordinates** — your block position, `x: 12, y: 70, z: -34`.
+- **Island & area** — the island and the part of it you are in, such as `Hub (Village)`.
+- **Server** — the server id from the top of the scoreboard, such as `m12AB`, so a friend can tell whether they are in
+  the same lobby.
+- **Held item** — the name of the item in your hand, with the stack size for more than one.
+- **Skyblock date** — the in-game date and time as the scoreboard shows them, such as `Late Summer 14th, 3:40am`.
+
+An item that has nothing to show right now — no scoreboard yet, an empty hand — is greyed out and left out of the
+message. Hover any item to see exactly what it would add.
+
+**Where to send it.** Click the channel button to cycle through **All**, **Party**, **Guild**, **Officer**, **Co-op**
+and **Private message**. Private message asks for the player's name. Each channel is sent with its Hypixel command
+(`/ac`, `/pc`, `/gc`, `/oc`, `/cc`, `/msg`), so the message goes where you chose even if `/chat` has you set to another
+channel.
+
+**Sending.** The preview shows the exact command, with a counter against Hypixel's 256-character limit — a longer
+message is cut to fit. Then:
+
+- **Send** sends it straight away and closes the panel.
+- **Edit in chat** opens the chat box with the command typed in, so you can add to it before pressing Enter.
+- **Copy** copies the message without the channel command, for pasting into Discord or a note.
+
+The panel remembers what you ticked, the channel and the player name, so next time it is one click.
+
+**Other ways in.** `/hexa share` opens the panel, and so does the **Open Share To Chat** key, which you bind under
+Options → Controls → **Hex**. The **Share to Chat** tab of `/hexa config` can switch the feature off or hide just the
+inventory button.
+
+The labels in the message (`Server:`, `Holding:`) follow your game language. Island names, server ids and the Skyblock
+date are Hypixel's own English text, as the scoreboard shows them.
+
 ## Notebook
 
 Somewhere to write things down without leaving the game — a dungeon checklist, a mining route, prices you keep

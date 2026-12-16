@@ -42,6 +42,8 @@ Hex runs entirely on your client — it never needs to be installed on a server.
   with ready-made presets and a block picker. Visible blocks only unless you opt in.
 - **Chat highlight** — pick out words in chat in a colour you choose, chroma included, restricted by channel and island,
   with an optional title, sound, or hiding the message entirely.
+- **Share to chat** — a ✉ button on your inventory that sends your coordinates, island, server, held item or Skyblock
+  date to all, party, guild, officer, co-op or a private message.
 - **Notebook** — Markdown notes with a formatting toolbar and live preview, folders, tags and full-text search, stored
   as plain `.md` files you can edit, share and drop in from anywhere.
 - **Command suggestions** — learns the commands you use and completes them in chat, ranked by where you are, what you

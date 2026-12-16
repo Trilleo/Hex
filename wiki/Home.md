@@ -33,6 +33,7 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Entity highlight](Entity-Highlight)       | Mobs you pick, lit up in your colour, announcing themselves when new    |
 | [Block highlight](Block-Highlight)         | Block types you pick, outlined wherever they are in the loaded world    |
 | [Chat highlight](Chat-Highlight)           | Words you pick, repainted in chat, optionally announced or hidden       |
+| [Share to chat](Share-to-Chat)             | Send your coords, island, server or held item to any channel in a click |
 | [Notebook](Notebook)                       | Markdown notes with folders, tags and search, kept between sessions     |
 | [Command suggestions](Command-Suggestions) | Learns the commands you use and completes them, ranked by context       |
 | [trilleo.net sync](Trilleo-Sync)           | Uploads your attribute levels and Hunting Box to trilleo.net            |

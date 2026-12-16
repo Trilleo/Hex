@@ -30,6 +30,7 @@ it. Anything you never bind simply does nothing.
 | **Open Block Highlights**      | Opens the block highlight rules list            | [Block highlight](Block-Highlight)       |
 | **Highlight Block You Look At** | A rule for the block under your crosshair      | [Block highlight](Block-Highlight)       |
 | **Open Chat Highlights**       | Opens the chat highlight rules list             | [Chat highlight](Chat-Highlight)         |
+| **Open Share To Chat**         | Opens the share to chat panel                   | [Share to chat](Share-to-Chat)           |
 | **Open Notebook**              | Opens the notebook                              | [Notebook](Notebook)                     |
 
 ## Two different things called "keybinds"

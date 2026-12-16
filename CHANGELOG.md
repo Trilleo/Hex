@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### New Features
+
+#### Share to Chat
+
++ Added **Share to chat**: press the **✉** button in the top-right corner of your inventory to open a panel that sends
+  where you are to chat in one click.
+    + Tick what to include: coordinates, island and area, server, held item, and the Skyblock date and time. Items with
+      nothing to show right now are greyed out and left out of the message.
+    + Pick the channel: all, party, guild, officer, co-op, or a private message to a player you name.
+    + A live preview shows the exact command, with a length counter against Hypixel's 256-character limit.
+    + **Send** sends it now, **Edit in chat** opens the chat box with it typed in, and **Copy** copies the message for
+      pasting elsewhere.
+    + Also opened with `/hexa share` or the unbound **Open Share To Chat** key. The panel remembers your last choices,
+      and the **Share to Chat** settings tab can hide the inventory button.
+
+### Technical Details
+
+#### Share to Chat
+
++ New `net.trilleo.chatshare` package. The inventory button is added through Fabric's `Screens.getWidgets` on
+  `InventoryScreen` only, and follows the panel every frame so the recipe book cannot strand it. Every channel is sent
+  as a Hypixel command (`/ac`, `/pc`, `/gc`, `/oc`, `/cc`, `/msg`), so `/chat` mode never changes where a message goes.
+  Settings are saved in `config/hex/chat_share.json` and follow config profiles.
+
 ## Version 1.12.3
 
 ### New Features
