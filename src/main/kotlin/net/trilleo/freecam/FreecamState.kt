@@ -91,7 +91,6 @@ object FreecamState {
         strafe /= length
         forward /= length
         vertical /= length
-        val speed = FreecamConfig.settings.flySpeed.baseSpeed * speedMultiplier
 
         // Rotate the horizontal input by yaw (same transform as Entity movement).
         val f = sin(Math.toRadians(yaw.toDouble()))
@@ -122,6 +121,9 @@ object FreecamState {
      * instead of building a tower to stand on.
      */
     val position: Vec3 get() = pos
+
+    /** The current fly speed in blocks per tick: the configured preset scaled by the scroll wheel. */
+    val speed: Double get() = FreecamConfig.settings.flySpeed.baseSpeed * speedMultiplier
 
     /** Camera position for this frame, interpolated between the previous and current tick positions. */
     fun interpolatedPos(partialTick: Float): Vec3 {

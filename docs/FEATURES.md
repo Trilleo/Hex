@@ -272,6 +272,10 @@ move, Space/Shift for up/down, the mouse to look, and the scroll wheel to change
 character stays in place. Bind it under Options → Controls → **Hex** and tune it in the **Freecam** tab of
 `/hexa config`.
 
+While flying, your body glows so you can find it through walls (colour configurable, chroma included, or off), and a
+panel just under the crosshair shows the camera's coordinates, block position, facing, distance from you and current
+speed (can be hidden). Flying through solid blocks keeps the view steady, the same as vanilla spectator mode.
+
 ## Mouse sensitivity
 
 Hold a keybind and the scroll wheel changes your mouse sensitivity; let go and your normal sensitivity comes back. A

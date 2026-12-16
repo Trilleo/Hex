@@ -22,11 +22,22 @@ enum class FlySpeed(val baseSpeed: Double) {
  *
  * @property enabled master switch; when off the feature receives no dispatch and its keybind is inert.
  * @property flySpeed base camera fly speed preset.
+ * @property glowPlayer outline the player's own body while the camera is away from it.
+ * @property glowColor the outline's colour: `"#RRGGBB"` or `"chroma"` — see [net.trilleo.color.ColorValue].
+ * @property showHud show the camera readout panel while flying.
  */
 data class FreecamSettings(
     var enabled: Boolean = true,
     var flySpeed: FlySpeed = FlySpeed.NORMAL,
-)
+    var glowPlayer: Boolean = true,
+    var glowColor: String = DEFAULT_GLOW_COLOR,
+    var showHud: Boolean = true,
+) {
+    companion object {
+        /** Aqua: reads against grass, stone and sky alike, and is not a colour Hypixel uses for a rank glow. */
+        const val DEFAULT_GLOW_COLOR = "#55FFFF"
+    }
+}
 
 /** Loads and holds the singleton [FreecamSettings]. Call [load] once at feature init. */
 object FreecamConfig {
@@ -34,8 +45,13 @@ object FreecamConfig {
         name = "freecam",
         type = object : TypeToken<FreecamSettings>() {}.type,
         default = { FreecamSettings() },
-        // GSON leaves an absent enum field null despite the non-null Kotlin type; repair it.
-        normalizer = { @Suppress("SENSELESS_COMPARISON") if (it.flySpeed == null) it.flySpeed = FlySpeed.NORMAL },
+        // GSON leaves an absent field null despite the non-null Kotlin type; repair both that can be.
+        normalizer = {
+            @Suppress("SENSELESS_COMPARISON")
+            if (it.flySpeed == null) it.flySpeed = FlySpeed.NORMAL
+            @Suppress("SENSELESS_COMPARISON")
+            if (it.glowColor == null) it.glowColor = FreecamSettings.DEFAULT_GLOW_COLOR
+        },
     )
 
     var settings: FreecamSettings = FreecamSettings()

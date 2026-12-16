@@ -17,6 +17,20 @@ While the camera is detached:
 | **Mouse**         | Look around                  |
 | **Scroll wheel**  | Fine-tune the fly speed      |
 
+## While you fly
+
+- **Your body glows**, seen through walls, so you can always find your way back to it. The colour is yours to pick
+  (chroma included), or switch it off.
+- **The camera panel** hangs just under the crosshair and reads out:
+    - **XYZ** — the camera's exact position, and **Block** — the block it is in;
+    - **Facing** — North/South/East/West, the axis that is (`-Z`, `+X`, …), and the yaw / pitch;
+    - **From player** — how far the camera is from your eyes;
+    - **Speed** — blocks per second, including whatever the scroll wheel did.
+
+  The panel hides with the rest of the HUD on **F1**.
+- **Flying through blocks is steady.** Inside solid stone the camera sees the world the way vanilla spectator mode
+  does, so terrain does not flicker in and out as you pass through walls and floors.
+
 ## Settings
 
 The **Freecam** tab of `/hexa config`:
@@ -25,6 +39,9 @@ The **Freecam** tab of `/hexa config`:
 |---------------|-------------------------------------------------------------------------------------------------------------|
 | **Enabled**   | Master switch. With it off, the keybind is inert.                                                           |
 | **Fly speed** | Base speed: **Slow**, **Normal**, **Fast** or **Turbo**. The scroll wheel scales around whichever you pick. |
+| **Glow player** | Outline your body while the camera is away from it. On by default.                                        |
+| **Glow colour** | The outline's colour, from the [colour picker](Colour-Picker). Chroma works here.                         |
+| **Show camera panel** | The readout panel just under the crosshair. On by default.                                           |
 
 Turning the feature off — by hand, or by switching to a [profile](Config-Profiles) that has it off — while the camera is
 detached returns you to your body first, so you are never stranded outside it.

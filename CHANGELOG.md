@@ -17,7 +17,31 @@
     + Also opened with `/hexa share` or the unbound **Open Share To Chat** key. The panel remembers your last choices,
       and the **Share to Chat** settings tab can hide the inventory button.
 
+### Improvements
+
+#### Freecam
+
++ Your body now **glows** while the freecam is flying, so you can find it again through walls. Pick the colour (chroma
+  included) or turn it off in the **Freecam** settings tab.
++ A **camera panel** just under the crosshair shows the camera's coordinates and block position, which way it faces
+  (with the axis and yaw/pitch), how far it is from you, and its current speed. It can be hidden in the settings.
+
+### Fixes
+
+#### Freecam
+
++ Fixed terrain flickering in and out when the camera flies through solid blocks. The freecam now culls the world the
+  way vanilla spectator mode does, so the view stays steady inside walls.
+
 ### Technical Details
+
+#### Freecam
+
++ `CameraMixin` now answers `isSpectator()` as true inside `Camera.extractRenderState` while the freecam is active,
+  which turns the section occlusion graph ("smart cull") off whenever the camera is in a solid render block — the same
+  rule vanilla applies to spectators.
++ The player glow writes `outlineColor` from `EntityRenderDispatcherMixin` after the highlight rules, through the new
+  `FreecamGlow`. `freecam.json` gains `glowPlayer`, `glowColor` and `showHud`.
 
 #### Share to Chat
 

@@ -3,6 +3,7 @@ package net.trilleo.mixin;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
+import net.trilleo.freecam.FreecamGlow;
 import net.trilleo.highlight.HighlightLookup;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Colours the glow outline, and hangs a label, on the entities the highlight rules claim.
+ * Colours the glow outline, and hangs a label, on the entities the highlight rules claim — and outlines the
+ * player's own body while the freecam is flying (see {@code FreecamGlow}).
  *
  * <p><b>Why {@code extractEntity}.</b> It is the single point where an entity becomes a render state, called
  * once per visible entity per frame by {@code LevelRenderer.extractVisibleEntities}. Every kind of entity goes
@@ -41,5 +43,7 @@ public abstract class EntityRenderDispatcherMixin {
             CallbackInfoReturnable<EntityRenderState> cir
     ) {
         HighlightLookup.INSTANCE.apply(entity, cir.getReturnValue(), partialTick);
+        // After the highlight rules, so the freecam's outline on the player's own body wins over one of theirs.
+        FreecamGlow.INSTANCE.apply(entity, cir.getReturnValue());
     }
 }
