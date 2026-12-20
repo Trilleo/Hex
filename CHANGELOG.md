@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Version 1.13.0
+
 ### New Features
 
 #### Block Protection
