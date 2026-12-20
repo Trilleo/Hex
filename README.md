@@ -40,6 +40,8 @@ Hex runs entirely on your client — it never needs to be installed on a server.
   and a sound the moment a new one turns up.
 - **Block highlight** — outline every block of the types you pick in the loaded world — Mithril, gemstones, ores —
   with ready-made presets and a block picker. Visible blocks only unless you opt in.
+- **Block protection** — pick blocks a stray swing must never break, per island or only while holding a chosen item,
+  plus lock-on mining that keeps a held attack on the kind of block it started on.
 - **Chat highlight** — pick out words in chat in a colour you choose, chroma included, restricted by channel and island,
   with an optional title, sound, or hiding the message entirely.
 - **Share to chat** — a ✉ button on your inventory that sends your coordinates, island, server, held item or Skyblock

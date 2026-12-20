@@ -20,6 +20,7 @@ Run `/hexa` on its own to see the mod version and which subcommands exist. Runni
 | `/hexa region …`    | [Regions](Regions)                            |
 | `/hexa highlight …` | [Entity highlight](Entity-Highlight)          |
 | `/hexa blocks …`    | [Block highlight](Block-Highlight)            |
+| `/hexa protect …`   | [Block protection](Block-Protection)          |
 | `/hexa chat …`      | [Chat highlight](Chat-Highlight)              |
 | `/hexa share`       | Open the [share to chat](Share-to-Chat) panel |
 | `/hexa note …`      | [Notebook](Notebook)                          |
@@ -139,6 +140,26 @@ opened instead:
 ```
 
 See [Block highlight](Block-Highlight).
+
+## Block protection
+
+```
+/hexa protect add [name]      — protect the block under your crosshair, then open the rule
+/hexa protect preset <name>   — add a ready-made rule (Tab completes the names)
+/hexa protect presets         — open the presets screen
+/hexa protect list            — every rule, and whether lock-on mining is on
+/hexa protect edit            — open the protected blocks list
+```
+
+`name` only labels the new rule; the block is the one you are looking at. If a rule already has that block, it is
+opened instead:
+
+```
+/hexa protect add my stems
+/hexa protect preset storage
+```
+
+See [Block protection](Block-Protection).
 
 ## Chat highlight
 

@@ -32,6 +32,7 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Regions](Regions)                         | Areas you draw that announce themselves when you walk in                |
 | [Entity highlight](Entity-Highlight)       | Mobs you pick, lit up in your colour, announcing themselves when new    |
 | [Block highlight](Block-Highlight)         | Block types you pick, outlined wherever they are in the loaded world    |
+| [Block protection](Block-Protection)       | Blocks you pick can't be broken by a stray swing; lock-on mining       |
 | [Chat highlight](Chat-Highlight)           | Words you pick, repainted in chat, optionally announced or hidden       |
 | [Share to chat](Share-to-Chat)             | Send your coords, island, server or held item to any channel in a click |
 | [Notebook](Notebook)                       | Markdown notes with folders, tags and search, kept between sessions     |

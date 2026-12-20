@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### New Features
+
+#### Block Protection
+
++ Added **Block protection**: choose block types you never want to break by accident, and Hex refuses to start
+  breaking them — whether you click one or your crosshair slides onto one while you hold attack.
+    + Rules work like block highlight's: pick blocks with the block picker, press **Add this** for the block you are
+      looking at, or start from the **Crop stems**, **Farmland** and **Storage** presets. Each rule can be limited to
+      one island.
+    + **Only while holding** limits a rule to chosen items, by Skyblock ID or Minecraft ID — **Add held item** fills it
+      in from your hand.
+    + **Lock-on mining**: while you hold attack, only blocks of the kind you started on can break. Mithril's blocks,
+      a gemstone's glass and pane, and an ore and its deepslate form each count as one kind.
+    + Open it from the **Block Protection** tab of `/hexa config`, `/hexa protect`, or the unbound **Open Block
+      Protection** and **Protect Block You Look At** keys.
+
+### Technical Details
+
+#### Block Highlight
+
++ The block picker now takes the list it edits and a callback instead of a block highlight rule, so block protection
+  shares it.
+
 ## Version 1.12.4
 
 ### New Features

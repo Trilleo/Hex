@@ -5,6 +5,7 @@ import net.minecraft.client.KeyMapping
 import net.minecraft.resources.Identifier
 import net.trilleo.attack.AttackModeFeature
 import net.trilleo.blockhighlight.BlockHighlightFeature
+import net.trilleo.blockprotect.BlockProtectFeature
 import net.trilleo.chat.ChatHighlightFeature
 import net.trilleo.chatshare.ChatShareFeature
 import net.trilleo.feature.Features
@@ -62,6 +63,7 @@ object Hex : ClientModInitializer {
         Features.register(RegionFeature)
         Features.register(HighlightFeature)
         Features.register(BlockHighlightFeature)
+        Features.register(BlockProtectFeature)
         Features.register(ReminderFeature)
         Features.register(NotebookFeature)
         Features.register(SuggestFeature)

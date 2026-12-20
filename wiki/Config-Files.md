@@ -20,6 +20,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `regions.json`        | [Regions](Regions) and their settings                                              | ✅                               |
 | `highlights.json`     | [Entity highlight](Entity-Highlight) rules and their settings                      | ✅                               |
 | `block_highlights.json` | [Block highlight](Block-Highlight) rules and their settings                      | ✅                               |
+| `block_protection.json` | [Block protection](Block-Protection) rules and lock-on mining                    | ✅                               |
 | `chathighlights.json` | [Chat highlight](Chat-Highlight) rules and their settings                          | ✅                               |
 | `chat_share.json`     | [Share to chat](Share-to-Chat) settings and the panel's last choices               | ✅                               |
 | `suggest.json`        | [Command suggestions](Command-Suggestions) *settings*                              | ✅                               |

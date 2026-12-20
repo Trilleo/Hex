@@ -812,6 +812,49 @@ speed**, and **Skyblock only**.
 Only loaded chunks can be searched, so nothing past your render distance is found. A chunk holding more than 1024
 matching blocks keeps only the first 1024; the list says so when that happens.
 
+## Block protection
+
+Choose block types you never want to break by accident, and Hex refuses to start breaking them — whether you click one
+or your crosshair slides onto one while you hold attack. Melon stems while farming, the chest beside your minion,
+farmland under your crops stay put however wild the swing.
+
+Open the list from the **Block Protection** tab of `/hexa config`, with `/hexa protect edit`, or by binding **Open
+Block Protection** under Options → Controls → **Hex**.
+
+### Making a rule
+
+- **Look at a block** and press **Add this** in the list, run `/hexa protect add`, or bind **Protect Block You Look
+  At**. Hex makes a rule for that block, named after it and set to the island you are on, and opens it. If a rule
+  already has that block, that rule opens instead.
+- **Presets…** offers **Crop stems**, **Farmland** and **Storage** (chests, barrels, ender chests, hoppers).
+  `/hexa protect preset stems` does the same from chat.
+- **Add empty** makes a blank rule for you to fill in.
+
+### Settings per rule
+
+- **Blocks** — opens the same block picker as block highlight: search, click to add or remove.
+- **Island** — the island the rule works on, as the scoreboard shows it. Blank means everywhere.
+- **Only while holding** — item IDs separated by commas; the rule only protects while your main hand holds one of
+  them. Skyblock IDs (`MELON_DICER`) or Minecraft IDs (`minecraft:diamond_hoe`). Blank protects whatever you hold.
+  **Add held item** in the editor fills in what is in your hand.
+
+### Lock-on mining
+
+With **Lock-on mining** on, the first block you start breaking after pressing attack decides what that press may
+break: every block of another kind is refused until you let go. Mithril's six blocks, a gemstone's glass and pane, and
+an ore with its deepslate form each count as one kind, so a mixed vein still mines normally. It works with the
+**Toggle** attack mode too.
+
+### Tab settings
+
+**Enabled**, **Lock-on mining** (off by default) and **Skyblock only**, which turns off rules and lock-on alike away
+from Skyblock.
+
+### Limits
+
+A refused break is silent — the block simply does not start breaking; switch the rule or the tab off to break it. Only
+breaking is stopped: right-clicking, placing and hitting mobs are untouched.
+
 ## Chat highlight
 
 The words you care about, picked out of chat in a colour you choose. A rule watches for a piece of text, and when a

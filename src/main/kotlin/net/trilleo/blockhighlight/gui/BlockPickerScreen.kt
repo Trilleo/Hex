@@ -12,14 +12,13 @@ import net.minecraft.client.gui.narration.NarratableEntry
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
-import net.trilleo.blockhighlight.BlockHighlightConfig
 import net.trilleo.blockhighlight.BlockIds
-import net.trilleo.blockhighlight.model.BlockRule
 import java.util.*
 
 /**
- * Chooses which blocks one rule outlines: every block in the registry, searchable by name or id, each row
- * toggling that block in or out of the rule.
+ * Chooses a set of blocks: every block in the registry, searchable by name or id, each row toggling that block
+ * in or out of the set. Shared by block highlight and block protection rules, which hand it the rule's list
+ * through [selected] and take every change back through [setSelected] — normalizing and saving it there.
  *
  * Edits apply as they are made, like the colour picker's: this screen opens nothing, so there is no child to
  * lose a working copy to, and the outlines in the world behind it update as blocks are ticked.
@@ -29,7 +28,8 @@ import java.util.*
  */
 class BlockPickerScreen(
     private val parent: Screen?,
-    private val rule: BlockRule,
+    private val selected: () -> List<String>,
+    private val setSelected: (List<String>) -> Unit,
 ) : Screen(Component.translatable("hex.block_highlights.picker.title")) {
 
     private var list: PickerList? = null
@@ -46,7 +46,7 @@ class BlockPickerScreen(
             Choice(id, block?.name?.string ?: id, block?.let { ItemStack(it.asItem()) } ?: ItemStack.EMPTY)
         }
         // Start on the rule's own blocks when it has any: that is what someone opening this usually came to see.
-        selectedOnly = rule.blocks.isNotEmpty()
+        selectedOnly = selected().isNotEmpty()
 
         addRenderableWidget(StringWidget(MARGIN, 8, width - MARGIN * 2, 12, title, font))
 
@@ -69,8 +69,7 @@ class BlockPickerScreen(
 
         addRenderableWidget(
             Button.builder(Component.translatable("hex.block_highlights.picker.clear")) {
-                rule.blocks.clear()
-                BlockHighlightConfig.save()
+                setSelected(emptyList())
                 rebuildList()
             }
                 .bounds(MARGIN, height - BUTTON_HEIGHT - GAP, BUTTON_WIDTH, BUTTON_HEIGHT)
@@ -88,7 +87,7 @@ class BlockPickerScreen(
     }
 
     private fun filterLabel(): Component = if (selectedOnly) {
-        Component.translatable("hex.block_highlights.picker.filter.selected", rule.blocks.size)
+        Component.translatable("hex.block_highlights.picker.filter.selected", selected().size)
     } else {
         Component.translatable("hex.block_highlights.picker.filter.all")
     }
@@ -97,7 +96,7 @@ class BlockPickerScreen(
         val typed = search?.value.orEmpty().trim().lowercase(Locale.ROOT)
         val pool = if (selectedOnly) {
             val known = choices.associateBy { it.id }
-            rule.blocks.map { id -> known[id] ?: Choice(id, id, ItemStack.EMPTY, unknown = true) }
+            selected().map { id -> known[id] ?: Choice(id, id, ItemStack.EMPTY, unknown = true) }
         } else {
             choices
         }
@@ -106,25 +105,20 @@ class BlockPickerScreen(
         }
         filterButton?.message = filterLabel()
         list?.show(shown, Component.translatable(
-            if (selectedOnly && rule.blocks.isEmpty()) "hex.block_highlights.picker.none_selected"
+            if (selectedOnly && selected().isEmpty()) "hex.block_highlights.picker.none_selected"
             else "hex.block_highlights.picker.no_match",
         ))
     }
 
     private fun toggle(id: String) {
-        if (id in rule.blocks) rule.blocks.remove(id) else rule.blocks.add(id)
-        rule.normalizeBlocks()
-        // Saved rather than marked dirty: a click is a discrete change, and the scanner re-reads the rule anyway.
-        BlockHighlightConfig.save()
+        val current = selected()
+        // Saved by the owner rather than marked dirty: a click is a discrete change.
+        setSelected(if (id in current) current - id else current + id)
         filterButton?.message = filterLabel()
     }
 
     override fun onClose() {
         minecraft.gui.setScreen(parent)
-    }
-
-    override fun removed() {
-        BlockHighlightConfig.save()
     }
 
     /** One block offered: its id, its name in the player's language, and the item that draws its icon. */
@@ -171,7 +165,7 @@ class BlockPickerScreen(
                 button.extractRenderState(extractor, mouseX, mouseY, delta)
 
                 val font = Minecraft.getInstance().font
-                val chosen = choice.id in rule.blocks
+                val chosen = choice.id in selected()
                 var x = contentX + 4
                 if (!choice.icon.isEmpty) extractor.item(choice.icon, x, contentYMiddle - 8)
                 x += 16 + 6

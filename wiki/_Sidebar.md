@@ -31,6 +31,7 @@
 - [Regions](Regions)
 - [Entity highlight](Entity-Highlight)
 - [Block highlight](Block-Highlight)
+- [Block protection](Block-Protection)
 - [Chat highlight](Chat-Highlight)
 - [Share to chat](Share-to-Chat)
 - [Notebook](Notebook)

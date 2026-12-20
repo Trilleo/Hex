@@ -87,7 +87,13 @@ class BlockRuleEditScreen(
             Component.translatable("hex.config.block_highlight_edit.blocks", rule.blocks.size),
             Component.translatable("hex.config.block_highlight_edit.blocks.tooltip"),
         ) { screen ->
-            minecraft.gui.setScreen(BlockPickerScreen(screen, rule))
+            minecraft.gui.setScreen(
+                BlockPickerScreen(screen, { rule.blocks }) {
+                    rule.blocks = it.toMutableList()
+                    rule.normalizeBlocks()
+                    BlockHighlightConfig.save()
+                },
+            )
         }
         text(
             "island",
