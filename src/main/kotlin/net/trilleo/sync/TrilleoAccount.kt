@@ -9,6 +9,7 @@ import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.trilleo.config.JsonConfig
+import net.trilleo.privacy.HexNet
 import net.trilleo.util.AtomicWrite
 import net.trilleo.util.Notify
 import org.slf4j.LoggerFactory
@@ -94,6 +95,11 @@ object TrilleoAccount {
      * Starts linking, or shows the code again if a link is already waiting.
      */
     fun startLink(client: Minecraft) = SyncThread.run {
+        if (HexNet.offline) {
+            attempt = null
+            HexNet.notifyBlocked(client, "trilleo.net")
+            return@run
+        }
         val waiting = attempt
         if (waiting != null && waiting.base == TrilleoApi.base() && System.currentTimeMillis() < waiting.deadline) {
             showCode(client, waiting)
@@ -145,6 +151,10 @@ object TrilleoAccount {
 
     private fun poll(client: Minecraft, current: LinkAttempt) {
         if (attempt !== current) return // cancelled or replaced
+        if (HexNet.offline) { // gone private while waiting: stop polling rather than fail quietly each time
+            attempt = null
+            return
+        }
         if (System.currentTimeMillis() >= current.deadline) {
             attempt = null
             Notify.chat(client, Component.translatable("hex.sync.link.expired"), ChatFormatting.RED)

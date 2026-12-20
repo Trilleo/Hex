@@ -1388,5 +1388,9 @@
   "hex.actions.select.tooltip": "在上方编辑此动作。",
   "hex.actions.remove.tooltip": "移除此动作。",
   "hex.actions.prev.tooltip": "上一页。",
-  "hex.actions.next.tooltip": "下一页。"
+  "hex.actions.next.tooltip": "下一页。",
+  "hex.config.category.privacy": "隐私",
+  "hex.config.privacy.offline": "隐私模式",
+  "hex.config.privacy.offline.tooltip": "切断 Hex 与所有外部服务的连接：不检查或下载更新，不进行 trilleo.net 同步，任何数据都不会离开你的电脑。需要联网的功能会在你关闭此模式前停止工作。",
+  "hex.privacy.blocked": "隐私模式已开启，因此 Hex 没有连接 %s。可在 /hexa config → 隐私 中关闭。"
 }

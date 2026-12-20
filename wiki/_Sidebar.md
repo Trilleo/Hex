@@ -38,6 +38,7 @@
 - [Notebook](Notebook)
 - [Command suggestions](Command-Suggestions)
 - [trilleo.net sync](Trilleo-Sync)
+- [Privacy mode](Privacy-Mode)
 - [Languages](Languages)
 
 **Help**

@@ -25,6 +25,9 @@ Everything is on the **Updates** tab of `/hexa config`:
 
 `/hexa update` does the same as **Check now** from chat.
 
+With [privacy mode](Privacy-Mode) on, Hex never contacts GitHub: there is no startup check, and **Check now** and
+`/hexa update` tell you privacy mode stopped them.
+
 ## These settings are per installation
 
 The **Updates** tab belongs to *your install*, not to a [config profile](Config-Profiles). Switching, saving or pasting

@@ -56,6 +56,11 @@ Guidelines:
   `ColorValue.resolve`, which folds a hex colour, `"chroma"` and an empty value into one packed ARGB and never fails.
   Pass `chroma = true` only where whatever draws the colour re-reads it every frame or every tick; a colour baked into a
   cached component cannot animate, and offering chroma there ships a setting that visibly does nothing.
+- **Reach the internet only through `HexNet`.** Get a client from `HexNet.client { … }` and send with it; it refuses
+  every request while [privacy mode](Privacy-Mode) is on. Never build an `HttpClient`, open a `URLConnection` or a
+  socket, or pull in an HTTP library — `NetworkGateTest` fails the build if you do. Check `HexNet.offline` before
+  starting network work, tell a player who asked for it with `HexNet.notifyBlocked(client, "<service>")`, and add your
+  feature to the table on the [Privacy mode](Privacy-Mode) page.
 - **Never register a Fabric callback yourself** — override the `Feature` hook instead. If the hook you need does not
   exist, add it to `Feature` and wire it once in `Features`.
 - **`onHudRender` is a frame callback, not a tick.** Do no work there beyond drawing: format, measure, sort and read

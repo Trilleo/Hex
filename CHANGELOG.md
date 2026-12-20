@@ -31,6 +31,15 @@
     + Hover and run sounds, size and colours are on the **Command Rings** tab of `/hexa config`. Open the rings with
       `/hexa ring`.
 
+#### Privacy Mode
+
++ Added **Privacy mode**: one switch on the new **Privacy** tab of `/hexa config` that cuts Hex off from every external
+  service. While it is on, Hex makes no update checks or downloads and does no trilleo.net sync — nothing leaves your
+  computer.
+    + Commands that would need the internet, such as `/hexa update` and `/hexa sync now`, say that privacy mode stopped
+      them.
+    + The setting belongs to your installation, so switching or pasting a config profile never turns it off.
+
 ### Improvements
 
 #### Keybind Shortcuts
@@ -57,6 +66,13 @@
   freecam on. The freecam now snaps back to your body whenever you warp, switch servers or respawn.
 
 ### Technical Details
+
+#### Privacy Mode
+
++ `HexNet` is now the only way the mod reaches the network: the updater and the trilleo.net API get their clients from
+  `HexNet.client { … }`, whose `send` throws `PrivacyModeException` without connecting while privacy mode is on.
++ `NetworkGateTest` scans `src/main` and fails the build on any `HttpClient`, `URLConnection`, socket or HTTP library
+  use outside `HexNet`, so a future feature cannot bypass privacy mode.
 
 #### Command Rings
 

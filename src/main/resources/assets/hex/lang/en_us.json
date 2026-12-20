@@ -1388,5 +1388,9 @@
   "hex.actions.select.tooltip": "Edit this action above.",
   "hex.actions.remove.tooltip": "Remove this action.",
   "hex.actions.prev.tooltip": "Previous page.",
-  "hex.actions.next.tooltip": "Next page."
+  "hex.actions.next.tooltip": "Next page.",
+  "hex.config.category.privacy": "Privacy",
+  "hex.config.privacy.offline": "Privacy mode",
+  "hex.config.privacy.offline.tooltip": "Cut Hex off from every external service: no update checks or downloads, no trilleo.net sync, nothing that leaves your computer. Features that need the internet stop until you turn this off.",
+  "hex.privacy.blocked": "Privacy mode is on, so Hex did not contact %s. Turn it off under /hexa config → Privacy."
 }

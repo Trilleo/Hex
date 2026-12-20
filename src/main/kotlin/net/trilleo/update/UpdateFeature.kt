@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
 import net.trilleo.feature.Feature
+import net.trilleo.privacy.HexNet
 import net.trilleo.util.Notify
 import org.slf4j.LoggerFactory
 
@@ -32,6 +33,10 @@ object UpdateFeature : Feature {
         UpdateConfig.load()
         if (!UpdateConfig.settings.enabled) {
             LOGGER.info("Startup update check is off; enable it under /hexa config → Updates")
+            return
+        }
+        if (HexNet.offline) {
+            LOGGER.info("Privacy mode is on; skipping the startup update check")
             return
         }
         Thread({ runStartupCheck() }, "Hex-UpdateChecker").apply { isDaemon = true }.start()
@@ -88,6 +93,10 @@ object UpdateFeature : Feature {
      */
     fun checkNow() {
         val client = Minecraft.getInstance()
+        if (HexNet.offline) {
+            HexNet.notifyBlocked(client, "GitHub")
+            return
+        }
         Notify.chat(client, "Checking for updates…", ChatFormatting.GRAY)
         Thread({ runManualCheck(client) }, "Hex-UpdateCommand").apply { isDaemon = true }.start()
     }

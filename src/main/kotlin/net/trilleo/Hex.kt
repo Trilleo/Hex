@@ -15,6 +15,7 @@ import net.trilleo.highlight.HighlightFeature
 import net.trilleo.itemcustom.ItemCustomizeFeature
 import net.trilleo.keybind.KeybindsFeature
 import net.trilleo.notebook.NotebookFeature
+import net.trilleo.privacy.PrivacyFeature
 import net.trilleo.region.RegionFeature
 import net.trilleo.reminder.ReminderFeature
 import net.trilleo.ring.RingFeature
@@ -43,6 +44,9 @@ object Hex : ClientModInitializer {
     val KEY_CATEGORY: KeyMapping.Category = KeyMapping.Category.register(id("hex"))
 
     override fun onInitializeClient() {
+        // First of all: privacy mode is read by every feature that talks to the network, and the updater starts
+        // its check from its own onInit, so `privacy.json` has to be loaded before anything else initialises.
+        Features.register(PrivacyFeature)
         Features.register(KeybindsFeature)
         // Beside the shortcuts it shares a command runner with.
         Features.register(RingFeature)

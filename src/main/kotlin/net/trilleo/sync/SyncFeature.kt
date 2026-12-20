@@ -12,6 +12,7 @@ import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfirmActionScreen
 import net.trilleo.feature.Feature
+import net.trilleo.privacy.HexNet
 import net.trilleo.skyblock.SkyblockProfile
 import net.trilleo.util.Notify
 import net.trilleo.util.TextClean
@@ -41,8 +42,9 @@ object SyncFeature : Feature {
     }
 
     override fun onClientTick(client: Minecraft) {
-        if (!SyncConfig.settings.enabled || !TrilleoAccount.linked) {
-            // Turned off or unlinked mid-visit: forget the visit, or the queue would wait for it to close.
+        // Privacy mode reads nothing either: what is read is only ever read to be uploaded.
+        if (!SyncConfig.settings.enabled || !TrilleoAccount.linked || HexNet.offline) {
+            // Turned off, unlinked or gone private mid-visit: forget the visit, or the queue would wait for it to close.
             if (ShardReader.menuOpen) ShardReader.reset()
             return
         }
@@ -60,7 +62,7 @@ object SyncFeature : Feature {
      */
     override fun onChatReceive(message: Component): Boolean {
         val settings = SyncConfig.settings
-        if (!settings.enabled || !settings.readSyphons || !TrilleoAccount.linked) return true
+        if (!settings.enabled || !settings.readSyphons || !TrilleoAccount.linked || HexNet.offline) return true
         val lines = message.string.split('\n').map(TextClean::strip)
         val syphons = lines.mapNotNull(ShardText::syphonLine)
         val now = System.currentTimeMillis()
@@ -97,7 +99,7 @@ object SyncFeature : Feature {
     private const val OVERFLOW_HINT_GAP_MILLIS = 5 * 60_000L
 
     override fun onWorldJoin(client: Minecraft) {
-        if (TrilleoAccount.linked) TrilleoAccount.verifyOnce(client)
+        if (TrilleoAccount.linked && !HexNet.offline) TrilleoAccount.verifyOnce(client)
     }
 
     override fun onWorldLeave(client: Minecraft) {

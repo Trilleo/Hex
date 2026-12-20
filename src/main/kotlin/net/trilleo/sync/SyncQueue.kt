@@ -6,6 +6,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
+import net.trilleo.privacy.HexNet
 import net.trilleo.skyblock.SkyblockGameMode
 import net.trilleo.skyblock.SkyblockProfile
 import net.trilleo.util.Notify
@@ -193,6 +194,8 @@ object SyncQueue {
     /** `/hexa sync now`: send what is waiting immediately. */
     fun syncNow(client: Minecraft) = SyncThread.run {
         when {
+            HexNet.offline -> HexNet.notifyBlocked(client, "trilleo.net")
+
             TrilleoAccount.token() == null ->
                 Notify.chat(
                     client,
@@ -215,6 +218,8 @@ object SyncQueue {
 
     private fun flush(client: Minecraft, manual: Boolean) {
         if (outgoing != null) return
+        // Privacy mode: keep what is waiting, send nothing. `/hexa sync now` sends it once the mode is off.
+        if (HexNet.offline) return
         TrilleoAccount.token() ?: return
 
         val iterator = pending.entries.iterator()
@@ -279,6 +284,8 @@ object SyncQueue {
 
     private fun send(client: Minecraft, out: Outgoing) {
         if (outgoing !== out) return
+        // Gone private while this batch waited to be retried: drop it, rather than retrying into the gate.
+        if (HexNet.offline) { outgoing = null; return }
         val token = TrilleoAccount.token() ?: run { outgoing = null; return }
         val result = TrilleoApi.call(
             "POST", "/v1/skyblock/me/profiles/${out.profileId}/sync", token = token, body = out.body,

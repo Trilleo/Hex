@@ -3,8 +3,9 @@ package net.trilleo.sync
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import net.fabricmc.loader.api.FabricLoader
+import net.trilleo.privacy.HexNet
+import net.trilleo.privacy.PrivacyModeException
 import java.net.URI
-import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
@@ -22,10 +23,10 @@ internal object TrilleoApi {
     /** The address used when the setting is blank or unusable. */
     const val DEFAULT_URL: String = "https://api.trilleo.net"
 
-    private val client: HttpClient = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(10))
-        .followRedirects(HttpClient.Redirect.NEVER)
-        .build()
+    private val client: HexNet.Client = HexNet.client {
+        connectTimeout(Duration.ofSeconds(10))
+        followRedirects(java.net.http.HttpClient.Redirect.NEVER)
+    }
 
     private val userAgent: String by lazy {
         val version = FabricLoader.getInstance().getModContainer("hex")
@@ -73,6 +74,8 @@ internal object TrilleoApi {
 
         val response = try {
             client.send(request, HttpResponse.BodyHandlers.ofString())
+        } catch (e: PrivacyModeException) {
+            return ApiResult.Network(PrivacyModeException.REASON)
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             return ApiResult.Network("interrupted")

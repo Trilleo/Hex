@@ -1239,6 +1239,26 @@ changes whether Hex updates itself, and the tab is not part of a **Copy to clipb
 The result of the startup check reaches you in chat once you are in a world — including when a slow download means that
 is a while after you joined.
 
+## Privacy mode
+
+Privacy mode cuts Hex off from every external service. Switch on **Privacy mode** in the **Privacy** tab of
+`/hexa config`; it takes effect at once.
+
+While it is on:
+
+- **Auto-update** does not check on startup and downloads nothing. `/hexa update` and **Check for updates now** say that
+  privacy mode stopped them.
+- **trilleo.net sync** reads nothing and uploads nothing. `/hexa sync link` and `/hexa sync now` say why. Reads that
+  were waiting to upload are kept, and `/hexa sync now` sends them once privacy mode is off. Unlinking still forgets the
+  token on this computer but cannot revoke it on the site.
+- Any feature added later that needs the internet is covered too: every request Hex makes goes through the same gate.
+
+The setting belongs to your installation, not to a profile: switching, saving or pasting a profile never turns it off.
+
+**Limitations.** Privacy mode covers Hex's own connections only. Your connection to Hypixel is Minecraft's, and a
+custom player-head skin from item customization is fetched by Minecraft from Mojang's skin server like any other
+player head.
+
 ## Language
 
 Hex speaks **English** and **简体中文 (Simplified Chinese)**. There is no setting to change: the mod follows Minecraft's

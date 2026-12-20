@@ -56,6 +56,7 @@ Hex runs entirely on your client — it never needs to be installed on a server.
   [trilleo.net](https://www.trilleo.net) account, per profile, as you syphon shards or after you close the menu.
 - **Auto-update** — Hex downloads new [releases](https://github.com/Trilleo/Hex/releases) itself and applies them on
   exit. See [Updating](#updating).
+- **Privacy mode** — one switch that cuts Hex off from every external service: no update checks, no sync.
 - **Languages** — English and 简体中文, following Minecraft's own language setting.
 
 *Hex is in early development — more features will land over time. See [Features](docs/FEATURES.md) for what each one

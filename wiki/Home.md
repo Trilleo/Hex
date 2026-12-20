@@ -40,6 +40,7 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Command suggestions](Command-Suggestions) | Learns the commands you use and completes them, ranked by context       |
 | [trilleo.net sync](Trilleo-Sync)           | Uploads your attribute levels and Hunting Box to trilleo.net            |
 | [Auto-update](Updating)                    | Hex downloads new releases itself and applies them on exit              |
+| [Privacy mode](Privacy-Mode)               | One switch that cuts Hex off from every external service                |
 | [Languages](Languages)                     | English and 简体中文, following Minecraft's own language setting        |
 
 ## Quick reference

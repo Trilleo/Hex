@@ -106,6 +106,9 @@ time it talks to the site, forgets the token and tells you.
   you join Skyblock. A menu read before that line arrives waits for it. If another mod hides that chat line before Hex
   sees it, syncing cannot work.
 - **Nothing is read until you link an account.**
+- **[Privacy mode](Privacy-Mode) stops sync entirely.** While it is on, Hex reads nothing and uploads nothing, and
+  `/hexa sync link` and `/hexa sync now` say why. Unlinking then only forgets the token on this computer — revoke Hex
+  from the site's **Apps** page yourself.
 - **Syphon levels need the shard list.** Hex matches the attribute in the syphon message to its shard with
   trilleo.net's shard list. If the site cannot be reached, those levels are skipped; open `/attributemenu` later.
 - **Hiding the syphon message hides it from Hex too.** If another mod removes it from chat before Hex sees it, only the

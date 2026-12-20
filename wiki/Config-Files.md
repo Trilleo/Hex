@@ -30,6 +30,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `item_custom.json`    | [Item customizations](Item-Customization)                                          | ❌ per installation              |
 | `colors.json`         | The [colour picker](Colour-Picker)'s recent colours                                | ❌ per installation              |
 | `update.json`         | [Auto-updater](Updating) settings                                                  | ❌ per installation              |
+| `privacy.json`        | Whether [privacy mode](Privacy-Mode) is on                                         | ❌ per installation              |
 | `trilleo-sync.json`   | [trilleo.net sync](Trilleo-Sync) settings                                          | ❌ per installation              |
 | `trilleo-account.json` | Your trilleo.net link token — **keep it private**, never share this file           | ❌ never                         |
 | `reminder_state.json` | Every reminder's live countdown                                                    | ❌ per installation              |

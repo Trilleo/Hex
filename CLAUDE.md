@@ -83,6 +83,15 @@ Before finishing any task that changes the mod, do all of the following:
       a parallel "sequence" field beside a sound one.
     - Pass `optional = true` only where a blank value genuinely survives the owning model's normalizer.
       `ReminderAction.normalize` rewrites a blank sound back to its default, so `optional = false` there.
+- **Every network request goes through `net.trilleo.privacy.HexNet`.** Privacy mode (`PrivacySettings.offline`)
+  promises the player that Hex contacts no external service, and `HexNet` is the one place that keeps that promise.
+  A feature that talks to the internet gets its client from `HexNet.client { … }` — never `HttpClient.newBuilder()`,
+  a `URLConnection`, a socket or an HTTP library of its own. `NetworkGateTest` fails the build if it does.
+    - The gate is the guarantee, not the interface: also check `HexNet.offline` before starting network work, skip
+      background work quietly, and answer a player's explicit request with `HexNet.notifyBlocked(client, "<service>")`.
+    - A new feature that uses the network adds a row to the "What stops" table in
+      [wiki/Privacy-Mode.md](wiki/Privacy-Mode.md) and a line to the Privacy mode section of
+      [docs/FEATURES.md](docs/FEATURES.md).
 - `gradle.properties` is the single source of truth for all versions (`mod_version`, `minecraft_version`,
   `loader_version`, …). `fabric.mod.json` gets these expanded at build time via `processResources` — never hardcode
   versions there.
