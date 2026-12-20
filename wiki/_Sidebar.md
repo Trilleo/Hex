@@ -18,6 +18,7 @@
 - [Sound sequences](Sound-Sequences)
 - [Config profiles](Config-Profiles)
 - [Keybind shortcuts](Keybind-Shortcuts)
+- [Command rings](Command-Rings)
 - [Control switches](Control-Switches)
 - [Attack mode switch](Attack-Mode-Switch)
 - [Freecam](Freecam)

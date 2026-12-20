@@ -14,6 +14,7 @@ Run `/hexa` on its own to see the mod version and which subcommands exist. Runni
 | `/hexa`             | Version and the list of subcommands           |
 | `/hexa config`      | Open the [config menu](Configuration)         |
 | `/hexa keybinds`    | Open the [Keybinds](Keybind-Shortcuts) screen |
+| `/hexa ring …`      | [Command rings](Command-Rings)                |
 | `/hexa hand …`      | [Per-item swing](Per-Item-Swing) list         |
 | `/hexa item …`      | [Item customization](Item-Customization) list |
 | `/hexa remind …`    | [Reminders](Reminders)                        |
@@ -140,6 +141,15 @@ opened instead:
 ```
 
 See [Block highlight](Block-Highlight).
+
+## Command rings
+
+```
+/hexa ring        — open the ring list
+/hexa ring list   — every ring, its key, how many slices it has, and whether it is on
+```
+
+See [Command rings](Command-Rings).
 
 ## Block protection
 

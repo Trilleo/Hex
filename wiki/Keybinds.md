@@ -44,7 +44,8 @@ This trips people up, so it is worth stating plainly:
   a sequence of commands or chat messages. Configured on the Hex Keybinds screen, not in Minecraft's Controls.
 
 Hex also has [control switches](Control-Switches), which let a key combo *rebind* one of Minecraft's own controls
-mid-game.
+mid-game, and [command rings](Command-Rings), whose keys are held to show a ring of commands. Both are set on their own
+screens, not in Minecraft's Controls.
 
 ## Choosing keys that work
 
@@ -56,6 +57,8 @@ mid-game.
 - **Hold To Adjust Sensitivity** is the only Hex key that is *held* rather than pressed, and it is held while you are
   aiming — so it wants somewhere your hand already rests. A mouse side button or a key you can hold with the thumb beats
   anything you would have to reach for.
+- [Command ring](Command-Rings) keys are held too, while you keep moving — a key under your thumb or little finger
+  (`V`, `C`, `Z`) suits them. Ctrl, Shift and Alt make a second ring on the same key.
 - **Dismiss Reminder** and **Snooze Reminder** are worth binding somewhere reachable if you use reminders at all —
   otherwise the only way to silence one is `/hexa remind dismiss`.
 

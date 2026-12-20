@@ -19,6 +19,7 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Sound sequences](Sound-Sequences)         | Build multi-note alert sounds on a timeline, then use them anywhere     |
 | [Config profiles](Config-Profiles)         | Named setups you switch by hand or automatically per server or island   |
 | [Keybind shortcuts](Keybind-Shortcuts)     | A key combo runs a delayed sequence of commands or chat messages        |
+| [Command rings](Command-Rings)             | Hold a key, flick the mouse at a slice of a ring, let go to run it      |
 | [Control switches](Control-Switches)       | Cycle one of Minecraft's own controls between two or more keys, in-game |
 | [Attack mode switch](Attack-Mode-Switch)   | Flip Attack/Destroy between hold and toggle with a keypress             |
 | [Freecam](Freecam)                         | Detach the camera and fly it around while your character stays put      |

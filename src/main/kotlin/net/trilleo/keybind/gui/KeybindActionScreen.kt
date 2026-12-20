@@ -11,8 +11,8 @@ import net.trilleo.keybind.KeybindAction
 import net.trilleo.keybind.KeybindFormat
 
 /**
- * Per-keybind editor, reached from the "Edit" button on [KeybindScreen]. Edits the binding's live action
- * list in place; the parent screen persists everything in its `removed()`.
+ * Edits a live list of command steps in place — a keybind shortcut's, reached from the "Edit" button on
+ * [KeybindScreen], or a command ring slice's. The parent screen persists everything in its `removed()`.
  *
  * Laid out as a single command editor at the top plus a selectable list of the binding's actions below.
  * This shape is dictated by [CommandSuggestions]: its popup Y is hardcoded (just under the top of the
@@ -20,8 +20,15 @@ import net.trilleo.keybind.KeybindFormat
  * lives near the top and its suggestion popup drops into the reserved gap above the list — never covering
  * an action row.
  */
-class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
-    Screen(Component.literal("Edit Keybind")) {
+class KeybindActionScreen(
+    private val parent: Screen,
+    private val heading: Component,
+    private val steps: MutableList<KeybindAction>,
+) : Screen(Component.translatable("hex.actions.title")) {
+
+    /** A keybind shortcut's actions, headed with its key combo. */
+    constructor(parent: Screen, kb: Keybind) :
+        this(parent, Component.translatable("hex.actions.heading", KeybindFormat.comboLabel(kb)), kb.actions)
 
     /** Max suggestion rows shown at once; also fixes the height of the reserved popup gap (LINE_HEIGHT each). */
     private val suggestionLines = 5
@@ -39,11 +46,11 @@ class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
     private var suggestions: CommandSuggestions? = null
 
     override fun init() {
-        if (selected == null) selected = kb.actions.firstOrNull()
+        if (selected == null) selected = steps.firstOrNull()
         rebuild()
     }
 
-    private fun actions() = kb.actions
+    private fun actions() = steps
 
     // --- List paging ------------------------------------------------------------------------------------
 
@@ -73,10 +80,7 @@ class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
         val gap = 6
 
         addRenderableWidget(
-            StringWidget(
-                margin, 12, contentW, 12,
-                Component.literal("Actions for ${KeybindFormat.comboLabel(kb)}"), font
-            )
+            StringWidget(margin, 12, contentW, 12, heading, font)
         )
 
         buildEditor(contentW, gap)
@@ -93,7 +97,7 @@ class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
         val delayW = 44
         val cmdW = (contentW - delayW - gap).coerceAtLeast(60)
 
-        val cmd = EditBox(font, margin, y, cmdW, 20, Component.literal("Command"))
+        val cmd = EditBox(font, margin, y, cmdW, 20, Component.translatable("hex.actions.command"))
         cmd.setMaxLength(2000)
         cmd.value = action.command
         cmd.setHint(Component.literal("/warp hub"))
@@ -104,7 +108,7 @@ class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
         addRenderableWidget(cmd)
         commandBox = cmd
 
-        val delay = EditBox(font, margin + cmdW + gap, y, delayW, 20, Component.literal("Delay"))
+        val delay = EditBox(font, margin + cmdW + gap, y, delayW, 20, Component.translatable("hex.actions.delay"))
         delay.setMaxLength(4)
         delay.value = action.delayTicks.toString()
         delay.setHint(Component.literal("t"))
@@ -116,7 +120,7 @@ class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
         addRenderableWidget(
             StringWidget(
                 margin, 70, contentW, 12,
-                Component.literal("Start with / for a command (Tab to complete); anything else is chat."), font
+                Component.translatable("hex.actions.hint"), font
             )
         )
 
@@ -177,7 +181,7 @@ class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
             addRenderableWidget(
                 StringWidget(
                     margin + 26, bottomY + 6, 90, 12,
-                    Component.literal("Page ${page + 1} / ${pageCount()}"), font
+                    Component.translatable("hex.actions.page", page + 1, pageCount()), font
                 )
             )
             addRenderableWidget(Button.builder(Component.literal(">")) { _ ->
@@ -187,7 +191,7 @@ class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
             }.bounds(margin + 122, bottomY, 20, 20).tooltip(TIP_NEXT).build())
         }
 
-        addRenderableWidget(Button.builder(Component.literal("Add Action")) { _ ->
+        addRenderableWidget(Button.builder(Component.translatable("hex.actions.add")) { _ ->
             val action = KeybindAction()
             actions().add(action)
             selected = action
@@ -195,13 +199,13 @@ class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
             rebuild()
         }.bounds(width / 2 - 105, bottomY, 100, 20).tooltip(TIP_ADD).build())
 
-        addRenderableWidget(Button.builder(Component.literal("Done")) { _ ->
+        addRenderableWidget(Button.builder(Component.translatable("hex.actions.done")) { _ ->
             onClose()
         }.bounds(width / 2 + 5, bottomY, 100, 20).tooltip(TIP_DONE).build())
     }
 
     private fun rowLabel(i: Int, action: KeybindAction): String {
-        val cmd = action.command.trim().ifEmpty { "(empty)" }
+        val cmd = action.command.trim().ifEmpty { Component.translatable("hex.actions.empty").string }
         val head = if (cmd.length > 30) cmd.take(29) + "…" else cmd
         return "${i + 1}. $head   ${action.delayTicks}t"
     }
@@ -233,14 +237,12 @@ class KeybindActionScreen(private val parent: Screen, private val kb: Keybind) :
     }
 
     private companion object {
-        val TIP_DELAY: Tooltip = Tooltip.create(
-            Component.literal("Ticks to wait before this action runs, after the previous one (20 ticks = 1 second).")
-        )
-        val TIP_SELECT: Tooltip = Tooltip.create(Component.literal("Edit this action above."))
-        val TIP_REMOVE: Tooltip = Tooltip.create(Component.literal("Remove this action."))
-        val TIP_ADD: Tooltip = Tooltip.create(Component.literal("Add an action."))
-        val TIP_DONE: Tooltip = Tooltip.create(Component.literal("Back to the keybind list."))
-        val TIP_PREV: Tooltip = Tooltip.create(Component.literal("Previous page."))
-        val TIP_NEXT: Tooltip = Tooltip.create(Component.literal("Next page."))
+        val TIP_DELAY: Tooltip = Tooltip.create(Component.translatable("hex.actions.delay.tooltip"))
+        val TIP_SELECT: Tooltip = Tooltip.create(Component.translatable("hex.actions.select.tooltip"))
+        val TIP_REMOVE: Tooltip = Tooltip.create(Component.translatable("hex.actions.remove.tooltip"))
+        val TIP_ADD: Tooltip = Tooltip.create(Component.translatable("hex.actions.add.tooltip"))
+        val TIP_DONE: Tooltip = Tooltip.create(Component.translatable("hex.actions.done.tooltip"))
+        val TIP_PREV: Tooltip = Tooltip.create(Component.translatable("hex.actions.prev.tooltip"))
+        val TIP_NEXT: Tooltip = Tooltip.create(Component.translatable("hex.actions.next.tooltip"))
     }
 }

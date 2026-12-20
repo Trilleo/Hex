@@ -17,6 +17,7 @@ import net.trilleo.keybind.KeybindsFeature
 import net.trilleo.notebook.NotebookFeature
 import net.trilleo.region.RegionFeature
 import net.trilleo.reminder.ReminderFeature
+import net.trilleo.ring.RingFeature
 import net.trilleo.sensitivity.SensitivityFeature
 import net.trilleo.sound.SoundFeature
 import net.trilleo.suggest.SuggestFeature
@@ -43,6 +44,8 @@ object Hex : ClientModInitializer {
 
     override fun onInitializeClient() {
         Features.register(KeybindsFeature)
+        // Beside the shortcuts it shares a command runner with.
+        Features.register(RingFeature)
         Features.register(FreecamFeature)
         // Beside the freecam: the two share the scroll wheel, and the mouse mixin gives it to whichever of
         // them is engaged.

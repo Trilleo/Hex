@@ -10,6 +10,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `profiles.json`       | Which profiles exist, which is active, their auto-switch rules                     | — (owns the system)              |
 | `profiles/<name>/`    | One directory per profile: a copy of the files below                               | —                                |
 | `keybinds.json`       | [Keybind shortcuts](Keybind-Shortcuts) and [control switches](Control-Switches)    | ✅                               |
+| `command_rings.json`  | [Command rings](Command-Rings), their slices, and the ring's look and sounds       | ✅                               |
 | `freecam.json`        | [Freecam](Freecam) settings                                                        | ✅                               |
 | `sensitivity.json`    | [Mouse sensitivity](Mouse-Sensitivity) settings and sticky angles                  | ✅                               |
 | `hand.json`           | [Hand display](Hand-Display) settings                                              | ✅                               |

@@ -65,14 +65,18 @@ object KeybindManager {
     /** Apply a binding's effect. Detection above is shared; only what happens on press differs by type. */
     private fun fire(client: Minecraft, kb: Keybind) {
         when (kb.type) {
-            KeybindType.COMMAND -> queueActions(kb)
+            KeybindType.COMMAND -> run(kb.actions)
             KeybindType.CONTROL_SWITCH -> ControlSwitch.apply(client, kb)
         }
     }
 
-    private fun queueActions(kb: Keybind) {
+    /**
+     * Queues [actions] to run, each after its own delay, through the same queue keybind shortcuts use. Public so
+     * other features that run command steps — the command rings — share one executor and one timing rule.
+     */
+    fun run(actions: List<KeybindAction>) {
         var delay = 0
-        for (action in kb.actions) {
+        for (action in actions) {
             delay += action.delayTicks.coerceAtLeast(0)   // gap to wait before this action
             val trimmed = action.command.trim()
             if (trimmed.isEmpty()) continue               // skip blank line, but keep its delay contribution

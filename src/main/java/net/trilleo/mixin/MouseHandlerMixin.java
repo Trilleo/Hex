@@ -3,6 +3,8 @@ package net.trilleo.mixin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.trilleo.freecam.FreecamState;
+import net.trilleo.ring.RingFeature;
+import net.trilleo.ring.RingState;
 import net.trilleo.sensitivity.SensitivityState;
 import net.trilleo.sensitivity.StickyAim;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,8 +33,35 @@ public abstract class MouseHandlerMixin {
     @Shadow
     private double accumulatedDY;
 
+    /**
+     * Lends the mouse to an open {@linkplain RingState command ring}: the camera stays still and the motion moves
+     * the ring's pointer instead. Raw deltas rather than the sensitivity-scaled ones, so the pointer follows the
+     * hand the way a cursor would, whatever the look sensitivity is set to.
+     *
+     * <p>The ring keys are polled here, once a frame, as well as on the client tick: a key read only on the tick
+     * opens the ring up to 50 ms late, and a flick made in that window would turn the camera instead.
+     *
+     * <p>Ahead of the freecam on purpose — a ring opened while flying should pick a slice, not steer the camera —
+     * and the freecam injector below checks for it rather than leaving that to injector order.
+     */
+    @Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
+    private void hex$ringTurn(double d, CallbackInfo ci) {
+        RingFeature.INSTANCE.poll(Minecraft.getInstance());
+        RingState ring = RingState.INSTANCE;
+        if (!ring.getActive()) {
+            return;
+        }
+        ring.applyLook(Minecraft.getInstance(), this.accumulatedDX, this.accumulatedDY);
+        this.accumulatedDX = 0.0;
+        this.accumulatedDY = 0.0;
+        ci.cancel();
+    }
+
     @Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
     private void hex$freecamTurn(double d, CallbackInfo ci) {
+        if (RingState.INSTANCE.getActive()) {
+            return;
+        }
         FreecamState state = FreecamState.INSTANCE;
         if (!state.getActive()) {
             return;

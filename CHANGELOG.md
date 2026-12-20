@@ -18,6 +18,25 @@
     + Open it from the **Block Protection** tab of `/hexa config`, `/hexa protect`, or the unbound **Open Block
       Protection** and **Protect Block You Look At** keys.
 
+#### Command Rings
+
++ Added **Command rings**: hold a key and a ring of commands appears around your crosshair. Move the mouse towards a
+  slice and let go to run it; let go in the middle to cancel. The camera stays still and you keep walking while it is
+  open.
+    + Make as many rings as you like, each on its own key, with up to 12 slices. **Add warps ring** gives you a
+      ready-made ring of Skyblock warps to start from.
+    + A slice runs commands and chat lines with delays, or opens another ring in place like a folder.
+    + Slices can show an item icon and their own colour, and can be limited to chosen islands.
+    + Tap the key quickly to repeat the last slice you chose on that ring.
+    + Hover and run sounds, size and colours are on the **Command Rings** tab of `/hexa config`. Open the rings with
+      `/hexa ring`.
+
+### Improvements
+
+#### Keybind Shortcuts
+
++ The action editor is now translated.
+
 ### Fixes
 
 #### Freecam
@@ -26,6 +45,15 @@
   freecam on. The freecam now snaps back to your body whenever you warp, switch servers or respawn.
 
 ### Technical Details
+
+#### Command Rings
+
++ Ring segments are submitted to the GUI renderer as quads through a custom `GuiElementRenderState`, since the GUI
+  toolkit only draws rectangles.
++ The mouse mixin hands look input to an open ring ahead of the freecam, and polls the ring keys once a frame so a ring
+  opens before the first flick can turn the camera.
++ `KeybindManager.run` is public and `KeybindActionScreen` takes any action list, so rings share the shortcut runner and
+  editor.
 
 #### Block Highlight
 

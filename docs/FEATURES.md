@@ -247,6 +247,26 @@ Bind a key (optionally with Ctrl/Shift/Alt) to run a sequence of commands/chat m
 delay and the command inputs offer chat-style tab-completion. Configure bindings in-game via the Hex Keybinds screen;
 open it with the rebindable keybind under Options → Controls, from the config menu, or by running `/hexa keybinds`.
 
+## Command rings
+
+Hold a key and a ring of commands appears around the crosshair; move the mouse towards a slice and let go of the key to
+run it. Letting go in the middle cancels. While the ring is open the camera stays still and WASD keeps working — mouse
+motion moves a pointer out from the centre, and the direction it goes picks the slice.
+
+- Make as many rings as you like, each with its own key (optionally with Ctrl/Shift/Alt), up to 12 slices each, from
+  `/hexa ring` or the **Command Rings** tab of `/hexa config`. **Add warps ring** starts from a ready-made ring of
+  Skyblock warps.
+- A slice runs a sequence of commands or chat lines with per-step delays (the Keybind shortcuts editor), or opens
+  another ring in place, like a folder — rest the pointer on it, and on **Back** to return. A ring with no key can be
+  reached only this way.
+- Each slice can have a label, an item icon, its own colour, and a list of islands it is limited to; elsewhere it is
+  hidden.
+- A quick tap of the key without moving the mouse repeats the last slice chosen on that ring, without showing it.
+- The tab sets the size, the background and highlight colours (chroma works), labels, tap to repeat, the sub-ring
+  delay, and the hover and run sounds.
+- Limitations: ring keys are keyboard keys only, the key keeps any vanilla action bound to it, and clicking while a
+  ring is open still attacks.
+
 ## Control switch shortcuts
 
 Bind a key combo to cycle one of Minecraft's own controls between two or more keys, without leaving the game to rebind
