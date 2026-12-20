@@ -6,13 +6,8 @@ enum class SyncMode(val apiName: String) {
     MERGE("merge"),
 }
 
-/** One list waiting to be sent: shard name to level or count, and how the site should apply it. */
-data class ListPart(val mode: SyncMode, val entries: Map<String, Int>) {
-    companion object {
-        fun of(snapshot: MenuSnapshot): ListPart =
-            ListPart(if (snapshot.complete) SyncMode.REPLACE else SyncMode.MERGE, snapshot.entries)
-    }
-}
+/** One list waiting to be sent: shard item ID to level or count, and how the site should apply it. */
+data class ListPart(val mode: SyncMode, val entries: Map<String, Int>)
 
 /**
  * The pure rules for combining reads that pile up before a sync goes out.
@@ -23,10 +18,45 @@ data class ListPart(val mode: SyncMode, val entries: Map<String, Int>) {
  */
 object SyncBatch {
 
-    /** [next] combined into what was already waiting for the same list. */
-    fun coalesce(waiting: ListPart?, next: ListPart): ListPart =
-        if (waiting == null || next.mode == SyncMode.REPLACE) next
-        else ListPart(waiting.mode, waiting.entries + next.entries)
+    /**
+     * [next] combined into what was already waiting for the same list.
+     *
+     * [keepHigher] is for attribute levels, which only ever go up: a partial read never lowers a level that is
+     * waiting, because the lower number can only be the older one — a Hunting Box page last read just before
+     * a syphon, say, arriving after the syphon report. A complete read is still taken whole.
+     */
+    fun coalesce(waiting: ListPart?, next: ListPart, keepHigher: Boolean = false): ListPart {
+        if (waiting == null || next.mode == SyncMode.REPLACE) return next
+        val merged = LinkedHashMap(waiting.entries)
+        next.entries.forEach { (id, value) ->
+            merged[id] = if (keepHigher) maxOf(value, merged[id] ?: value) else value
+        }
+        return ListPart(waiting.mode, merged)
+    }
+
+    /**
+     * The attribute levels a Hunting Box read shows, by shard ID.
+     *
+     * Each shard's candidate lore lines (see [ShardText.heldAttributeLines]) are tried in every reading
+     * [ShardText.splitLevel] offers, and a level is kept only when [attributeId] says that attribute belongs
+     * to this very shard. A line that merely looks like an attribute, or an attribute the shard list does not
+     * know, gives nothing rather than a wrong level.
+     */
+    fun heldLevels(
+        attributes: Map<String, List<String>>,
+        shardId: (String) -> String,
+        attributeId: (String) -> String?,
+    ): Map<String, Int> {
+        val out = LinkedHashMap<String, Int>()
+        attributes.forEach { (shard, lines) ->
+            val id = shardId(shard)
+            val level = lines.firstNotNullOfOrNull { line ->
+                ShardText.splitLevel(line).firstOrNull { (name, _) -> attributeId(name) == id }?.second
+            } ?: return@forEach
+            out[id] = level
+        }
+        return out
+    }
 
     /**
      * Splits the two waiting lists into requests. One request carries one `mode` for both lists, so two lists

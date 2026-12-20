@@ -14,13 +14,18 @@ import java.time.Instant
 import java.util.*
 
 /**
- * Turns menu reads into syncs: waits a moment after a menu closes, combines what piled up, sends it, and
- * retries what failed.
+ * Turns menu reads and syphon reports into syncs: waits a moment after a menu closes, combines what piled up,
+ * sends it, and retries what failed.
+ *
+ * **Names become IDs on arrival.** Everything read is keyed by shard item ID as soon as it reaches this thread
+ * (see [ShardCatalog]), so the same shard read under two spellings — its name in a menu, its attribute in a
+ * syphon report — is one entry, not two that race each other.
  *
  * **Pacing.** A sync goes out [DEBOUNCE_MILLIS] after the last menu closed, so opening the Attribute Menu and
  * then the Hunting Box sends one request rather than two, and never sooner than [MIN_GAP_MILLIS] after the
  * previous one. The site asks for a sync after a menu closes, not on a timer, and says one a minute is
- * plenty. `/hexa sync now` skips both waits.
+ * plenty. While a shard menu is open nothing goes up automatically: a player syphoning in the Hunting Box
+ * sends one sync when they close it. `/hexa sync now` skips all three waits.
  *
  * **Retrying.** Each request gets a fresh `syncKey` the first time it is built and keeps it through every
  * retry, so a request that reached the site but whose answer was lost is not applied twice — the site answers
@@ -73,27 +78,76 @@ object SyncQueue {
     var lastSyncAt: Long = 0
         private set
 
-    /** Hands a finished menu read over. Called on the game thread. */
-    fun submit(snapshot: MenuSnapshot) {
-        val ref = ProfileRef(
-            SkyblockProfile.id, SkyblockProfile.name, SkyblockProfile.gameMode, SkyblockProfile.generation,
-        )
+    /**
+     * The player left a shard menu; [snapshot] is what it read, or null when nothing loaded. Called on the game
+     * thread. Even with nothing read this matters: syphon reports that arrived while the menu was open were held
+     * for this moment.
+     */
+    fun menuClosed(snapshot: MenuSnapshot?) {
+        val ref = currentRef()
         val client = Minecraft.getInstance()
-        SyncThread.run { accept(client, ref, snapshot) }
+        SyncThread.run {
+            if (snapshot != null) accept(client, ref) { entry -> addSnapshot(entry, snapshot) }
+            else if (pending.isNotEmpty() && SyncConfig.settings.autoSync) scheduleFlush(client)
+        }
     }
 
-    private fun accept(client: Minecraft, ref: ProfileRef, snapshot: MenuSnapshot) {
+    /**
+     * Hands over the lines of one syphon report. Called on the game thread. Each line gives an attribute's new
+     * level, so the player's progress goes up without a trip to the Attribute Menu.
+     */
+    fun submitSyphons(lines: List<SyphonLine>) {
+        if (lines.isEmpty()) return
+        val ref = currentRef()
+        val client = Minecraft.getInstance()
+        SyncThread.run {
+            val levels = LinkedHashMap<String, Int>()
+            lines.forEach { line ->
+                val id = ShardCatalog.attributeId(line.attribute)
+                if (id == null) LOGGER.info("No shard is known to grant the {} attribute", line.attribute)
+                else levels[id] = maxOf(line.level, levels[id] ?: 0)
+            }
+            if (levels.isNotEmpty()) accept(client, ref) { entry -> addLevels(entry, ListPart(SyncMode.MERGE, levels)) }
+        }
+    }
+
+    private fun currentRef() = ProfileRef(
+        SkyblockProfile.id, SkyblockProfile.name, SkyblockProfile.gameMode, SkyblockProfile.generation,
+    )
+
+    private fun addSnapshot(entry: Pending, snapshot: MenuSnapshot) {
+        val mode = if (snapshot.complete) SyncMode.REPLACE else SyncMode.MERGE
+        val byId = byId(snapshot.entries)
+        when (snapshot.menu) {
+            ShardMenu.ATTRIBUTES -> addLevels(entry, ListPart(mode, byId))
+            ShardMenu.HUNTING_BOX -> {
+                entry.held = SyncBatch.coalesce(entry.held, ListPart(mode, byId))
+                // The box only shows the shards in it, so the levels it reveals are never the whole list.
+                val levels = SyncBatch.heldLevels(snapshot.attributes, ShardCatalog::resolve, ShardCatalog::attributeId)
+                if (levels.isNotEmpty()) addLevels(entry, ListPart(SyncMode.MERGE, levels))
+            }
+        }
+    }
+
+    private fun addLevels(entry: Pending, part: ListPart) {
+        entry.levels = SyncBatch.coalesce(entry.levels, part, keepHigher = true)
+    }
+
+    /** Shard names to item IDs. Two names for one ID keep the later value, which is the order they were read. */
+    private fun byId(entries: Map<String, Int>): Map<String, Int> {
+        val out = LinkedHashMap<String, Int>()
+        entries.forEach { (name, value) -> out[ShardCatalog.resolve(name)] = value }
+        return out
+    }
+
+    private fun accept(client: Minecraft, ref: ProfileRef, add: (Pending) -> Unit) {
         val key = ref.id ?: "unknown:${ref.generation}"
         val entry = pending.getOrPut(key) { Pending(ref) }
         entry.ref = ProfileRef(
             ref.id, ref.name ?: entry.ref.name, ref.gameMode ?: entry.ref.gameMode, ref.generation,
         )
         entry.readAt = Instant.now()
-        val part = ListPart.of(snapshot)
-        when (snapshot.menu) {
-            ShardMenu.ATTRIBUTES -> entry.levels = SyncBatch.coalesce(entry.levels, part)
-            ShardMenu.HUNTING_BOX -> entry.held = SyncBatch.coalesce(entry.held, part)
-        }
+        add(entry)
         waiting = pending.size
 
         if (ref.id == null && !toldWaitingForId) {
@@ -117,7 +171,10 @@ object SyncQueue {
         val now = System.currentTimeMillis()
         val at = maxOf(now + DEBOUNCE_MILLIS, lastSentAt + MIN_GAP_MILLIS)
         val token = ++flushToken
-        SyncThread.schedule(at - now) { if (token == flushToken) flush(client, manual = false) }
+        SyncThread.schedule(at - now) {
+            // Still in a shard menu: closing it reschedules, and everything goes up together then.
+            if (token == flushToken && !ShardReader.menuOpen) flush(client, manual = false)
+        }
     }
 
     /** After linking: send anything read while unlinked. */
@@ -209,19 +266,16 @@ object SyncQueue {
         addProperty("capturedAt", entry.readAt.toString())
     }
 
-    /** One list as the API wants it: `[{id, level}]` or `[{id, count}]`, names resolved to item IDs. */
-    private fun entries(part: ListPart, field: String): JsonArray {
-        val byId = LinkedHashMap<String, Int>()
-        part.entries.forEach { (name, value) -> byId[ShardCatalog.resolve(name)] = value }
-        return JsonArray().apply {
-            byId.entries.take(MAX_ENTRIES).forEach { (id, value) ->
+    /** One list as the API wants it: `[{id, level}]` or `[{id, count}]`. */
+    private fun entries(part: ListPart, field: String): JsonArray =
+        JsonArray().apply {
+            part.entries.entries.take(MAX_ENTRIES).forEach { (id, value) ->
                 add(JsonObject().apply {
                     addProperty("id", id)
                     addProperty(field, value)
                 })
             }
         }
-    }
 
     private fun send(client: Minecraft, out: Outgoing) {
         if (outgoing !== out) return

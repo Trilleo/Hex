@@ -12,12 +12,14 @@ import net.trilleo.config.JsonConfig
  * [TrilleoAccount] — so that no profile snapshot, clipboard export or reset can ever carry it.
  *
  * @property enabled read the Attribute Menu and Hunting Box at all.
+ * @property readSyphons also take attribute levels from Hypixel's syphon reports in chat.
  * @property autoSync send what was read shortly after the menu closes; off means only `/hexa sync now` sends.
  * @property chatSummary say in chat what each sync changed.
  * @property apiUrl the API's address; changed only for testing against a local copy of the site.
  */
 data class SyncSettings(
     var enabled: Boolean = true,
+    var readSyphons: Boolean = true,
     var autoSync: Boolean = true,
     var chatSummary: Boolean = true,
     var apiUrl: String = TrilleoApi.DEFAULT_URL,

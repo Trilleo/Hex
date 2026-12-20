@@ -5,13 +5,16 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.HoverEvent
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfirmActionScreen
 import net.trilleo.feature.Feature
 import net.trilleo.skyblock.SkyblockProfile
 import net.trilleo.util.Notify
+import net.trilleo.util.TextClean
 import java.time.Duration
 
 /**
@@ -21,7 +24,8 @@ import java.time.Duration
  * The pieces, in the order data flows through them:
  *
  *  - [net.trilleo.skyblock.SkyblockProfile] knows which profile the player is on;
- *  - [ShardReader] reads the Attribute Menu and Hunting Box while they are open;
+ *  - [ShardReader] reads the Attribute Menu and Hunting Box while they are open, and [onChatReceive] reads the
+ *    syphon reports Hypixel prints when shards are syphoned;
  *  - [SyncQueue] batches what was read and sends it;
  *  - [TrilleoAccount] holds the token and runs linking;
  *  - [TrilleoApi] makes the calls.
@@ -37,9 +41,60 @@ object SyncFeature : Feature {
     }
 
     override fun onClientTick(client: Minecraft) {
-        if (!SyncConfig.settings.enabled || !TrilleoAccount.linked) return
+        if (!SyncConfig.settings.enabled || !TrilleoAccount.linked) {
+            // Turned off or unlinked mid-visit: forget the visit, or the queue would wait for it to close.
+            if (ShardReader.menuOpen) ShardReader.reset()
+            return
+        }
         ShardReader.tick(client)
     }
+
+    /** When the last syphon report line arrived, for spotting the `and 7 more...` that may end it. */
+    private var lastSyphonAt = 0L
+    private var lastOverflowHintAt = 0L
+
+    /**
+     * Reads Hypixel's syphon report: one line per attribute syphoned into, each with its new level. This is
+     * how most progress happens — syphoning from the Hunting Box — so it is the main way levels stay current;
+     * the Attribute Menu is only needed for a full check. Observes only; never hides a message.
+     */
+    override fun onChatReceive(message: Component): Boolean {
+        val settings = SyncConfig.settings
+        if (!settings.enabled || !settings.readSyphons || !TrilleoAccount.linked) return true
+        val lines = message.string.split('\n').map(TextClean::strip)
+        val syphons = lines.mapNotNull(ShardText::syphonLine)
+        val now = System.currentTimeMillis()
+        if (syphons.isNotEmpty()) {
+            lastSyphonAt = now
+            ShardReader.onSyphoned(syphons.map { it.attribute })
+            SyncQueue.submitSyphons(syphons)
+        }
+        val left = lines.firstNotNullOfOrNull(ShardText::syphonOverflow)
+        if (left != null && now - lastSyphonAt < OVERFLOW_WINDOW_MILLIS) overflowHint(left, now)
+        return true
+    }
+
+    /**
+     * Hypixel lists only the first few attributes of a big syphon and sums up the rest, so their levels are not
+     * in chat. Points the player at the Attribute Menu — at most once every few minutes, as a syphon spree
+     * would otherwise repeat it.
+     */
+    private fun overflowHint(left: Int, now: Long) {
+        if (now - lastOverflowHintAt < OVERFLOW_HINT_GAP_MILLIS) return
+        lastOverflowHintAt = now
+        val command = Component.literal("/attributemenu").withStyle {
+            it.withColor(ChatFormatting.WHITE).withClickEvent(ClickEvent.RunCommand("attributemenu"))
+                .withHoverEvent(HoverEvent.ShowText(Component.translatable("hex.sync.syphon.open_menu")))
+        }
+        Notify.chat(
+            Minecraft.getInstance(),
+            Component.translatable("hex.sync.syphon.overflow", left, command),
+            ChatFormatting.GRAY,
+        )
+    }
+
+    private const val OVERFLOW_WINDOW_MILLIS = 1_000L
+    private const val OVERFLOW_HINT_GAP_MILLIS = 5 * 60_000L
 
     override fun onWorldJoin(client: Minecraft) {
         if (TrilleoAccount.linked) TrilleoAccount.verifyOnce(client)
@@ -86,6 +141,12 @@ object SyncFeature : Feature {
             default = defaults.enabled,
             get = { SyncConfig.settings.enabled },
             set = { SyncConfig.settings.enabled = it; SyncConfig.save() },
+        )
+        toggle(
+            "read_syphons",
+            default = defaults.readSyphons,
+            get = { SyncConfig.settings.readSyphons },
+            set = { SyncConfig.settings.readSyphons = it; SyncConfig.save() },
         )
         toggle(
             "auto_sync",

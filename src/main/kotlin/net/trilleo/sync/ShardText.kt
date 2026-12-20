@@ -15,6 +15,15 @@ enum class ShardMenu {
 data class MenuPage(val menu: ShardMenu, val page: Int, val pages: Int)
 
 /**
+ * One line of Hypixel's syphon report, such as `+2 Essence of Ice Attribute (Level 2) - 1 more to upgrade!`.
+ *
+ * @property amount how many shards went in.
+ * @property attribute the attribute's name — not the shard's: `Essence of Ice`, which comes from a Glacite Walker.
+ * @property level the attribute's level after the syphon.
+ */
+data class SyphonLine(val amount: Int, val attribute: String, val level: Int)
+
+/**
  * The pure text half of reading the two shard menus: titles, item names and lore lines in, shard names and
  * numbers out. Free of Minecraft types so every pattern here is tested without a running game.
  *
@@ -37,6 +46,20 @@ object ShardText {
 
     /** `Owned: 1,729 Shards` on a Hunting Box item. */
     private val OWNED = Regex("""^Owned: ([\d,]+) Shards?$""")
+
+    /** `+2 Essence of Ice Attribute (Level 2) - 1 more to upgrade!`, or `… (Level 10) MAXED`. */
+    private val SYPHONED = Regex(
+        """^\+([\d,]+) (.+) Attribute \(Level (\d+)\)(?: - [\d,]+ more to upgrade!| MAXED)$""",
+    )
+
+    /** `and 7 more...` — Hypixel cutting a long syphon report short. */
+    private val AND_MORE = Regex("""^and ([\d,]+) more\.\.\.$""")
+
+    /**
+     * A Hunting Box item's attribute line: `Yummy X (Foraging)`, or `Veil (Combat)` before it is unlocked. The
+     * bracket is a word, never a tag such as `(R18)`.
+     */
+    private val HELD_ATTRIBUTE = Regex("""^(.+) \(\p{Lu}\p{Ll}+\)$""")
 
     /** Shown on the Hunting Box's search item while a search narrows what it lists. */
     private const val QUERY_PREFIX = "Query: "
@@ -76,6 +99,59 @@ object ShardText {
         val shard = name.trim().removeSuffix(" Shards").removeSuffix(" Shard").trim()
         if (shard.isEmpty()) return null
         return shard to count.coerceIn(0, MAX_COUNT)
+    }
+
+    /**
+     * Every lore line of a Hunting Box item that could name the attribute its shard grants, with the level
+     * numeral still on (`Yummy X`). Several lines can look alike, so all are returned and the caller keeps the
+     * one the shard list confirms belongs to this shard — see [splitLevel].
+     */
+    fun heldAttributeLines(lore: List<String>): List<String> = lore.mapNotNull { line ->
+        val text = line.trim()
+        if (text.startsWith("Source: ")) return@mapNotNull null
+        HELD_ATTRIBUTE.matchEntire(text)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * The ways an attribute line can be read: with a trailing numeral taken as the level (`Yummy X` is Yummy
+     * at 10), and whole at level 0. Both are offered because a name could itself end in something that looks
+     * like a numeral; only one of them names a real attribute.
+     */
+    fun splitLevel(text: String): List<Pair<String, Int>> {
+        val whole = text.trim()
+        val out = ArrayList<Pair<String, Int>>(2)
+        NAME_TIER.matchEntire(whole)?.let { m ->
+            val numeral = m.groupValues[2]
+            val level = if (numeral.isEmpty()) null else roman(numeral)
+            if (level != null && level <= MAX_LEVEL) out += m.groupValues[1].trim() to level
+        }
+        out += whole to 0
+        return out
+    }
+
+    /** One line of a syphon report, or null for any other chat line. */
+    fun syphonLine(line: String): SyphonLine? {
+        val m = SYPHONED.matchEntire(line.trim()) ?: return null
+        val amount = m.groupValues[1].replace(",", "").toIntOrNull() ?: return null
+        val attribute = m.groupValues[2].trim().takeIf { it.isNotEmpty() } ?: return null
+        val level = m.groupValues[3].toIntOrNull()?.takeIf { it in 0..MAX_LEVEL } ?: return null
+        return SyphonLine(amount, attribute, level)
+    }
+
+    /** How many syphon report lines Hypixel left out, from an `and 7 more...` line, or null. */
+    fun syphonOverflow(line: String): Int? =
+        AND_MORE.matchEntire(line.trim())?.groupValues?.get(1)?.replace(",", "")?.toIntOrNull()
+
+    /**
+     * Whether a Hunting Box attribute line, numeral and all, is the attribute a syphon report named:
+     * `Yummy X` is Yummy, `Veil` is Veil, `Yummy Extra` is not Yummy.
+     */
+    fun sameAttribute(heldLine: String, attribute: String): Boolean {
+        val line = nameKey(heldLine)
+        val name = nameKey(attribute)
+        if (line == name) return true
+        if (!line.startsWith("$name ")) return false
+        return roman(line.substring(name.length + 1).uppercase(Locale.ROOT)) != null
     }
 
     /** Whether an item's lore shows a search narrowing the menu. */

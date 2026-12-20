@@ -1186,18 +1186,29 @@ collection on the site.
 which account it is linked to. You never type a password into Minecraft, and you can revoke the link from the site's
 Apps page or with `/hexa sync unlink`.
 
-**Syncing.** Open `/attributemenu` or `/huntingbox` and page through it. A few seconds after you close the menu, Hex
-uploads what it read, at most once a minute. A chat line says how many levels and Hunting Box counts changed. Hover over
-it to see each one.
+**Syncing.** Hex picks up your progress three ways:
+
+- **Syphoning.** When you syphon shards, Hypixel says in chat what each attribute is now at, and Hex sends that level.
+  You do not need to open any menu. If Hypixel cuts a long list short (*and 7 more...*), Hex offers a clickable
+  `/attributemenu` so you can pick up the rest.
+- **The Hunting Box** (`/huntingbox`). Hex reads how many of each shard you hold, and the attribute level shown in
+  each shard's tooltip.
+- **The Attribute Menu** (`/attributemenu`). Every attribute's level, including ones whose shards you no longer hold.
+
+A few seconds after you syphon or close a menu, Hex uploads what it read, at most once a minute. While a shard menu is
+open it waits, so syphoning a whole Hunting Box goes up as one sync when you close it. A chat line says how many levels
+and Hunting Box counts changed. Hover over it to see each one.
 
 - If you looked at **every page** and did not search, Hex sends the whole list, and anything not shown is set to 0 on
   the site (for example a shard you have fused away).
 - If you **skipped a page or searched**, Hex sends only the shards you saw, and leaves the rest on the site alone.
+  A shard you syphoned the last of while the box was open is the exception: it is set to 0.
 - Disabled attributes are sent at their real level.
 
 **Settings** (in the **trilleo.net Sync** tab):
 
 - **Read attribute menus** — off stops reading and syncing entirely.
+- **Read syphon messages** — off stops Hex taking levels from the syphon message in chat.
 - **Sync automatically** — off means nothing is uploaded until you run `/hexa sync now`.
 - **Show changes in chat** — the summary line after each sync.
 - **API address** — leave this alone. It exists only for testing against a local copy of the site.
@@ -1209,6 +1220,8 @@ it to see each one.
 - Hex learns the profile's ID from the `Profile ID:` line Hypixel sends when you join Skyblock. A menu read before that
   line arrives waits for it. If another mod hides that chat line before Hex sees it, syncing cannot work.
 - Nothing is read until you have linked an account.
+- Syphon levels are matched to their shards with trilleo.net's shard list; if the site cannot be reached they are
+  skipped. A syphon message another mod hides from chat is never seen.
 - A trilleo.net account holds up to 10 profiles. Hex tells you if you hit that limit; delete a profile on the site to
   make room.
 - These settings, and the link itself, belong to your installation: profiles never switch them, and **Copy to

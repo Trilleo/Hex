@@ -18,13 +18,36 @@ collection; it cannot sign in to the site, see your email or change your account
 
 ## Syncing
 
-Open the menus and page through them:
+Hex keeps your collection up to date three ways. You do not have to do anything special for any of them.
 
-- `/attributemenu` — your attribute levels
-- `/huntingbox` — the shards in your Hunting Box
+### Syphoning shards
 
-A few seconds after you close a menu, Hex uploads what it read. Open both, one after the other, and they go up together.
-Hex syncs at most once a minute, so closing and reopening a menu does not flood the site.
+Most progress happens in the Hunting Box: you syphon shards and your attributes level up. Each time, Hypixel posts a
+line in chat such as
+
+> +2 Essence of Ice Attribute (Level 2) - 1 more to upgrade!
+
+Hex reads the new level from that line and syncs it. **You never need to open `/attributemenu` just to update your
+levels.**
+
+When you syphon a lot at once, Hypixel lists only the first few attributes and ends with *and 7 more...*. Those levels
+are not in chat, so Hex says so and offers a clickable `/attributemenu` to pick them up.
+
+### The Hunting Box
+
+Open `/huntingbox` and page through it. Hex reads how many of each shard you hold, **and** the attribute level each
+shard's tooltip shows, so one look at the box updates both.
+
+### The Attribute Menu
+
+Open `/attributemenu` and page through it for a full check of every attribute, including ones whose shards you no
+longer hold.
+
+### When it uploads
+
+A few seconds after you syphon or close a menu, Hex uploads what it read. Open both menus one after the other and they
+go up together. While a shard menu is open, Hex waits: syphoning your way through the Hunting Box goes up as **one**
+sync when you close it. Hex syncs at most once a minute, so closing and reopening a menu does not flood the site.
 
 A line in chat says how many levels and Hunting Box counts changed. **Hover over it** to see each change, such as
 *Grove: 3 → 4*.
@@ -38,6 +61,11 @@ A line in chat says how many levels and Hunting Box counts changed. **Hover over
 
 So a quick look at page one never wipes the rest of your collection.
 
+One exception: if you syphon **the last** of a shard while the Hunting Box is open, its item disappears from the box.
+Hex saw it go, so it sets that count to 0 even when you did not look at every page.
+
+Attribute levels only ever go up, so a quick look never lowers one either.
+
 Attributes you have disabled in the menu are uploaded at their real level.
 
 ## Settings
@@ -47,7 +75,8 @@ All on the **trilleo.net Sync** tab of `/hexa config`:
 | Setting                   | What it does                                                                     |
 |---------------------------|----------------------------------------------------------------------------------|
 | **Link / Unlink**         | Link an account, or revoke the token and stop uploading.                         |
-| **Read attribute menus**  | Off stops Hex from reading the menus at all.                                     |
+| **Read attribute menus**  | Off stops Hex from reading the menus and syphon messages at all.                 |
+| **Read syphon messages**  | Off stops Hex taking levels from the syphon message in chat.                     |
 | **Sync automatically**    | Off means nothing goes up until you run `/hexa sync now` or press **Sync now**.  |
 | **Show changes in chat**  | The summary line after each sync.                                                |
 | **Sync now**              | Upload what was read right away.                                                 |
@@ -77,6 +106,10 @@ time it talks to the site, forgets the token and tells you.
   you join Skyblock. A menu read before that line arrives waits for it. If another mod hides that chat line before Hex
   sees it, syncing cannot work.
 - **Nothing is read until you link an account.**
+- **Syphon levels need the shard list.** Hex matches the attribute in the syphon message to its shard with
+  trilleo.net's shard list. If the site cannot be reached, those levels are skipped; open `/attributemenu` later.
+- **Hiding the syphon message hides it from Hex too.** If another mod removes it from chat before Hex sees it, only the
+  menus can update your levels.
 - **Up to 10 profiles per account.** If you hit the limit, Hex tells you; delete a profile on the site to make room.
 - **Your token is private.** It is stored in `config/hex/trilleo-account.json`. Never share that file. Hex never writes
   the token to its log. See [Config files](Config-Files).

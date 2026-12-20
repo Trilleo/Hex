@@ -70,4 +70,61 @@ class SyncRulesTest {
         assertEquals(listOf(null to held), SyncBatch.requests(null, held))
         assertTrue(SyncBatch.requests(null, null).isEmpty())
     }
+
+    @Test
+    fun `a partial read never lowers a waiting level`() {
+        val waiting = ListPart(SyncMode.MERGE, mapOf("A" to 4, "B" to 2))
+        val next = ListPart(SyncMode.MERGE, mapOf("A" to 3, "B" to 5, "C" to 1))
+        assertEquals(
+            ListPart(SyncMode.MERGE, mapOf("A" to 4, "B" to 5, "C" to 1)),
+            SyncBatch.coalesce(waiting, next, keepHigher = true),
+        )
+        // Counts can fall, so they take the newest value.
+        assertEquals(ListPart(SyncMode.MERGE, mapOf("A" to 3, "B" to 5, "C" to 1)), SyncBatch.coalesce(waiting, next))
+        // A complete read is the whole truth, levels included.
+        val complete = ListPart(SyncMode.REPLACE, mapOf("A" to 1))
+        assertEquals(complete, SyncBatch.coalesce(waiting, complete, keepHigher = true))
+    }
+
+    private val ids = mapOf("Birries" to "SHARD_BIRRIES", "Sun Fish" to "SHARD_SUN_FISH", "Starborn" to "SHARD_STARBORN")
+    private val attributeIds = mapOf("Yummy" to "SHARD_BIRRIES", "Starborn" to "SHARD_SUN_FISH")
+
+    @Test
+    fun `Hunting Box levels are kept only when the attribute belongs to the shard`() {
+        val levels = SyncBatch.heldLevels(
+            mapOf(
+                "Birries" to listOf("Yummy X"),
+                // Starborn the shard grants some other attribute; Starborn the attribute is the Sun Fish's.
+                "Starborn" to listOf("Starborn IV"),
+                "Sun Fish" to listOf("Starborn IV"),
+            ),
+            shardId = { ids.getValue(it) },
+            attributeId = { attributeIds[it] },
+        )
+        assertEquals(mapOf("SHARD_BIRRIES" to 10, "SHARD_SUN_FISH" to 4), levels)
+    }
+
+    private val box = { page: Int, pages: Int -> MenuPage(ShardMenu.HUNTING_BOX, page, pages) }
+
+    @Test
+    fun `a shard syphoned out of the box is counted as 0`() {
+        val session = MenuSession(ShardMenu.HUNTING_BOX)
+        session.accept(box(1, 3), mapOf("Birries" to 3, "Ghost" to 2), false, true,
+            mapOf("Birries" to listOf("Yummy II"), "Ghost" to listOf("Veil")))
+        session.noteSyphoned("Yummy")
+        session.accept(box(1, 3), mapOf("Ghost" to 2), false, true, mapOf("Ghost" to listOf("Veil")))
+        val snapshot = session.snapshot()!!
+        assertFalse(snapshot.complete)
+        assertEquals(mapOf("Ghost" to 2, "Birries" to 0), snapshot.entries)
+        assertEquals(setOf("Ghost"), snapshot.attributes.keys)
+    }
+
+    @Test
+    fun `a shard that left the page without a syphon is not counted as 0`() {
+        val session = MenuSession(ShardMenu.HUNTING_BOX)
+        session.accept(box(1, 2), mapOf("Birries" to 3), false, true, mapOf("Birries" to listOf("Yummy II")))
+        session.noteSyphoned("Veil")
+        session.accept(box(1, 2), emptyMap(), false, true)
+        assertFalse("Birries" in session.snapshot()!!.entries)
+    }
 }

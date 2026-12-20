@@ -17,6 +17,7 @@ internal object ShardCatalog {
     private val LOGGER = LoggerFactory.getLogger("hex/sync")
 
     private var byName: Map<String, String> = emptyMap()
+    private var byAttribute: Map<String, String> = emptyMap()
     private var loadedFrom: String? = null
     private var attemptedFrom: String? = null
     private var lastAttempt = 0L
@@ -24,7 +25,20 @@ internal object ShardCatalog {
     /** The item ID for a shard name. */
     fun resolve(name: String): String {
         ensureLoaded()
-        return byName[ShardText.nameKey(name)] ?: ShardText.fallbackId(name)
+        val key = ShardText.nameKey(name)
+        return byName[key] ?: byAttribute[key] ?: ShardText.fallbackId(name)
+    }
+
+    /**
+     * The item ID of the shard that grants [attribute], or null when the list does not know it or could not be
+     * fetched. No guessing here, unlike [resolve]: an attribute's name says nothing about its shard's ID.
+     *
+     * Kept apart from shard names on purpose — `Starborn` is both a shard and the attribute of a different
+     * one, the Sun Fish.
+     */
+    fun attributeId(attribute: String): String? {
+        ensureLoaded()
+        return byAttribute[ShardText.nameKey(attribute)]
     }
 
     private fun ensureLoaded() {
@@ -37,16 +51,17 @@ internal object ShardCatalog {
         lastAttempt = now
         when (val result = TrilleoApi.call("GET", "/v1/skyblock/shards")) {
             is ApiResult.Ok -> {
-                val map = HashMap<String, String>()
+                val names = HashMap<String, String>()
+                val attributes = HashMap<String, String>()
                 result.body.getAsJsonArray("items")?.forEach { element ->
                     val item = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
                     val id = item.stringOrNull("id") ?: return@forEach
-                    item.stringOrNull("name")?.let { map[ShardText.nameKey(it)] = id }
-                    // The attribute name is a second spelling; a shard's own name wins over it on a clash.
-                    item.stringOrNull("attribute")?.let { map.putIfAbsent(ShardText.nameKey(it), id) }
+                    item.stringOrNull("name")?.let { names[ShardText.nameKey(it)] = id }
+                    item.stringOrNull("attribute")?.let { attributes[ShardText.nameKey(it)] = id }
                 }
-                if (map.isNotEmpty()) {
-                    byName = map
+                if (names.isNotEmpty()) {
+                    byName = names
+                    byAttribute = attributes
                     loadedFrom = base
                 }
             }

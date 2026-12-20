@@ -70,4 +70,52 @@ class ShardTextTest {
         assertEquals("SHARD_BAL", ShardText.fallbackId(" bal "))
         assertEquals("SHARD_KING_COBRA", ShardText.fallbackId("King-Cobra"))
     }
+
+    @Test
+    fun `a syphon report line gives the attribute and its new level`() {
+        assertEquals(
+            SyphonLine(1, "Arthropod Ruler", 1),
+            ShardText.syphonLine("+1 Arthropod Ruler Attribute (Level 1) - 2 more to upgrade!"),
+        )
+        assertEquals(
+            SyphonLine(2, "Essence of Ice", 2),
+            ShardText.syphonLine("+2 Essence of Ice Attribute (Level 2) - 1 more to upgrade!"),
+        )
+        assertEquals(
+            SyphonLine(43, "Essence of Ice", 10),
+            ShardText.syphonLine("+43 Essence of Ice Attribute (Level 10) MAXED"),
+        )
+        assertEquals(SyphonLine(1200, "Starborn", 7), ShardText.syphonLine("+1,200 Starborn Attribute (Level 7) - 30 more to upgrade!"))
+    }
+
+    @Test
+    fun `other chat lines are not syphon reports`() {
+        assertNull(ShardText.syphonLine("You sent 6 Voracious Spider Shards to your Hunting Box."))
+        assertNull(ShardText.syphonLine("+2 Essence of Ice Attribute (Level 12) MAXED"))
+        assertNull(ShardText.syphonLine("Player: +2 Essence of Ice Attribute (Level 2) - 1 more to upgrade!"))
+        assertEquals(7, ShardText.syphonOverflow("and 7 more..."))
+        assertNull(ShardText.syphonOverflow("and 7 more"))
+    }
+
+    @Test
+    fun `a Hunting Box item names its attribute in the lore`() {
+        val lore = listOf("Source: Birries Shard (C12)", "Yummy X (Foraging)", "Some description", "Owned: 5 Shards")
+        assertEquals(listOf("Yummy X"), ShardText.heldAttributeLines(lore))
+        assertEquals(listOf("Veil"), ShardText.heldAttributeLines(listOf("Veil (Combat)")))
+        assertTrue(ShardText.heldAttributeLines(listOf("Shard (R18)", "Owned: 5 Shards")).isEmpty())
+    }
+
+    @Test
+    fun `an attribute line is read with and without its numeral`() {
+        assertEquals(listOf("Yummy" to 10, "Yummy X" to 0), ShardText.splitLevel("Yummy X"))
+        assertEquals(listOf("Veil" to 0), ShardText.splitLevel("Veil"))
+    }
+
+    @Test
+    fun `a held attribute line matches the attribute a syphon named`() {
+        assertTrue(ShardText.sameAttribute("Yummy X", "Yummy"))
+        assertTrue(ShardText.sameAttribute("Veil", "veil"))
+        assertFalse(ShardText.sameAttribute("Yummy Extra", "Yummy"))
+        assertFalse(ShardText.sameAttribute("Veil", "Yummy"))
+    }
 }

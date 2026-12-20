@@ -37,6 +37,18 @@
 
 + The action editor is now translated.
 
+#### trilleo.net Sync
+
++ Syphoning shards now updates your attribute levels on trilleo.net: Hex reads the level from Hypixel's syphon
+  message in chat, so you no longer need to open `/attributemenu` to sync your progress.
+    + Turn it off with **Read syphon messages** on the **trilleo.net Sync** tab.
+    + When Hypixel cuts a long syphon message short (*and 7 more...*), Hex offers a clickable `/attributemenu` to pick
+      up the rest.
++ Opening the Hunting Box now also syncs the attribute level of every shard in it, read from each shard's tooltip.
++ Syphoning the last of a shard while looking at only part of the Hunting Box now sets its count to 0 on the site,
+  instead of leaving the old count there.
++ Syphoning in the Hunting Box now sends one sync when you close it, rather than one a minute while it is open.
+
 ### Fixes
 
 #### Freecam
@@ -54,6 +66,15 @@
   opens before the first flick can turn the camera.
 + `KeybindManager.run` is public and `KeybindActionScreen` takes any action list, so rings share the shortcut runner and
   editor.
+
+#### trilleo.net Sync
+
++ Reads are keyed by shard item ID as soon as they reach the sync thread, so a shard read by name in a menu and by
+  attribute in a syphon message is one entry. The shard list's attribute names are kept apart from shard names
+  (`Starborn` is both a shard and the Sun Fish's attribute).
++ A partial read never lowers a waiting attribute level, since levels only go up; a complete Attribute Menu read is
+  still taken whole.
++ Hunting Box levels are kept only when the shard list confirms the tooltip's attribute belongs to that shard.
 
 #### Block Highlight
 
