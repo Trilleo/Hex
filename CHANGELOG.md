@@ -18,6 +18,13 @@
     + Open it from the **Block Protection** tab of `/hexa config`, `/hexa protect`, or the unbound **Open Block
       Protection** and **Protect Block You Look At** keys.
 
+### Fixes
+
+#### Freecam
+
++ Fixed the screen going blank (sky only, no input, not even Esc) for up to half a minute after warping with the
+  freecam on. The freecam now snaps back to your body whenever you warp, switch servers or respawn.
+
 ### Technical Details
 
 #### Block Highlight

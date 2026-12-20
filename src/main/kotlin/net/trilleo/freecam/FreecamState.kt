@@ -2,6 +2,7 @@ package net.trilleo.freecam
 
 import net.minecraft.client.CameraType
 import net.minecraft.client.Minecraft
+import net.minecraft.client.player.LocalPlayer
 import net.minecraft.world.phys.Vec3
 import net.trilleo.freecam.FreecamState.pos
 import net.trilleo.freecam.FreecamState.prevPos
@@ -42,6 +43,13 @@ object FreecamState {
     /** Camera type to restore when the freecam is disengaged. */
     private var savedCameraType: CameraType? = null
 
+    /**
+     * The player entity the freecam was detached from. The client builds a new [LocalPlayer] on every respawn
+     * packet — which on Hypixel is every warp and island switch, none of which disconnect — so a different
+     * `client.player` means the world the camera was flying in is gone. See [dropIfWorldChanged].
+     */
+    private var owner: LocalPlayer? = null
+
     /** Detach the camera at the player's eye. Forces third person so the player body stays visible. */
     fun activate(client: Minecraft) {
         if (active) return
@@ -53,6 +61,7 @@ object FreecamState {
         speedMultiplier = 1.0
         savedCameraType = client.options.cameraType
         client.options.cameraType = CameraType.THIRD_PERSON_BACK
+        owner = player
         active = true
     }
 
@@ -60,8 +69,23 @@ object FreecamState {
     fun deactivate(client: Minecraft) {
         if (!active) return
         active = false
+        owner = null
         savedCameraType?.let { client.options.cameraType = it }
         savedCameraType = null
+    }
+
+    /**
+     * Reattach the camera if the player it was detached from has been replaced — a warp, a server switch or a
+     * respawn. Called first thing every client tick.
+     *
+     * Left flying, the camera would keep the old world's coordinates in the new one, usually far from where the
+     * player lands. The loading screen only lets go once the section *the player* stands in is compiled, and
+     * sections are only compiled around the camera, so it would sit on an empty sky — taking every key and
+     * click — until its 30-second timeout ran out. Warps do not disconnect, so the world-leave hook never sees
+     * them; this does.
+     */
+    fun dropIfWorldChanged(client: Minecraft) {
+        if (active && client.player !== owner) deactivate(client)
     }
 
     /**

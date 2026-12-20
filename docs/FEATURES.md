@@ -276,6 +276,9 @@ While flying, your body glows so you can find it through walls (colour configura
 panel just under the crosshair shows the camera's coordinates, block position, facing, distance from you and current
 speed (can be hidden). Flying through solid blocks keeps the view steady, the same as vanilla spectator mode.
 
+Warping, switching servers or respawning returns the camera to your body — the camera's position means nothing in the
+new world. Press the key again to fly there.
+
 ## Mouse sensitivity
 
 Hold a keybind and the scroll wheel changes your mouse sensitivity; let go and your normal sensitivity comes back. A

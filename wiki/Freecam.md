@@ -44,7 +44,9 @@ The **Freecam** tab of `/hexa config`:
 | **Show camera panel** | The readout panel just under the crosshair. On by default.                                           |
 
 Turning the feature off — by hand, or by switching to a [profile](Config-Profiles) that has it off — while the camera is
-detached returns you to your body first, so you are never stranded outside it.
+detached returns you to your body first, so you are never stranded outside it. The same happens when you **warp**,
+switch servers or respawn: the camera's spot belongs to the world you just left, so it snaps back to you, and one
+press of the key starts a new flight where you landed.
 
 ## What it is and is not
 

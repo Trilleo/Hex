@@ -41,6 +41,8 @@ object FreecamFeature : Feature {
     }
 
     override fun onClientTick(client: Minecraft) {
+        // Before the toggle, so a press on the tick of a warp starts a fresh flight in the new world.
+        FreecamState.dropIfWorldChanged(client)
         while (toggleKey.consumeClick()) {
             if (FreecamState.active) FreecamState.deactivate(client) else FreecamState.activate(client)
         }
@@ -53,7 +55,8 @@ object FreecamFeature : Feature {
     }
 
     override fun onWorldLeave(client: Minecraft) {
-        // Never strand the camera when leaving a world.
+        // Never strand the camera when leaving a server. Warps within one are caught on the tick instead —
+        // see FreecamState.dropIfWorldChanged.
         FreecamState.deactivate(client)
     }
 
