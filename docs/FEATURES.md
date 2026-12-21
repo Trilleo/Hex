@@ -878,6 +878,71 @@ from Skyblock.
 A refused break is silent — the block simply does not start breaking; switch the rule or the tab off to break it. Only
 breaking is stopped: right-clicking, placing and hitting mobs are untouched.
 
+## Scatha tunnels
+
+For scatha mining in the Crystal Hollows: Hex finds fresh Hard Stone for your next 1×2 tunnel with no gemstones in the
+way. A Topaz or Ruby block takes many times longer to break than Hard Stone and can't spawn a worm, so a tunnel that
+runs into one wastes time you could be spawning in.
+
+Turn it on from the **Scatha Tunnels** tab of `/hexa config`. It is off by default and does nothing outside the
+Crystal Hollows.
+
+### How it works
+
+- While you are in the Hollows, Hex records the floor up to Y 79 as it loads (see [World cache](#world-cache)), and
+  searches the area around you every few seconds.
+- The **suggested tunnel** is outlined through the rock, and a **beam** with a label shows where it starts, how far
+  away it is and how many gemstones it has.
+- A suggestion is a straight 1×2 cut of fresh rock: it never crosses another tunnel, never opens onto lava, water or
+  open cave, has a floor to walk on, and stays at or below the **Highest block** you set. You reach it by walking
+  through the tunnels and caves already there, sometimes followed by a short turn to the side. That turn is how you
+  dig back alongside the tunnel you just finished, with a wall left between the two.
+- Suggestions are ranked by how much Hard Stone you break for the time spent getting there and digging, so a clean
+  tunnel nearby beats a clean one far away, and a gemstone costs as much time as you say it does.
+- **Step into the suggestion** and it becomes the tunnel you are digging: only what is left of it stays outlined, and
+  Hex starts looking for the next one. When you reach the end, chat tells you where the next one is.
+- The suggestion stays put while you walk. It changes only when it stops being valid (someone dug into it, or a
+  gemstone appeared) or when a clearly better one turns up. **Skip** moves on and won't suggest that tunnel again in
+  this lobby. Skip with the unbound **Skip Suggested Scatha Tunnel** key or `/hexa scatha skip`.
+- **Mark gemstones ahead** marks any gemstone in line with where you face, at feet and head height, up to the **Look
+  ahead** distance, so you can turn before you hit it.
+
+`/hexa scatha` says where the current suggestion is, or how much of the floor has been recorded so far.
+
+### Settings
+
+**Tunnel direction** (along X by default, the scatha community's convention, so tunnels in a shared lobby run
+alongside each other; or Z, or either), **Tunnel length**, **Gemstones allowed** (0 = clean tunnels only), **Gemstone
+cost** (how many Hard Stone blocks' worth of time a gemstone takes you), **Highest block** (64 is the top of the Magma
+Fields), **Search radius**, **Outline tunnels** and its colour, **Start beacon** and its colour, **Mark gemstones
+ahead**, **Look ahead** and the gemstone colour, **Announce next tunnel**, and **Chroma speed**. Every colour can be
+Chroma.
+
+### Limits and a warning
+
+- Hex can only suggest what it has seen. Walk around the floor first, and a suggestion appears once enough of it is
+  recorded.
+- Hard Stone is matched as stone and gemstones as stained glass and panes. Any other solid block, like a structure or
+  bedrock, is treated as something to go around.
+- **Everything is drawn through walls, and gemstones are found inside solid rock.** That is X-ray in all but name.
+  Hypixel's rules forbid X-ray and can get you banned for it. Use this on Hypixel at your own risk.
+
+## World cache
+
+Remembers the blocks Hex has seen after they leave your render distance, for the features that need more of the world
+than is loaded. Right now that is [Scatha tunnels](#scatha-tunnels). It records only what a feature that is switched
+on asks for, so it does nothing unless one of them is on.
+
+- **Remember lobbies**: a lobby's records are saved when you leave and loaded back if you return to the same server.
+  Hypixel reuses server ids, so Hex compares what it loads with what it sees. A lobby that turns out to be a different
+  one is forgotten, and its file is deleted.
+- **Keep for**: saved lobbies older than this are deleted at startup (6 hours by default; Hypixel closes lobbies long
+  before that).
+- **Clear World Cache** forgets everything, in memory and on disk.
+
+`/hexa cache` shows how much is recorded and saved, and `/hexa cache clear` clears it. Saved lobbies live in
+`config/hex/world-cache/`, a megabyte or two each.
+
 ## Chat highlight
 
 The words you care about, picked out of chat in a colour you choose. A rule watches for a piece of text, and when a

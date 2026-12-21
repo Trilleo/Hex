@@ -62,6 +62,20 @@ object SkyblockLocation {
      */
     val current: String? get() = island ?: area.takeUnless { IslandResolver.stillResolving }
 
+    /**
+     * The Hypixel server id from the last `/locraw` reply (`"mini123A"`), or null when none has been heard on this
+     * connection. Names one lobby rather than an island, which is what [net.trilleo.worldcache.WorldCache] keys a
+     * saved lobby by. Hypixel reuses ids, so it is a hint, never proof, that two visits were to the same lobby.
+     */
+    @Volatile
+    var server: String? = null
+        private set
+
+    /** Bumped every time [server] is set, so a reader can tell a fresh answer from one left over from before. */
+    @Volatile
+    var serverEpoch: Int = 0
+        private set
+
     /** Whether the sidebar looks like Skyblock's at all. Delegated, since it is a fact about the sidebar. */
     val onSkyblock: Boolean get() = Sidebar.onSkyblock
 
@@ -69,11 +83,18 @@ object SkyblockLocation {
     internal fun reset() {
         island = null
         area = null
+        acceptServer(null)
     }
 
     /** Records the island resolved by [IslandResolver]. Null clears it, e.g. on leaving a server. */
     internal fun acceptIsland(name: String?) {
         island = name
+    }
+
+    /** Records the server id from a `/locraw` reply. Null clears it, e.g. on joining another server. */
+    internal fun acceptServer(name: String?) {
+        server = name
+        serverEpoch++
     }
 
     /** Re-derives the area from a fresh set of sidebar lines. Called by [Sidebar] after each poll. */

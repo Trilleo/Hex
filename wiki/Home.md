@@ -34,6 +34,8 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Entity highlight](Entity-Highlight)       | Mobs you pick, lit up in your colour, announcing themselves when new    |
 | [Block highlight](Block-Highlight)         | Block types you pick, outlined wherever they are in the loaded world    |
 | [Block protection](Block-Protection)       | Blocks you pick can't be broken by a stray swing; lock-on mining       |
+| [Scatha tunnels](Scatha-Tunnels)           | Fresh Hard Stone for your next scatha tunnel, no gemstones in the way   |
+| [World cache](World-Cache)                 | Remembers blocks after they unload, and lobbies you come back to        |
 | [Chat highlight](Chat-Highlight)           | Words you pick, repainted in chat, optionally announced or hidden       |
 | [Share to chat](Share-to-Chat)             | Send your coords, island, server or held item to any channel in a click |
 | [Notebook](Notebook)                       | Markdown notes with folders, tags and search, kept between sessions     |

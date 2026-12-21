@@ -18,6 +18,7 @@ import net.trilleo.Hex
 import net.trilleo.color.ColorConfig
 import net.trilleo.config.*
 import net.trilleo.skyblock.IslandResolver
+import net.trilleo.worldcache.WorldCache
 import net.trilleo.skyblock.Sidebar
 import net.trilleo.skyblock.SkyblockEvents
 import net.trilleo.skyblock.SkyblockProfile
@@ -129,6 +130,9 @@ object Features {
             // hand mixins and the reminder engine), and it has to stay live even when the feature that used
             // to tick it is switched off.
             HeldItem.tick(client)
+            // Shared like the readers above: one feature's switch must not stop it recording for another. After
+            // the island resolver, whose server id it keys saved lobbies by.
+            WorldCache.tick(client)
 
             while (openConfigKey.consumeClick()) {
                 client.gui.setScreen(HexConfigScreens.create(client.gui.screen()))
@@ -174,6 +178,7 @@ object Features {
         }
 
         ClientChunkEvents.CHUNK_LOAD.register { level, chunk ->
+            WorldCache.onChunkLoad(level, chunk)
             features.forEach { if (it.enabled) it.onChunkLoad(level, chunk) }
         }
 
@@ -212,6 +217,8 @@ object Features {
             // those changes written.
             features.forEach { it.onShutdown() }
             ConfigRegistry.flushAll()
+            // Saves whatever lobby the player is still in when the game closes.
+            WorldCache.shutdown()
         }
 
         LOGGER.info("Bootstrapped {} feature(s)", features.size)

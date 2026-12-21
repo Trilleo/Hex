@@ -22,6 +22,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `highlights.json`     | [Entity highlight](Entity-Highlight) rules and their settings                      | ✅                               |
 | `block_highlights.json` | [Block highlight](Block-Highlight) rules and their settings                      | ✅                               |
 | `block_protection.json` | [Block protection](Block-Protection) rules and lock-on mining                    | ✅                               |
+| `scatha.json`         | [Scatha tunnels](Scatha-Tunnels) settings                                          | ✅                               |
 | `chathighlights.json` | [Chat highlight](Chat-Highlight) rules and their settings                          | ✅                               |
 | `chat_share.json`     | [Share to chat](Share-to-Chat) settings and the panel's last choices               | ✅                               |
 | `suggest.json`        | [Command suggestions](Command-Suggestions) *settings*                              | ✅                               |
@@ -37,6 +38,8 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `suggest/model.json`  | What command suggestions has learned                                               | ❌ per installation              |
 | `notebook/index.json` | A summary of your [notes](Notebook), so the list opens without reading them all    | ❌ per installation              |
 | `notebook/notes/`     | One `.md` file per note — **the notes themselves**                                 | ❌ per installation              |
+| `world_cache.json`    | [World cache](World-Cache) settings                                                | ❌ per installation              |
+| `world-cache/`        | Saved [lobbies](World-Cache), one file per feature and server, deleted when old    | ❌ per installation              |
 | `update/`             | A downloaded jar waiting to be applied on exit                                     | ❌ transient                     |
 | `*.json.broken`       | A file Hex could not read, kept so nothing overwrites it — see below               | ❌ never                         |
 

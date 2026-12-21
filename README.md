@@ -44,6 +44,9 @@ Hex runs entirely on your client — it never needs to be installed on a server.
   with ready-made presets and a block picker. Visible blocks only unless you opt in.
 - **Block protection** — pick blocks a stray swing must never break, per island or only while holding a chosen item,
   plus lock-on mining that keeps a held attack on the kind of block it started on.
+- **Scatha tunnels** — in the Crystal Hollows, find fresh Hard Stone for your next scatha tunnel with no gemstones in
+  the way, and mark the gemstones ahead of the one you're digging
+- **World cache** — remembers the blocks Hex has seen after they unload, and keeps a lobby for when you come back
 - **Chat highlight** — pick out words in chat in a colour you choose, chroma included, restricted by channel and island,
   with an optional title, sound, or hiding the message entirely.
 - **Share to chat** — a ✉ button on your inventory that sends your coordinates, island, server, held item or Skyblock

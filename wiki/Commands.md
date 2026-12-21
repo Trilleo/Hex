@@ -22,6 +22,8 @@ Run `/hexa` on its own to see the mod version and which subcommands exist. Runni
 | `/hexa highlight …` | [Entity highlight](Entity-Highlight)          |
 | `/hexa blocks …`    | [Block highlight](Block-Highlight)            |
 | `/hexa protect …`   | [Block protection](Block-Protection)          |
+| `/hexa scatha …`    | [Scatha tunnels](Scatha-Tunnels)              |
+| `/hexa cache …`     | [World cache](World-Cache)                    |
 | `/hexa chat …`      | [Chat highlight](Chat-Highlight)              |
 | `/hexa share`       | Open the [share to chat](Share-to-Chat) panel |
 | `/hexa note …`      | [Notebook](Notebook)                          |
@@ -141,6 +143,24 @@ opened instead:
 ```
 
 See [Block highlight](Block-Highlight).
+
+## Scatha tunnels
+
+```
+/hexa scatha                  — where the suggested tunnel starts, or how much of the floor is recorded
+/hexa scatha skip             — move on to another tunnel, and don't suggest this one again in this lobby
+```
+
+See [Scatha tunnels](Scatha-Tunnels).
+
+## World cache
+
+```
+/hexa cache                   — what is recorded per feature, and how much is saved on disk
+/hexa cache clear             — forget everything, in memory and on disk
+```
+
+See [World cache](World-Cache).
 
 ## Command rings
 

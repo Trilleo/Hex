@@ -68,7 +68,8 @@ Ordering inside the tick is deliberate and documented in the source:
    them.
 4. `ProfileAutoSwitch.tick()`
 5. `HeldItem.tick()` — one cache, several consumers.
-6. Feature dispatch.
+6. `WorldCache.tick()` — the world cache, after the resolver whose server id it keys saved lobbies by.
+7. Feature dispatch.
 
 Two details worth knowing:
 
@@ -179,6 +180,41 @@ features are enabled:
 | `item.HeldItem`    | Cached main-hand Skyblock item, with `ItemRule` / `SkyblockItem`                                          |
 
 All of them are reset on disconnect, so an item, island or date from one server cannot go on matching into the next.
+`SkyblockLocation.server` also holds the server id `/locraw` reported, with a `serverEpoch` that changes on every
+answer, so a reader can tell a fresh id from the last server's.
+
+## World cache
+
+`net.trilleo.worldcache` remembers blocks after their chunks unload, for any feature that needs more of the world than
+is loaded. It is ticked centrally like the readers above, so one feature being off cannot stop it recording for another.
+
+A feature describes what it wants as a `CacheLayer` and registers it in `onInit`:
+
+```kotlin
+val view = WorldCache.register(
+    CacheLayer(
+        id = "my_layer",              // save folder name; never change it
+        version = 1,                  // bump when classify changes meaning
+        minY = 0, maxY = 79,          // whole 16-high sections are recorded
+        persist = true,               // save per server id, load back on return
+        active = { onMyIsland() },    // record only while this is true
+        isOpen = { it == OPEN },      // which classes are empty space
+        classify = ::myClassOf,       // BlockState → 1..255, memoised per state
+    ),
+)
+```
+
+It stores one byte per block — the *class* the layer chose, never the block state — in 16³ sections, with a uniform
+section folded to a single byte. `view.classAt(x, y, z)` reads it, returning `BlockGrid.UNKNOWN` (0) for anything never
+seen, and `view.revision` changes on every write. Reads are safe from any thread, so a search can run on a worker
+against the live cache. Write search code against `BlockGrid` rather than the view, so it can be unit tested on a grid
+built by hand, as `TunnelSearch` is.
+
+Chunks are read within a 2 ms budget per tick and block changes are written through from `ClientLevelMixin`. A
+persisting layer is saved, gzipped, to `config/hex/world-cache/<layer>/<server>.bin.gz` when the player leaves and
+every two minutes while it changes. Hypixel reuses server ids, so a loaded file is checked by `LobbyCheck`: every
+section read fresh is compared with its saved copy, and a lobby where open space was filled in or one solid class
+became another is a different lobby, so its records and file are dropped.
 
 ## Mixins
 

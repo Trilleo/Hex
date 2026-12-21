@@ -77,6 +77,7 @@ object IslandResolver {
     /** Arms a fresh resolve for a world just joined: the island from the last server must not linger. */
     fun onJoin() {
         SkyblockLocation.acceptIsland(null)
+        SkyblockLocation.acceptServer(null)
         lastArea = null
         arm(SEND_DELAY_TICKS, MAX_ATTEMPTS)
     }
@@ -152,6 +153,7 @@ object IslandResolver {
         val text = TextClean.strip(message.string)
         if (!looksLikeLocraw(text)) return true
 
+        parseServer(text)?.let { SkyblockLocation.acceptServer(it) }
         parseIsland(text)?.let {
             SkyblockLocation.acceptIsland(it)
             lastResolveAtMillis = System.currentTimeMillis()
@@ -177,6 +179,11 @@ object IslandResolver {
         // Only Skyblock has islands worth naming; guarding on gametype also rejects a reply from another game.
         if (!"SKYBLOCK".equals(stringField(obj, "gametype"), ignoreCase = true)) return@runCatching null
         stringField(obj, "map")?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+
+    /** The server id named by a `/locraw` reply, whatever the game — a lobby is a lobby. */
+    private fun parseServer(json: String): String? = runCatching {
+        stringField(JsonParser.parseString(json).asJsonObject, "server")?.trim()?.takeIf { it.isNotBlank() }
     }.getOrNull()
 
     private fun stringField(obj: JsonObject, key: String): String? =

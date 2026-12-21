@@ -33,6 +33,8 @@
 - [Entity highlight](Entity-Highlight)
 - [Block highlight](Block-Highlight)
 - [Block protection](Block-Protection)
+- [Scatha tunnels](Scatha-Tunnels)
+- [World cache](World-Cache)
 - [Chat highlight](Chat-Highlight)
 - [Share to chat](Share-to-Chat)
 - [Notebook](Notebook)

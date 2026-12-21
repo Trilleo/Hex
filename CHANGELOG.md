@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+### New Features
+
+#### Scatha Tunnels
+
++ Added **Scatha tunnels**: in the Crystal Hollows, Hex finds fresh Hard Stone for your next scatha tunnel, with no
+  Topaz or Ruby in the way, so a gemstone never stalls the run.
+    + The suggestion is outlined through the rock, with a beam and a label over where it starts. Step into it and Hex
+      starts looking for the one after; finish it and chat tells you where the next one is.
+    + Suggestions are fresh 1×2 tunnels that never cross another tunnel or open onto lava, reached through the tunnels
+      and caves already there, or by a short turn to the side to dig back alongside the last one.
+    + **Mark gemstones ahead** marks any gemstone in line with where you face, so you can turn before you hit one.
+    + Choose the direction (along X by default), length, how many gemstones are allowed, how slow a gemstone is for
+      you and the highest Y. **Skip** — the unbound **Skip Suggested Scatha Tunnel** key or `/hexa scatha skip` —
+      moves on to another.
+    + Off by default; turn it on from the **Scatha Tunnels** tab of `/hexa config`. Everything is drawn through walls,
+      so read the warning in the docs before using it on Hypixel.
+
+#### World Cache
+
++ Added the **World cache**, which remembers the blocks Hex has seen after they leave your render distance, and saves
+  a lobby so it is still known if you come back to the same server. A lobby that turns out to be a different one is
+  noticed and forgotten.
+    + Settings, including how long saved lobbies are kept and a button to clear everything, are on the **World Cache**
+      tab of `/hexa config`; `/hexa cache` shows what is recorded.
+
+### Technical Details
+
+#### World Cache
+
++ Added `net.trilleo.worldcache`, a general engine for remembering the world: a feature registers a `CacheLayer`
+  (heights, a block → class function, whether to persist) and reads a thread-safe `CacheView`. Records are one byte a
+  block in 16³ sections, uniform sections folded to one byte, and are saved gzipped per layer and server id under
+  `config/hex/world-cache/`. `LobbyCheck` compares fresh reads against saved ones to catch a reused server id.
++ `SkyblockLocation.server` now holds the server id from `/locraw`, with an epoch so a reader can tell a fresh answer
+  from the last server's.
++ `ClientLevelMixin` also feeds block changes to the world cache.
+
+#### Scatha Tunnels
+
++ The tunnel search (`TunnelSearch`) is pure Kotlin over a `BlockGrid` and unit tested; it runs on a worker thread
+  against the live cache.
+
 ## Version 1.13.0
 
 ### New Features

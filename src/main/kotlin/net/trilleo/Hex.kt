@@ -19,12 +19,14 @@ import net.trilleo.privacy.PrivacyFeature
 import net.trilleo.region.RegionFeature
 import net.trilleo.reminder.ReminderFeature
 import net.trilleo.ring.RingFeature
+import net.trilleo.scatha.ScathaFeature
 import net.trilleo.sensitivity.SensitivityFeature
 import net.trilleo.sound.SoundFeature
 import net.trilleo.suggest.SuggestFeature
 import net.trilleo.sync.SyncFeature
 import net.trilleo.title.TitleFeature
 import net.trilleo.update.UpdateFeature
+import net.trilleo.worldcache.WorldCacheFeature
 import org.slf4j.LoggerFactory
 
 /**
@@ -71,6 +73,10 @@ object Hex : ClientModInitializer {
         Features.register(HighlightFeature)
         Features.register(BlockHighlightFeature)
         Features.register(BlockProtectFeature)
+        // The cache's settings, ahead of every feature that registers a layer with it: world_cache.json decides
+        // whether a layer's saved lobbies are loaded, and expired files are cleaned up before anything reads them.
+        Features.register(WorldCacheFeature)
+        Features.register(ScathaFeature)
         Features.register(ReminderFeature)
         Features.register(NotebookFeature)
         Features.register(SuggestFeature)
