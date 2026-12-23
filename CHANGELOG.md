@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Version 1.14.0
+
 ### Improvements
 
 #### Minecraft 26.3
