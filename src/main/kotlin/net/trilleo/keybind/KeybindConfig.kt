@@ -50,6 +50,9 @@ object KeybindConfig {
                 // Retire legacy fields so the next save writes only the actions shape and migration never re-fires.
                 kb.commands = mutableListOf()
                 kb.delayTicks = 0
+
+                kb.scancode = LegacyKeyCodes.migrate(kb.scancode, kb.keyCode)
+                kb.keyCode = -1
             }
         },
     )

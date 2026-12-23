@@ -10,6 +10,7 @@ import net.trilleo.config.ConfigCategory
 import net.trilleo.config.ConfigRegistry
 import net.trilleo.config.HexConfigScreens
 import net.trilleo.feature.Features
+import kotlin.math.sign
 
 /**
  * Hex's settings menu, opened with `/hexa config` or the config keybind.
@@ -35,6 +36,9 @@ class HexConfigScreen(private val parent: Screen?) : Screen(Component.translatab
     private lateinit var search: EditBox
     private lateinit var resetTabButton: Button
     private val tabButtons = mutableListOf<Button>()
+
+    /** Index of the topmost tab shown in the sidebar. Kept across rebuilds, so returning here does not jump. */
+    private var firstTab = 0
 
     override fun init() {
         categories = Features.categories()
@@ -102,8 +106,50 @@ class HexConfigScreen(private val parent: Screen?) : Screen(Component.translatab
             .build()
         addRenderableWidget(resetTabButton)
 
+        revealSelectedTab()
         refreshTabs()
         refreshList()
+    }
+
+    /** How many tabs fit in the sidebar at this window size. */
+    private fun tabCapacity(): Int {
+        val room = height - FOOTER_HEIGHT - (HEADER_HEIGHT + MARGIN)
+        return ((room + TAB_GAP) / (TAB_HEIGHT + TAB_GAP)).coerceAtLeast(1)
+    }
+
+    private fun maxFirstTab(): Int = (tabButtons.size - tabCapacity()).coerceAtLeast(0)
+
+    /** Scrolls just far enough that the selected tab is in view. */
+    private fun revealSelectedTab() {
+        if (selected < firstTab) firstTab = selected
+        if (selected >= firstTab + tabCapacity()) firstTab = selected - tabCapacity() + 1
+        layoutTabs()
+    }
+
+    /**
+     * Places the tabs that fit and hides the rest.
+     *
+     * Moves by whole tabs, so none is ever cut off by the footer. Hiding the others matters beyond tidiness:
+     * since Minecraft 26.3 a label drawn entirely outside the window crashes the game.
+     */
+    private fun layoutTabs() {
+        firstTab = firstTab.coerceIn(0, maxFirstTab())
+        val last = firstTab + tabCapacity()
+        tabButtons.forEachIndexed { index, button ->
+            button.visible = index in firstTab until last
+            button.y = HEADER_HEIGHT + MARGIN + (index - firstTab) * (TAB_HEIGHT + TAB_GAP)
+        }
+    }
+
+    /** The wheel over the sidebar scrolls the tabs; anywhere else it belongs to the settings list. */
+    override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
+        val overSidebar = mouseX < SIDEBAR_WIDTH && mouseY >= HEADER_HEIGHT && mouseY < height - FOOTER_HEIGHT
+        if (!overSidebar) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)
+        if (scrollY != 0.0) {
+            firstTab -= sign(scrollY).toInt()
+            layoutTabs()
+        }
+        return true
     }
 
     /** Resets the visible tab's config after confirming, since a tab's worth of tuning is easy to lose. */
@@ -175,6 +221,17 @@ class HexConfigScreen(private val parent: Screen?) : Screen(Component.translatab
         extractor.verticalLine(SIDEBAR_WIDTH - 1, HEADER_HEIGHT, height - FOOTER_HEIGHT, DIVIDER_COLOR)
 
         extractor.text(font, title, MARGIN, MARGIN + 8, TITLE_COLOR)
+        drawTabScrollbar(extractor)
+    }
+
+    /** A thin bar on the sidebar's edge, the only sign that there are more tabs than are shown. */
+    private fun drawTabScrollbar(extractor: GuiGraphicsExtractor) {
+        val hidden = maxFirstTab()
+        if (hidden == 0) return
+        val track = height - FOOTER_HEIGHT - HEADER_HEIGHT
+        val thumb = (track * tabCapacity() / tabButtons.size).coerceAtLeast(SCROLLBAR_MIN)
+        val top = HEADER_HEIGHT + (track - thumb) * firstTab / hidden
+        extractor.fill(SIDEBAR_WIDTH - 1 - SCROLLBAR_WIDTH, top, SIDEBAR_WIDTH - 1, top + thumb, SCROLLBAR_COLOR)
     }
 
     override fun extractRenderState(extractor: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
@@ -210,6 +267,8 @@ class HexConfigScreen(private val parent: Screen?) : Screen(Component.translatab
         const val MARGIN = 6
         const val TAB_HEIGHT = 20
         const val TAB_GAP = 2
+        const val SCROLLBAR_WIDTH = 2
+        const val SCROLLBAR_MIN = 12
         const val SEARCH_WIDTH = 140
         const val PROFILES_WIDTH = 80
         const val RESET_TAB_WIDTH = 80
@@ -223,6 +282,7 @@ class HexConfigScreen(private val parent: Screen?) : Screen(Component.translatab
         const val PANEL_COLOR = 0xC0101010.toInt()
         const val SIDEBAR_COLOR = 0x80000000.toInt()
         const val DIVIDER_COLOR = 0x60FFFFFF
+        const val SCROLLBAR_COLOR = 0xFFC0C0C0.toInt()
         const val TITLE_COLOR = 0xFFFFFFFF.toInt()
         const val MUTED_COLOR = 0xFF9A9A9A.toInt()
     }

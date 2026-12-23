@@ -2,9 +2,10 @@ package net.trilleo.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.trilleo.hand.HandState;
@@ -27,8 +28,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  *
  * <p>Both hooks are first-person only. Nothing here touches the swing packet or the player's own model.
  */
-@Mixin(ItemInHandRenderer.class)
-public abstract class ItemInHandRendererMixin {
+@Mixin(FirstPersonHandsAndItemsRenderer.class)
+public abstract class FirstPersonHandsMixin {
 
     /**
      * Whether {@link #hex$popHandTransform} must pop. Recomputed per call rather than re-reading the
@@ -38,7 +39,8 @@ public abstract class ItemInHandRendererMixin {
 
     @Inject(method = "submitArmWithItem", at = @At("HEAD"))
     private void hex$pushHandTransform(
-            AbstractClientPlayer player,
+            PlayerRenderState player,
+            FirstPersonHandsAndItemsRenderState hands,
             float partialTick,
             float pitch,
             InteractionHand hand,
@@ -59,15 +61,16 @@ public abstract class ItemInHandRendererMixin {
         HandState state = HandState.INSTANCE;
         poseStack.pushPose();
         poseStack.translate(state.getOffsetX(), state.getOffsetY(), state.getOffsetZ());
-        poseStack.mulPose(Axis.XP.rotationDegrees(state.getRotationX()));
-        poseStack.mulPose(Axis.YP.rotationDegrees(state.getRotationY()));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(state.getRotationZ()));
+        poseStack.rotateDegrees(Axis.XP, state.getRotationX());
+        poseStack.rotateDegrees(Axis.YP, state.getRotationY());
+        poseStack.rotateDegrees(Axis.ZP, state.getRotationZ());
         poseStack.scale(state.getScale(), state.getScale(), state.getScale());
     }
 
     @Inject(method = "submitArmWithItem", at = @At("RETURN"))
     private void hex$popHandTransform(
-            AbstractClientPlayer player,
+            PlayerRenderState player,
+            FirstPersonHandsAndItemsRenderState hands,
             float partialTick,
             float pitch,
             InteractionHand hand,
@@ -86,10 +89,10 @@ public abstract class ItemInHandRendererMixin {
     }
 
     /**
-     * Holds the swing animation at rest. Index 5 is the {@code swingProgress} parameter's LVT slot — slot
-     * 0 is {@code this}, so the fifth argument lands at 5.
+     * Holds the swing animation at rest. Index 6 is the {@code swingProgress} parameter's LVT slot — slot
+     * 0 is {@code this}, so the sixth argument lands at 6.
      */
-    @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, index = 5)
+    @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, index = 6)
     private float hex$suppressSwing(float swingProgress) {
         return HandState.INSTANCE.shouldSuppressSwing() ? 0.0F : swingProgress;
     }

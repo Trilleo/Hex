@@ -7,6 +7,7 @@ import net.trilleo.config.ConfigHandle
 import net.trilleo.config.ConfigRegistry
 import net.trilleo.config.JsonConfig
 import net.trilleo.keybind.KeybindAction
+import net.trilleo.keybind.LegacyKeyCodes
 import net.trilleo.ring.model.CommandRing
 import net.trilleo.ring.model.RingSlice
 import net.trilleo.ring.model.SliceKind
@@ -160,6 +161,8 @@ object RingConfig {
             seen.add(ring.id)
         }
         ring.name = ring.name.trim().ifBlank { "Ring" }
+        ring.scancode = LegacyKeyCodes.migrate(ring.scancode, ring.keyCode)
+        ring.keyCode = -1
         if (ring.slices.size > SLICES_MAX) ring.slices = ring.slices.take(SLICES_MAX).toMutableList()
 
         val seenSlices = HashSet<String>()

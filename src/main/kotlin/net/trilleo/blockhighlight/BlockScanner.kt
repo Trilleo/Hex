@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.chunk.LevelChunk
 import net.trilleo.blockhighlight.model.BlockRule
 import net.trilleo.skyblock.SkyblockLocation
+import net.trilleo.worldcache.loadedChunk
 import java.util.*
 import java.util.function.Predicate
 
@@ -190,7 +191,7 @@ object BlockScanner {
         val found = ArrayList<Long>()
         for (dx in -radius..radius) {
             for (dz in -radius..radius) {
-                if (level.hasChunk(cx + dx, cz + dz)) found += ChunkPos.pack(cx + dx, cz + dz)
+                if (level.loadedChunk(cx + dx, cz + dz) != null) found += ChunkPos.pack(cx + dx, cz + dz)
             }
         }
         found.sortBy { key ->
@@ -263,7 +264,7 @@ object BlockScanner {
             val z = BlockPos.getZ(pos)
             val key = ChunkPos.pack(x shr 4, z shr 4)
             // A chunk still waiting for its scan will see this block then; one not loaded has nothing to see.
-            if (key in queue || !level.hasChunk(x shr 4, z shr 4)) continue
+            if (key in queue || level.loadedChunk(x shr 4, z shr 4) == null) continue
             judge(level, key, pos, x, BlockPos.getY(pos), z)
         }
         selectDue = true
@@ -290,7 +291,7 @@ object BlockScanner {
             val key = queue.removeFirstLong()
             val cx = ChunkPos.getX(key)
             val cz = ChunkPos.getZ(key)
-            if (level.hasChunk(cx, cz)) scan(level, level.getChunk(cx, cz))
+            level.loadedChunk(cx, cz)?.let { scan(level, it) }
         } while (queue.isNotEmpty() && System.nanoTime() < deadline)
         selectDue = true
     }

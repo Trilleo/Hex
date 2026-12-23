@@ -85,7 +85,7 @@ object ProfileDirtyTracker {
             // An unparseable snapshot is not evidence of an edit; restoring it would fall back to
             // defaults anyway, so treat it as nothing to compare against.
                 ?: return@any false
-            saved != handle.exportTree()
+            !handle.matches(saved)
         }
     }
 }

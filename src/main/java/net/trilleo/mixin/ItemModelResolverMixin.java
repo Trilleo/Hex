@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  *
  * <p>Index 2 is the {@code ItemStack} parameter's LVT slot: slot 0 is {@code this} and slot 1 the render
  * state, so the second argument lands at 2 — the same counting as
- * {@link ItemInHandRendererMixin#hex$suppressSwing}.
+ * {@link FirstPersonHandsMixin#hex$suppressSwing}.
  *
  * <p>The substitute is resolved and cached per stack by {@code ItemCustomLookup}; nothing is allocated here
  * for an item that is not customized, which is every item on a stock client.

@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+### Improvements
+
+#### Minecraft 26.3
+
++ Hex now runs on **Minecraft 26.3**. It needs Fabric API built for 26.3 (`0.170.0+26.3` or newer) and Fabric Loader
+  0.19.5 or newer. This build no longer loads on 26.2.
++ Your settings, keybind shortcuts, command rings and profiles carry over. Minecraft 26.3 numbers every key
+  differently, so Hex converts the shortcuts and ring keys you saved before, including those inside profiles and in
+  settings you copied from an older version. A shortcut on F25, which Minecraft no longer supports, becomes unbound.
+
+#### Config Menu
+
++ The tabs down the side now scroll when they do not all fit in the window, so every tab can be reached at any size.
+
+### Fixes
+
+#### Block Highlight
+
++ Fixed blocks near X 0, Z 0 (the chunk from 0 to 15 on both) not being highlighted until something next to them
+  changed.
+
+#### World Cache
+
++ Fixed the chunk at X 0, Z 0 being recorded as empty, which could also make a saved lobby look like a different one.
+
+### Technical Details
+
+#### Minecraft 26.3
+
++ Moved to Minecraft 26.3, Fabric API 0.170.0+26.3, Fabric Loader 0.19.5 and the compile-only Mod Menu 21.0.3. Gradle,
+  Loom, Kotlin and Fabric Language Kotlin are unchanged.
++ Minecraft moved from GLFW to SDL, which renumbers every key and makes 0 the unbound value. `Keybind` and
+  `CommandRing` store a new `scancode`; the old `keyCode` is still read, converted by `LegacyKeyCodes` when a config is
+  normalized, and cleared. An older Hex reading a converted file sees those shortcuts as unbound.
++ `ConfigHandle.matches` compares a profile's saved file after migration, so an old profile does not read as modified.
++ `ItemInHandRendererMixin` became `FirstPersonHandsMixin`, following the renderer's rename, and the swing speed mixin
+  now targets `LivingEntity.getModifiedSwingDuration`.
++ 26.3 crashes when a widget's label lies wholly outside the window, which the config menu's overflowing tabs did; they
+  are now hidden until scrolled to.
+
+#### Block Highlight and World Cache
+
++ `ClientLevel.hasChunk` is always true, and unloaded chunks come back as one shared empty chunk at (0, 0). Both scanners
+  now go through `ClientLevel.loadedChunk`, which returns null for a chunk the client does not have.
+
 ## Version 1.13.1
 
 ### New Features

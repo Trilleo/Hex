@@ -801,7 +801,7 @@ class ConfigEntryList(
             if (event.key != InputConstants.KEY_ESCAPE) {
                 entry.set(
                     KeyCombo(
-                        keyCode = event.key,
+                        scancode = event.key,
                         ctrl = (event.modifiers and InputConstants.MOD_CONTROL) != 0,
                         shift = (event.modifiers and InputConstants.MOD_SHIFT) != 0,
                         alt = (event.modifiers and InputConstants.MOD_ALT) != 0,
@@ -824,14 +824,14 @@ class ConfigEntryList(
 
         private companion object {
             fun describe(combo: KeyCombo): Component {
-                if (combo.keyCode == InputConstants.UNKNOWN.value) {
+                if (combo.scancode == InputConstants.UNKNOWN.value) {
                     return Component.translatable("hex.config.unbound")
                 }
                 val parts = buildList {
                     if (combo.ctrl) add("Ctrl")
                     if (combo.shift) add("Shift")
                     if (combo.alt) add("Alt")
-                    add(InputConstants.Type.KEYSYM.getOrCreate(combo.keyCode).displayName.string)
+                    add(InputConstants.Type.KEYBOARD.getOrCreate(combo.scancode).displayName.string)
                 }
                 return Component.literal(parts.joinToString(" + "))
             }

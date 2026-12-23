@@ -1,5 +1,6 @@
 package net.trilleo.reminder.hud
 
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
@@ -105,7 +106,7 @@ class ReminderHudScreen(private val parent: Screen?) :
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         val rect = panel
-        if (event.button() == LEFT_BUTTON && rect != null && inside(rect, event.x(), event.y())) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && rect != null && inside(rect, event.x(), event.y())) {
             dragging = true
             grabX = (event.x() - rect[0]).toInt()
             grabY = (event.y() - rect[1]).toInt()
@@ -184,8 +185,6 @@ class ReminderHudScreen(private val parent: Screen?) :
         const val BUTTON_WIDTH = 100
         const val BUTTON_HEIGHT = 20
         const val GAP = 6
-
-        const val LEFT_BUTTON = 0
 
         const val NUDGE = 1
         const val NUDGE_FAST = 10

@@ -1,5 +1,6 @@
 package net.trilleo.suggest
 
+import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.brigadier.suggestion.Suggestions
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -22,7 +23,6 @@ import net.trilleo.suggest.model.Weights
 import net.trilleo.suggest.ui.GhostText
 import net.trilleo.suggest.ui.OverlayRow
 import net.trilleo.suggest.ui.SuggestOverlay
-import org.lwjgl.glfw.GLFW
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CompletableFuture
 
@@ -186,24 +186,24 @@ object SuggestSession {
 
         if (visible()) {
             when (event.key()) {
-                GLFW.GLFW_KEY_UP -> {
+                InputConstants.KEY_UP -> {
                     move(-1); return true
                 }
 
-                GLFW.GLFW_KEY_DOWN -> {
+                InputConstants.KEY_DOWN -> {
                     move(1); return true
                 }
 
                 // Dismiss the list rather than the whole screen — the same thing Escape does to vanilla's own
                 // popup, so the key means one consistent thing whichever list happens to be up.
-                GLFW.GLFW_KEY_ESCAPE -> {
+                InputConstants.KEY_ESCAPE -> {
                     dismiss(); return true
                 }
 
                 // Consumed whether or not it is the accept key. Vanilla's own Tab handler rebuilds its
                 // suggestion list without consulting the flag Hex switched off, so letting Tab through while
                 // Hex's popup is up puts a second list on screen underneath this one.
-                GLFW.GLFW_KEY_TAB -> {
+                InputConstants.KEY_TAB -> {
                     if (tabAccepts()) accept(selected)
                     return true
                 }
@@ -212,7 +212,7 @@ object SuggestSession {
                 // suggestion or the inline completion" — without this the arrow only ever reached the ghost
                 // text below, so a player who set it to the arrow could not take a row at all unless the
                 // ranker happened to be confident enough to be showing one.
-                GLFW.GLFW_KEY_RIGHT -> if (arrowAccepts() && box.cursorPosition == box.value.length) {
+                InputConstants.KEY_RIGHT -> if (arrowAccepts() && box.cursorPosition == box.value.length) {
                     accept(selected); return true
                 }
             }
@@ -221,8 +221,8 @@ object SuggestSession {
         // Reachable with the popup hidden as well: a completion can be showing on its own once the field has
         // narrowed to a single confident answer.
         if (GhostText.showing() != null) {
-            val tab = event.key() == GLFW.GLFW_KEY_TAB && tabAccepts()
-            val arrow = event.key() == GLFW.GLFW_KEY_RIGHT && arrowAccepts() &&
+            val tab = event.key() == InputConstants.KEY_TAB && tabAccepts()
+            val arrow = event.key() == InputConstants.KEY_RIGHT && arrowAccepts() &&
                     box.cursorPosition == box.value.length
             if (tab || arrow) {
                 acceptGhost()
@@ -238,7 +238,7 @@ object SuggestSession {
         if (panicked || !visible()) return false
         return try {
             val box = input ?: return false
-            if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false
+            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
             val row = SuggestOverlay.rowAt(box, rows, event.x(), event.y())
             if (row < 0) return false
             accept(row)

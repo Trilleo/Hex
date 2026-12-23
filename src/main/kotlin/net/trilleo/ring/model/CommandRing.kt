@@ -32,7 +32,16 @@ class CommandRing {
 
     var enabled: Boolean = true
 
-    /** GLFW key code; `< 0` means unbound. */
+    /**
+     * SDL scancode of the key, the numbering [com.mojang.blaze3d.platform.InputConstants] uses since Minecraft
+     * 26.3; `0` means unbound.
+     */
+    var scancode: Int = 0
+
+    /**
+     * Legacy: the GLFW key code Minecraft used before 26.3. Kept only so an older file, profile or shared export
+     * can be read and moved into [scancode]; `-1` once migrated. See [net.trilleo.keybind.LegacyKeyCodes].
+     */
     var keyCode: Int = -1
 
     var ctrl: Boolean = false
@@ -42,7 +51,7 @@ class CommandRing {
     /** The slices clockwise from the top. */
     var slices: MutableList<RingSlice> = mutableListOf()
 
-    val isBound: Boolean get() = keyCode >= 0
+    val isBound: Boolean get() = scancode > 0
 
     /** The slices that are shown on [island] — every slice with no islands of its own, plus those naming it. */
     fun visibleSlices(island: String?): List<RingSlice> = slices.filter { it.showsOn(island) }

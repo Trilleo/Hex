@@ -186,7 +186,7 @@ object WorldCache {
         val cz = player.blockPosition().z shr 4
         val found = ArrayList<Long>()
         for (dx in -radius..radius) for (dz in -radius..radius) {
-            if (level.hasChunk(cx + dx, cz + dz)) found += ChunkPos.pack(cx + dx, cz + dz)
+            if (level.loadedChunk(cx + dx, cz + dz) != null) found += ChunkPos.pack(cx + dx, cz + dz)
         }
         found.sortBy { key ->
             val pos = ChunkPos.unpack(key)
@@ -205,7 +205,7 @@ object WorldCache {
             val key = state.queue.removeFirstLong()
             val cx = ChunkPos.getX(key)
             val cz = ChunkPos.getZ(key)
-            if (level.hasChunk(cx, cz)) read(state, level.getChunk(cx, cz))
+            level.loadedChunk(cx, cz)?.let { read(state, it) }
         }
     }
 

@@ -21,7 +21,7 @@ import net.trilleo.util.Notify
  * would visibly flick back on at every login and server transfer, and it reads false whenever Hypixel changes
  * the sidebar layout.
  *
- * Note the suppression is not per-hand. `ItemInHandRendererMixin.hex$suppressSwing` modifies a
+ * Note the suppression is not per-hand. `FirstPersonHandsMixin.hex$suppressSwing` modifies a
  * `swingProgress` argument with no view of which [net.minecraft.world.InteractionHand] it belongs to, so a
  * main-hand match quiets the off hand too. The global `disable_swing` setting already behaves that way, so
  * this is consistent rather than a gap worth threading the hand through the mixin to close.

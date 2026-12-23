@@ -119,6 +119,21 @@ class ConfigHandle<T : Any>(
     fun exportTree(): JsonElement = JsonConfig.GSON.toJsonTree(current(), json.typeToken())
 
     /**
+     * Whether [saved], a tree read from this config's file in some profile, means the same settings as the live
+     * ones. A file an older Hex wrote is compared as it would load, so a field that has since been renamed or
+     * migrated does not read as an edit the player made.
+     */
+    fun matches(saved: JsonElement): Boolean {
+        val live = exportTree()
+        if (saved == live) return true
+        return runCatching {
+            val value: T = JsonConfig.GSON.fromJson(saved, json.typeToken())
+            json.normalize(value)
+            JsonConfig.GSON.toJsonTree(value, json.typeToken()) == live
+        }.getOrDefault(false)
+    }
+
+    /**
      * Adopts a value parsed out of a clipboard blob. Returns false if the element does not fit this config's
      * shape, leaving live state untouched — a hand-edited blob must not be able to throw out of a GUI click.
      */

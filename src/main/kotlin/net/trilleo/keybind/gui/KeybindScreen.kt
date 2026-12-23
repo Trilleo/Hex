@@ -164,7 +164,7 @@ class KeybindScreen(private val parent: Screen?) : Screen(Component.literal("Hex
             // Wait for a non-modifier key so the combo can include held modifiers.
             if (KeybindFormat.isModifierKey(key)) return true
 
-            cap.keyCode = key
+            cap.scancode = key
             val mods = event.modifiers()
             cap.ctrl = (mods and InputConstants.MOD_CONTROL) != 0
             cap.shift = (mods and InputConstants.MOD_SHIFT) != 0

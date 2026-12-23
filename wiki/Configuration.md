@@ -20,7 +20,8 @@ title screen it is the only way in, since the command needs a chat box and the k
 
 - **Tabs down the side**, one per feature: Keybinds, Freecam, Hand, Item Customization, Sounds, Titles, Reminders,
   Regions, Entity Highlight, Block Highlight, Command Suggestions, trilleo.net Sync, Updates. Each feature contributes its own tab, so the
-  sidebar reflects what the mod actually has.
+  sidebar reflects what the mod actually has. When they do not all fit, scroll the wheel over the tabs to reach the
+  rest.
 - **A search box** filters settings across *all* tabs at once, so you can find a setting without knowing which feature
   owns it.
 - **A reset button on every row**, restoring that one setting to its default.

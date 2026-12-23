@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack
 /**
  * The Skyblock identity of whatever is in the local player's main hand, re-read at most once per tick.
  *
- * This exists because its consumers sit on the render path. `ItemInHandRendererMixin.hex$suppressSwing` runs
+ * This exists because its consumers sit on the render path. `FirstPersonHandsMixin.hex$suppressSwing` runs
  * once per frame per hand, and [SkyblockItem.attributes] deep-copies the item's tag — asking it directly
  * would mean a fresh `CompoundTag` several hundred times a second, all to answer a question whose answer
  * changes when the player switches slots.

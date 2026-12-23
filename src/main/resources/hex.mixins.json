@@ -14,7 +14,7 @@
     "CommandSuggestionsAccessor",
     "EntityRenderDispatcherMixin",
     "EntityRendererMixin",
-    "ItemInHandRendererMixin",
+    "FirstPersonHandsMixin",
     "ItemModelResolverMixin",
     "ItemStackMixin",
     "KeyboardInputMixin",

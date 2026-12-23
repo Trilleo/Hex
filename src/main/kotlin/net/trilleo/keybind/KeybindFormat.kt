@@ -12,7 +12,7 @@ object KeybindFormat {
         if (kb.ctrl) sb.append("Ctrl + ")
         if (kb.shift) sb.append("Shift + ")
         if (kb.alt) sb.append("Alt + ")
-        sb.append(keyName(kb.keyCode))
+        sb.append(keyName(kb.scancode))
         return sb.toString()
     }
 
@@ -51,11 +51,11 @@ object KeybindFormat {
         return if (extra > 0) "$target: $shown  (+$extra more)" else "$target: $shown"
     }
 
-    private fun keyName(keyCode: Int): String =
-        InputConstants.Type.KEYSYM.getOrCreate(keyCode).displayName.string
+    private fun keyName(scancode: Int): String =
+        InputConstants.Type.KEYBOARD.getOrCreate(scancode).displayName.string
 
-    /** True if [keyCode] is one of the left/right Ctrl/Shift/Alt keys. */
-    fun isModifierKey(keyCode: Int): Boolean = when (keyCode) {
+    /** True if [scancode] is one of the left/right Ctrl/Shift/Alt keys. */
+    fun isModifierKey(scancode: Int): Boolean = when (scancode) {
         InputConstants.KEY_LCONTROL, InputConstants.KEY_RCONTROL,
         InputConstants.KEY_LSHIFT, InputConstants.KEY_RSHIFT,
         InputConstants.KEY_LALT, InputConstants.KEY_RALT -> true

@@ -60,29 +60,28 @@ object RingFeature : Feature {
             return
         }
 
-        val window = client.window
         val open = RingState.root
         if (RingState.active && open != null) {
-            if (!InputConstants.isKeyDown(window, open.keyCode)) {
+            if (!InputConstants.isKeyDown(open.scancode)) {
                 held.remove(open)
                 RingState.release(client)
             }
             return
         }
 
-        val ctrl = InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL) ||
-                InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL)
-        val shift = InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT) ||
-                InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT)
-        val alt = InputConstants.isKeyDown(window, InputConstants.KEY_LALT) ||
-                InputConstants.isKeyDown(window, InputConstants.KEY_RALT)
+        val ctrl = InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) ||
+                InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)
+        val shift = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) ||
+                InputConstants.isKeyDown(InputConstants.KEY_RSHIFT)
+        val alt = InputConstants.isKeyDown(InputConstants.KEY_LALT) ||
+                InputConstants.isKeyDown(InputConstants.KEY_RALT)
 
         for (ring in RingConfig.settings.rings) {
             if (!ring.enabled || !ring.isBound) {
                 held.remove(ring)
                 continue
             }
-            val down = InputConstants.isKeyDown(window, ring.keyCode)
+            val down = InputConstants.isKeyDown(ring.scancode)
             if (!down) {
                 held.remove(ring)
                 continue
@@ -145,7 +144,7 @@ object RingFeature : Feature {
             if (ring.ctrl) add("Ctrl")
             if (ring.shift) add("Shift")
             if (ring.alt) add("Alt")
-            add(InputConstants.Type.KEYSYM.getOrCreate(ring.keyCode).displayName.string)
+            add(InputConstants.Type.KEYBOARD.getOrCreate(ring.scancode).displayName.string)
         }
         return Component.literal(parts.joinToString(" + "))
     }

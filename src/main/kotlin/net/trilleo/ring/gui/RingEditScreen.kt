@@ -82,11 +82,11 @@ class RingEditScreen(
         keybind(
             "key",
             default = KeyCombo(InputConstants.UNKNOWN.value),
-            get = { KeyCombo(ring.keyCode, ring.ctrl, ring.shift, ring.alt) },
+            get = { KeyCombo(ring.scancode, ring.ctrl, ring.shift, ring.alt) },
             set = { combo ->
                 // A ring is only ever opened by a press, so changing its key mid-hold could strand it open.
                 RingState.close(minecraft)
-                ring.keyCode = combo.keyCode
+                ring.scancode = combo.scancode
                 ring.ctrl = combo.ctrl
                 ring.shift = combo.shift
                 ring.alt = combo.alt

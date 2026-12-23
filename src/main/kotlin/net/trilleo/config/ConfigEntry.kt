@@ -197,7 +197,7 @@ class EnumEntry<T : Enum<T>>(
  * and a stored binding speak the same language without either depending on the GUI toolkit.
  */
 data class KeyCombo(
-    val keyCode: Int,
+    val scancode: Int,
     val ctrl: Boolean = false,
     val shift: Boolean = false,
     val alt: Boolean = false,

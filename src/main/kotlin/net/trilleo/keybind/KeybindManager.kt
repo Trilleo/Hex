@@ -39,20 +39,19 @@ object KeybindManager {
             return
         }
 
-        val window = client.window
-        val ctrl = InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL) ||
-                InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL)
-        val shift = InputConstants.isKeyDown(window, InputConstants.KEY_LSHIFT) ||
-                InputConstants.isKeyDown(window, InputConstants.KEY_RSHIFT)
-        val alt = InputConstants.isKeyDown(window, InputConstants.KEY_LALT) ||
-                InputConstants.isKeyDown(window, InputConstants.KEY_RALT)
+        val ctrl = InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) ||
+                InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)
+        val shift = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) ||
+                InputConstants.isKeyDown(InputConstants.KEY_RSHIFT)
+        val alt = InputConstants.isKeyDown(InputConstants.KEY_LALT) ||
+                InputConstants.isKeyDown(InputConstants.KEY_RALT)
 
         for (kb in KeybindConfig.keybinds) {
             if (!kb.enabled || !kb.isBound) {
                 held.remove(kb)
                 continue
             }
-            val match = InputConstants.isKeyDown(window, kb.keyCode) &&
+            val match = InputConstants.isKeyDown(kb.scancode) &&
                     kb.ctrl == ctrl && kb.shift == shift && kb.alt == alt
             if (match) {
                 if (held.add(kb)) fire(client, kb)

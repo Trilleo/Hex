@@ -375,9 +375,8 @@ class SoundSequenceEditScreen(
      * is not handed an event carrying its modifiers — so zoom-on-Ctrl-scroll has no other way to ask.
      */
     private fun controlHeld(): Boolean {
-        val window = minecraft.window
-        return InputConstants.isKeyDown(window, InputConstants.KEY_LCONTROL) ||
-                InputConstants.isKeyDown(window, InputConstants.KEY_RCONTROL)
+        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) ||
+                InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {

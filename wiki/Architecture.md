@@ -222,7 +222,7 @@ Java, under `src/main/java/net/trilleo/mixin/`, registered in the **`"client"`**
 `net.trilleo.duck` holds duck interfaces for state added to vanilla classes.
 
 Roughly: `Camera`/`ClientInput`/`KeyboardInput`/`MouseHandler` for the freecam (`MouseHandler` also lends the wheel to
-the [sensitivity hold](Mouse-Sensitivity)), `ItemInHandRenderer` for the hand,
+the [sensitivity hold](Mouse-Sensitivity)), `FirstPersonHandsAndItemsRenderer` for the hand,
 `ItemStack`/`ItemModelResolver` for item customization, `ChatScreen` + `CommandSuggestionsAccessor` for command
 suggestions, `ChatComponent`'s two drawing graphics accesses for animated [chroma](Chroma-Text) in
 [chat highlights](Chat-Highlight), `OptionsScreen` for the **□** button, and accessors where vanilla state is otherwise
