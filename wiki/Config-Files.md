@@ -23,6 +23,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `block_highlights.json` | [Block highlight](Block-Highlight) rules and their settings                      | ✅                               |
 | `block_protection.json` | [Block protection](Block-Protection) rules and lock-on mining                    | ✅                               |
 | `scatha.json`         | [Scatha tunnels](Scatha-Tunnels) settings                                          | ✅                               |
+| `puzzles.json`        | [Dungeon puzzles](Dungeon-Puzzles) settings                                        | ✅                               |
 | `chathighlights.json` | [Chat highlight](Chat-Highlight) rules and their settings                          | ✅                               |
 | `chat_share.json`     | [Share to chat](Share-to-Chat) settings and the panel's last choices               | ✅                               |
 | `suggest.json`        | [Command suggestions](Command-Suggestions) *settings*                              | ✅                               |

@@ -24,6 +24,7 @@ Run `/hexa` on its own to see the mod version and which subcommands exist. Runni
 | `/hexa protect …`   | [Block protection](Block-Protection)          |
 | `/hexa scatha …`    | [Scatha tunnels](Scatha-Tunnels)              |
 | `/hexa cache …`     | [World cache](World-Cache)                    |
+| `/hexa puzzle …`    | [Dungeon puzzles](Dungeon-Puzzles)            |
 | `/hexa chat …`      | [Chat highlight](Chat-Highlight)              |
 | `/hexa share`       | Open the [share to chat](Share-to-Chat) panel |
 | `/hexa note …`      | [Notebook](Notebook)                          |
@@ -152,6 +153,15 @@ See [Block highlight](Block-Highlight).
 ```
 
 See [Scatha tunnels](Scatha-Tunnels).
+
+## Dungeon puzzles
+
+```
+/hexa puzzle                  — which board this is, which doors are shut and how many steps are left
+/hexa puzzle restart          — forget everything and read the room again
+```
+
+See [Dungeon puzzles](Dungeon-Puzzles).
 
 ## World cache
 

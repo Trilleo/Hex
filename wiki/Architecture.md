@@ -44,6 +44,7 @@ what it needs:
 | `onHudRender(extractor, delta)` | Draw the feature's HUD overlay, once per frame                                          |
 | `onWorldJoin` / `onWorldLeave`  | Connection lifecycle                                                                    |
 | `onChunkLoad` / `onChunkUnload` | A chunk arrived on or left the client                                                   |
+| `onUseBlock(client, hit)`       | The player right-clicked a block; return `false` to stop the click                      |
 | `onChatReceive(message)`        | Return `false` to swallow the message                                                   |
 | `onChatModify(message)`         | Return a replacement for a message every feature has allowed                            |
 | `onShutdown()`                  | Flush unsaved config                                                                    |
@@ -52,7 +53,7 @@ The two chat hooks are separate because Fabric's two events are: `ALLOW_GAME` ca
 `MODIFY_GAME` can only replace it. They fire in that order, so a swallowed message never reaches `onChatModify`.
 
 Features are Kotlin `object`s, one package each: `attack`, `blockhighlight`, `chat`, `freecam`, `hand`, `highlight`, `itemcustom`,
-`keybind`, `notebook`, `region`, `reminder`, `sensitivity`, `suggest`, `update`.
+`keybind`, `notebook`, `puzzle`, `region`, `reminder`, `sensitivity`, `suggest`, `update`.
 
 ## The event hub
 
@@ -69,7 +70,8 @@ Ordering inside the tick is deliberate and documented in the source:
 4. `ProfileAutoSwitch.tick()`
 5. `HeldItem.tick()` — one cache, several consumers.
 6. `WorldCache.tick()` — the world cache, after the resolver whose server id it keys saved lobbies by.
-7. Feature dispatch.
+7. `ServerClock.tick()` — counts the server's ticks from its ping packets, for anything that keeps time with it.
+8. Feature dispatch.
 
 Two details worth knowing:
 
@@ -216,6 +218,30 @@ every two minutes while it changes. Hypixel reuses server ids, so a loaded file 
 section read fresh is compared with its saved copy, and a lobby where open space was filled in or one solid class
 became another is a different lobby, so its records and file are dropped.
 
+## Puzzle solvers
+
+`net.trilleo.puzzle` holds the [dungeon puzzle](Dungeon-Puzzles) solvers, one package per puzzle. `DungeonRoom` turns
+positions written relative to a room's template into world positions, for all four ways a room can be turned.
+
+The Water Board is a closed loop, split so that everything but the ends is free of Minecraft and unit tested:
+
+| Class                        | Job                                                                                          |
+|------------------------------|----------------------------------------------------------------------------------------------|
+| `WaterRoom`                  | Finds the room, reads blocks and clicks, runs the coach on its own thread                    |
+| `WaterTracker`               | Keeps a simulation in step with the real board, so it also knows what the blocks don't show  |
+| `WaterSim`                   | Minecraft 1.8's water, tick by tick, on the board's plane                                    |
+| `WaterBoards`                | The four known boards and their timed plans                                                  |
+| `WaterPlanner`               | Shortest route over *resting* boards to one with nothing shut; no step of it has a deadline  |
+| `WaterCoach`                 | Runs every reading forward, and decides between carrying on, re-timing and correcting        |
+| `WaterRenderer` / `WaterHud` | Draw the resulting `WaterGuide`                                                              |
+
+The rule that keeps it honest: **progress is only ever read from the world.** A click is a hint that something may be on
+its way, used to show the next step without waiting for the round trip, and dropped if the board does not follow.
+
+`WaterCoachTest` plays whole rooms against `LaggyRoom`, a server with latency, jitter, freezes, lost clicks and doors that
+do not move, and requires every single one to end with all doors open. The timed plans come from `WaterPlanSearch` in the
+test sources; rerun it if a board ever changes.
+
 ## Mixins
 
 Java, under `src/main/java/net/trilleo/mixin/`, registered in the **`"client"`** array of `hex.mixins.json`.
@@ -223,10 +249,10 @@ Java, under `src/main/java/net/trilleo/mixin/`, registered in the **`"client"`**
 
 Roughly: `Camera`/`ClientInput`/`KeyboardInput`/`MouseHandler` for the freecam (`MouseHandler` also lends the wheel to
 the [sensitivity hold](Mouse-Sensitivity)), `FirstPersonHandsAndItemsRenderer` for the hand,
-`ItemStack`/`ItemModelResolver` for item customization, `ChatScreen` + `CommandSuggestionsAccessor` for command
-suggestions, `ChatComponent`'s two drawing graphics accesses for animated [chroma](Chroma-Text) in
-[chat highlights](Chat-Highlight), `OptionsScreen` for the **□** button, and accessors where vanilla state is otherwise
-private.
+`ItemStack`/`ItemModelResolver` for item customization, `ClientCommonPacketListenerImpl` to count the server's ticks,
+`ChatScreen` + `CommandSuggestionsAccessor` for command suggestions, `ChatComponent`'s two drawing graphics accesses for
+animated [chroma](Chroma-Text) in [chat highlights](Chat-Highlight), `OptionsScreen` for the **□** button, and accessors
+where vanilla state is otherwise private.
 
 Keep mixins minimal — prefer a Fabric API hook where one exists. Item customization uses Fabric's screen API rather than
 a mixin on `AbstractContainerScreen` for exactly this reason: it gives both the key hook and the draw hook for any

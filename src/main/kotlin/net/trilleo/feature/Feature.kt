@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.network.chat.Component
 import net.minecraft.world.level.chunk.LevelChunk
+import net.minecraft.world.phys.BlockHitResult
 import net.trilleo.config.ConfigCategory
 
 /**
@@ -68,6 +69,14 @@ interface Feature {
 
     /** A chunk left the client. Anything held about it should be dropped. */
     fun onChunkUnload(level: ClientLevel, chunk: LevelChunk) {}
+
+    /**
+     * The player right-clicked a block, before anything has happened because of it. Return `false` to stop it: the
+     * click then does nothing and is never sent to the server. A single `false` is enough.
+     *
+     * Only for the client's own player and the main hand, so one click is one call.
+     */
+    fun onUseBlock(client: Minecraft, hit: BlockHitResult): Boolean = true
 
     /**
      * An incoming game chat message. Return `false` to swallow it (hide it from the chat), `true` to let

@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### New Features
+
+#### Dungeon Puzzles
+
++ Added a **Water Board solver** for the Catacombs that keeps going until every door is really open. It marks which lever
+  to flip and when, with a countdown, a line to the next lever and a panel showing which doors are still shut.
+    + **Corrections**: when lag, a lost click or a stuck door means the solution won't open everything, Hex notices, often
+      before the water has even arrived, and gives you new steps from where the board is now. None of them needs tight
+      timing, and if a correction doesn't work out, another follows.
+    + Timed solutions for all four boards, about 11 seconds on average. Countdowns run on the server's ticks and allow for
+      your ping, and move when you're a little late.
+    + Set **First solution** to **Steady** for steps without tight timing, for a bad connection.
+    + Picks up a run a teammate left half way, tells you when a click never arrived, and carries on if a door shuts again.
+    + **Block wrong clicks** (off by default) stops your clicks on levers that aren't the next step.
+    + On by default, only in a Water Board room. Settings are on the **Dungeon Puzzles** tab of `/hexa config`;
+      `/hexa puzzle` shows the status, and `/hexa puzzle restart` or the unbound **Restart Puzzle Solver** key starts
+      over.
+
+### Technical Details
+
+#### Dungeon Puzzles
+
++ `net.trilleo.puzzle.water` simulates Minecraft 1.8 water on the board tick by tick, keeps that simulation in step with
+  the blocks in the world, and runs it forward to see how the doors will end up. Corrections are shortest paths over
+  boards whose water is at rest, so their steps don't depend on timing. All of it runs on its own thread and is unit
+  tested against a simulated laggy server.
++ The timed plans are Hex's own, found by `WaterPlanSearch` in the test sources.
++ Added `ServerClock`, which counts the server's ticks from its ping packets (`ClientCommonPacketListenerMixin`) and falls
+  back to client ticks on servers that don't send them.
++ Added the `Feature.onUseBlock` hook for right-clicked blocks.
+
 ## Version 1.14.0
 
 ### Improvements

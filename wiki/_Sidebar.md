@@ -35,6 +35,7 @@
 - [Block protection](Block-Protection)
 - [Scatha tunnels](Scatha-Tunnels)
 - [World cache](World-Cache)
+- [Dungeon puzzles](Dungeon-Puzzles)
 - [Chat highlight](Chat-Highlight)
 - [Share to chat](Share-to-Chat)
 - [Notebook](Notebook)

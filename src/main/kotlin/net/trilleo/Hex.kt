@@ -16,6 +16,7 @@ import net.trilleo.itemcustom.ItemCustomizeFeature
 import net.trilleo.keybind.KeybindsFeature
 import net.trilleo.notebook.NotebookFeature
 import net.trilleo.privacy.PrivacyFeature
+import net.trilleo.puzzle.PuzzleFeature
 import net.trilleo.region.RegionFeature
 import net.trilleo.reminder.ReminderFeature
 import net.trilleo.ring.RingFeature
@@ -77,6 +78,7 @@ object Hex : ClientModInitializer {
         // whether a layer's saved lobbies are loaded, and expired files are cleaned up before anything reads them.
         Features.register(WorldCacheFeature)
         Features.register(ScathaFeature)
+        Features.register(PuzzleFeature)
         Features.register(ReminderFeature)
         Features.register(NotebookFeature)
         Features.register(SuggestFeature)

@@ -11,19 +11,25 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
+import net.fabricmc.fabric.api.event.player.UseBlockCallback
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.KeyMapping
+import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.network.chat.Component
+import net.minecraft.world.InteractionHand
+import net.minecraft.world.InteractionResult
 import net.trilleo.Hex
 import net.trilleo.color.ColorConfig
 import net.trilleo.config.*
 import net.trilleo.skyblock.IslandResolver
-import net.trilleo.worldcache.WorldCache
+import net.trilleo.skyblock.ServerClock
 import net.trilleo.skyblock.Sidebar
 import net.trilleo.skyblock.SkyblockEvents
 import net.trilleo.skyblock.SkyblockProfile
 import net.trilleo.skyblock.TabList
 import net.trilleo.skyblock.item.HeldItem
+import net.trilleo.worldcache.WorldCache
 import org.slf4j.LoggerFactory
 
 /**
@@ -133,6 +139,8 @@ object Features {
             // Shared like the readers above: one feature's switch must not stop it recording for another. After
             // the island resolver, whose server id it keys saved lobbies by.
             WorldCache.tick(client)
+            // Ahead of the features, so that one keeping time with the server reads this tick's count.
+            ServerClock.tick()
 
             while (openConfigKey.consumeClick()) {
                 client.gui.setScreen(HexConfigScreens.create(client.gui.screen()))
@@ -174,6 +182,8 @@ object Features {
             TabList.reset()
             // The next server may be another account, and a profile ID must never carry across to it.
             SkyblockProfile.reset()
+            // The next server may not send the pings this one did.
+            ServerClock.reset()
             features.forEach { if (it.enabled) it.onWorldLeave(client) }
         }
 
@@ -184,6 +194,17 @@ object Features {
 
         ClientChunkEvents.CHUNK_UNLOAD.register { level, chunk ->
             features.forEach { if (it.enabled) it.onChunkUnload(level, chunk) }
+        }
+
+        UseBlockCallback.EVENT.register { player, level, hand, hit ->
+            // The callback also fires on the integrated server in singleplayer, and again for the off hand.
+            if (level !is ClientLevel || hand != InteractionHand.MAIN_HAND || player.isSpectator) {
+                return@register InteractionResult.PASS
+            }
+            // Every feature gets to see the click, even one another feature refuses: `all` would stop early.
+            val refused = features.count { it.enabled && !it.onUseBlock(Minecraft.getInstance(), hit) } > 0
+            // FAIL is what keeps the click from being sent.
+            if (refused) InteractionResult.FAIL else InteractionResult.PASS
         }
 
         ClientReceiveMessageEvents.ALLOW_GAME.register { message, _ ->

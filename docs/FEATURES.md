@@ -943,6 +943,51 @@ on asks for, so it does nothing unless one of them is on.
 `/hexa cache` shows how much is recorded and saved, and `/hexa cache clear` clears it. Saved lobbies live in
 `config/hex/world-cache/`, a megabyte or two each.
 
+## Dungeon puzzles
+
+Hex solves the **Water Board** in the Catacombs: it marks which lever to flip and when, and **keeps going until every door
+is really open**. Other solvers stop at the end of their list of clicks, even when lag means the doors didn't open. Hex
+never counts clicks. It reads the water, the blocks and the doors, and works out new steps when they don't go where they
+should.
+
+It is on by default and does nothing outside a Water Board room. Its settings are on the **Dungeon Puzzles** tab of
+`/hexa config`.
+
+### How it works
+
+- **Green** levers are for now, the **orange** one is next with a countdown, and **grey** ones come later, numbered in
+  order. A panel under the crosshair shows the next step and the five doors: a filled square is shut, an outline is open.
+- **The first solution** is a timed one: set the green levers, open the water, and flip each lever as its countdown ends.
+  There is one for each of Hypixel's four boards and every set of three shut doors, taking about 11 seconds on average.
+- Countdowns run on the server's ticks, so they freeze when it does, and allow for how long your clicks take to arrive.
+  If you are late and the plan still works a little later, the countdown moves. If a click never arrived, the panel says
+  so and asks for it again.
+- **A correction** starts as soon as Hex can tell that not every door will open, often seconds before you could, or when a
+  door did not move although the water reached it. Chat says so, and new steps begin from where the board is. **None of
+  them needs tight timing**: with the water at rest a step works whenever you get to it, and while it moves a step has
+  well over a second to spare and is worked out again if you take longer. If that does not work out either, another
+  correction follows.
+- It keeps watching after the doors are open, picks up a run a teammate left half way, and takes other players' clicks
+  into account.
+
+`/hexa puzzle` says which doors are shut and how many steps are left. `/hexa puzzle restart`, or the unbound **Restart
+Puzzle Solver** key, reads the room again from scratch.
+
+### Settings
+
+**Water Board solver**, **First solution** (**Fast**, or **Steady** for steps without tight timing, which takes
+about 20 seconds), **Only in dungeons** (turn it off to practise in a copy of the room), **Steps shown**, **Line to the next
+lever**, **Panel under the crosshair**, the **Click now**, **Waiting** and **Later** colours, the **Click now** and
+**Correction** sounds, **Say it in chat**, **Block wrong clicks** (off by default; stops your clicks on any lever that is
+not the next step, unless you sneak), and **Chroma speed**.
+
+### Limits
+
+- The whole room has to be loaded, and you have to be in it.
+- A board Hypixel adds later has no timed solution. Hex solves it with steady steps instead, as long as it uses the same
+  levers and doors.
+- Hex only shows you what to do; it never clicks for you. No mod is endorsed by Hypixel, so use it at your own risk.
+
 ## Chat highlight
 
 The words you care about, picked out of chat in a colour you choose. A rule watches for a piece of text, and when a
