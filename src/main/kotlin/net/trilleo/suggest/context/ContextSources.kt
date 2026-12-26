@@ -10,7 +10,6 @@ import net.trilleo.skyblock.item.SkyblockItem
 import net.trilleo.suggest.context.ContextSources.cell
 import java.time.DayOfWeek
 import java.time.LocalDateTime
-import java.util.*
 
 /**
  * Reads a [ContextSnapshot] off the live game.
@@ -21,9 +20,9 @@ import java.util.*
  * That would be indefensible per keystroke and is unnoticeable twice.
  *
  * Twice is enough because of a property of the chat screen itself: **nothing here can change while it is
- * open.** The player cannot move, cannot change hotbar slot, and cannot open their inventory without closing
- * chat first. So [net.trilleo.suggest.SuggestSession] takes one snapshot when chat opens and every keystroke
- * in between re-uses it; the recorder takes a fresh one at send time, which is the only other moment the
+ * open** except by sending a command. The player cannot move, cannot change hotbar slot, and cannot open their
+ * inventory without closing chat first. So [net.trilleo.suggest.SuggestSession] takes one snapshot when chat opens and
+ * every keystroke in between re-uses it; the recorder takes a fresh one at send time, which is the only other moment the
  * answer matters. Nothing samples this on a tick.
  *
  * Every read is individually guarded. These are best-effort sources — the sidebar is Hypixel's to change and
@@ -80,8 +79,9 @@ object ContextSources {
 
         put(ContextSnapshot.SESSION, read { SessionMemory.phase() })
 
-        put(ContextSnapshot.PREV1, SessionMemory.prev1)
-        put(ContextSnapshot.PREV2, SessionMemory.prev2)
+        val millis = System.currentTimeMillis()
+        put(ContextSnapshot.PREV1, SessionMemory.prev1(millis))
+        put(ContextSnapshot.PREV2, SessionMemory.prev2(millis))
         put(ContextSnapshot.CUE, read { ChatCues.current() })
 
         return ContextSnapshot(features)
@@ -90,19 +90,10 @@ object ContextSources {
     /** One guarded read. A source that throws contributes [ContextSnapshot.UNKNOWN] like one that is absent. */
     private inline fun read(block: () -> String?): String? = runCatching(block).getOrNull()
 
-    /**
-     * The connected server's host, without its port and lower-cased, or `"single"` in singleplayer.
-     *
-     * The same rule [net.trilleo.config.ProfileAutoSwitch] matches profiles on, so a player who has both a
-     * Hypixel profile and a survival profile sees the two agree about which server they are on.
-     */
-    private fun host(client: Minecraft): String? {
-        if (client.isLocalServer) return "single"
-        return client.currentServer?.ip
-            ?.substringBefore(':')
-            ?.trim()
-            ?.lowercase(Locale.ROOT)
-            ?.takeIf { it.isNotEmpty() }
+    /** The connected server as [Servers.canonical] names it, or null outside a world. */
+    fun host(client: Minecraft): String? {
+        if (client.isLocalServer) return Servers.SINGLEPLAYER
+        return client.currentServer?.ip?.let(Servers::canonical)?.takeIf { it.isNotEmpty() }
     }
 
     /**
@@ -178,6 +169,7 @@ object ContextSources {
 
     /** 32 blocks (`1 shl 5`); see [cell]. A shift because it is applied to every snapshot. */
     private const val CELL_SHIFT = 5
+    const val CELL_SIZE: Int = 1 shl CELL_SHIFT
 
     private const val HOTBAR_SLOTS = 9
 
@@ -186,10 +178,10 @@ object ContextSources {
     )
 
     /** Fifths: empty, quarter, half, three-quarters, full. Finer would split habits without informing them. */
-    private const val FULLNESS_BUCKETS = 5
+    const val FULLNESS_BUCKETS: Int = 5
 
     /** Four-hour buckets — six a day, enough to separate a morning routine from an evening one. */
-    private const val HOUR_BUCKET = 4
+    const val HOUR_BUCKET: Int = 4
 
     private const val FNV_OFFSET = -0x340d631b7bdddcdbL
     private const val FNV_PRIME = 0x100000001b3L

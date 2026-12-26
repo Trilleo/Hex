@@ -4,7 +4,11 @@ import com.google.gson.reflect.TypeToken
 import net.trilleo.config.JsonConfig
 import net.trilleo.skyblock.SkyblockEvents
 import net.trilleo.suggest.context.ChatCues
+import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.context.ContextSources
+import net.trilleo.suggest.context.Servers
+import net.trilleo.suggest.outcome.RefusalKind
+import net.trilleo.suggest.outcome.Refusals
 import org.slf4j.LoggerFactory
 import java.io.InputStreamReader
 import java.util.*
@@ -13,21 +17,39 @@ import java.util.*
  * One command the catalogue describes.
  *
  * @property name the command word, without its slash.
+ * @property aliases other names for the same command, sharing everything below.
  * @property slots what each argument position holds, by name (`"enum"`, `"player"`, `"text"`). The last
  *   entry repeats for every remaining position, so `["player", "text"]` is "one name then a message".
- * @property values known values for the **first** argument only — warp destinations, subcommands. Deeper
+ * @property values known values for the **first** argument only — subcommands, mostly. Deeper
  *   positions are left to what the player actually types, because the useful values there are personal
  *   (which players you message, which items you look up) rather than universal.
+ * @property places the same, for a command that takes you somewhere.
+ * @property open which of [values] need something after them.
  * @property prior how strongly to suggest this before the player has ever used it, from 0 to 1.
  * @property bare whether the command on its own is a thing anyone runs. False for the likes of `/warp`,
  *   which is never useful without a destination and would otherwise sit at the top of the list doing nothing.
  */
 class CatalogCommand {
     var name: String = ""
+    var aliases: MutableList<String> = mutableListOf()
     var slots: MutableList<String> = mutableListOf()
     var values: MutableList<String> = mutableListOf()
+    var places: MutableList<CatalogPlace> = mutableListOf()
+    var open: MutableList<String> = mutableListOf()
     var prior: Double = 0.5
     var bare: Boolean = true
+}
+
+/**
+ * Somewhere a command goes, under every name it has.
+ *
+ * @property names the first is the one to offer; the rest are recognised and rank behind it.
+ * @property islands the island this is the way onto, under each name Hypixel has given it. Empty for a spot *within*
+ *   an island, which is worth warping to from that same island.
+ */
+class CatalogPlace {
+    var names: MutableList<String> = mutableListOf()
+    var islands: MutableList<String> = mutableListOf()
 }
 
 /** A slot layout for a command *and its first argument*, for subcommands that change the shape. */
@@ -37,16 +59,34 @@ class CatalogSubcommand {
     var slots: MutableList<String> = mutableListOf()
 }
 
-/** A chat cue: the tag to raise and the phrases that raise it. */
+/** A chat cue: the tag to raise, the phrases that raise it, and the lines that answer it. */
 class CatalogCue {
     var tag: String = ""
     var phrases: MutableList<String> = mutableListOf()
+    var answers: MutableList<String> = mutableListOf()
+}
+
+/** One more wording for a refusal. See [Refusals.Rule]. */
+class CatalogRefusal {
+    var kind: String = ""
+    var starts: String = ""
+    var commands: MutableList<String> = mutableListOf()
 }
 
 class CatalogFile {
     var version: Int = 1
+
+    /** The servers these commands belong to, as [Servers.canonical] names them. */
+    var servers: MutableList<String> = mutableListOf()
+
+    /** Commands mods send by themselves, which must not be taken for the player's. */
+    var automatic: MutableList<String> = mutableListOf()
     var commands: MutableList<CatalogCommand> = mutableListOf()
     var subcommands: MutableList<CatalogSubcommand> = mutableListOf()
+
+    /** Whole lines that do the same thing. */
+    var same: MutableList<MutableList<String>> = mutableListOf()
+    var refusals: MutableList<CatalogRefusal> = mutableListOf()
 
     /**
      * Broad item classes, as `kind -> substrings matched against the uppercase Skyblock id`.
@@ -91,16 +131,17 @@ object CommandCatalog {
 
     private const val RESOURCE = "/assets/hex/suggest/commands.json"
 
-    /** Every line the catalogue suggests, with its prior. Built once at load. */
-    private var priors: Map<String, Double> = emptyMap()
+    /** The catalogue as the ranker sees it. Empty until [load]. */
+    @Volatile
+    var lexicon: Lexicon = Lexicon.Empty
+        private set
 
-    /** Slot layouts, keyed by `name` and by `"name sub"`. */
-    private var slots: Map<String, List<SlotKind>> = emptyMap()
+    /** Commands that are never the player's own. */
+    @Volatile
+    var automatic: Set<String> = setOf("locraw")
+        private set
 
-    /** `substring -> kind`, scanned linearly; a handful of entries, checked once per context snapshot. */
-    private var itemKinds: List<Pair<String, String>> = emptyList()
-
-    val size: Int get() = priors.size
+    val size: Int get() = lexicon.lines.size
 
     /**
      * Reads the catalogue and installs it into everything that consumes it.
@@ -109,112 +150,169 @@ object CommandCatalog {
      * lives in a different file entirely; a broken catalogue costs cold-start suggestions and nothing else.
      */
     fun load() {
-        val file = runCatching {
-            val stream = javaClass.getResourceAsStream(RESOURCE) ?: return@runCatching null
-            InputStreamReader(stream, Charsets.UTF_8).use { reader ->
-                JsonConfig.GSON.fromJson<CatalogFile>(reader, object : TypeToken<CatalogFile>() {}.type)
-            }
-        }.onFailure {
-            LOGGER.error("Failed to read the bundled command catalogue", it)
-        }.getOrNull()
-
+        val file = runCatching { read() }
+            .onFailure { LOGGER.error("Failed to read the bundled command catalogue", it) }
+            .getOrNull()
         if (file == null) {
             LOGGER.warn("No bundled command catalogue found; suggestions will start from scratch")
             return
         }
-        normalize(file)
 
-        priors = buildPriors(file)
-        slots = buildSlots(file)
-        itemKinds = buildItemKinds(file)
+        val catalogue = Catalogue(file)
+        lexicon = catalogue
+        automatic = file.automatic.mapTo(HashSet(), ::fold)
 
-        CommandParser.slotProvider = { name, sub ->
-            (if (sub != null) slots["$name $sub"] else null) ?: slots[name]
-        }
-        ContextSources.kindProvider = ::kindOf
+        CommandParser.slotProvider = catalogue::slotsFor
+        Ranker.lexicon = catalogue
+        Refusals.install(refusalRules(file))
+        ContextSources.kindProvider = catalogue::kindOf
         ChatCues.install(file.cues.filter { it.tag.isNotBlank() && it.phrases.isNotEmpty() }
             .map { ChatCues.Cue(it.tag, it.phrases.map { phrase -> phrase.lowercase(Locale.ROOT) }) })
         SkyblockEvents.installEvents(file.events)
 
-        Ranker.cataloguePrior = { key -> priors[key] ?: 0.0 }
-        Ranker.catalogueKeys = { priors.keys }
-
-        LOGGER.info("Loaded {} catalogued command line(s)", priors.size)
+        LOGGER.info("Loaded {} catalogued command line(s)", size)
     }
 
-    /**
-     * Fills in the collections GSON left null for an entry that omitted them.
-     *
-     * The same repair every config in this mod does, and needed for the same reason: GSON builds objects
-     * reflectively and never runs a Kotlin property initialiser for a key that was absent from the JSON, so
-     * an entry as short as `{"name": "hub"}` arrives with three null lists.
-     */
-    private fun normalize(file: CatalogFile) {
-        @Suppress("SENSELESS_COMPARISON")
-        if (file.commands == null) file.commands = mutableListOf()
-        @Suppress("SENSELESS_COMPARISON")
-        if (file.subcommands == null) file.subcommands = mutableListOf()
-        @Suppress("SENSELESS_COMPARISON")
-        if (file.itemKinds == null) file.itemKinds = mutableMapOf()
-        @Suppress("SENSELESS_COMPARISON")
-        if (file.cues == null) file.cues = mutableListOf()
-        @Suppress("SENSELESS_COMPARISON")
-        if (file.events == null) file.events = mutableListOf()
-
-        file.commands.forEach { command ->
-            @Suppress("SENSELESS_COMPARISON")
-            if (command.slots == null) command.slots = mutableListOf()
-            @Suppress("SENSELESS_COMPARISON")
-            if (command.values == null) command.values = mutableListOf()
-            @Suppress("SENSELESS_COMPARISON")
-            if (command.name == null) command.name = ""
-        }
-        file.subcommands.forEach { entry ->
-            @Suppress("SENSELESS_COMPARISON")
-            if (entry.slots == null) entry.slots = mutableListOf()
-        }
-        file.cues.forEach { cue ->
-            @Suppress("SENSELESS_COMPARISON")
-            if (cue.phrases == null) cue.phrases = mutableListOf()
+    /** Parses the bundled file, or returns null when it is not there. Touches nothing outside this object. */
+    fun read(): CatalogFile? {
+        val stream = javaClass.getResourceAsStream(RESOURCE) ?: return null
+        return InputStreamReader(stream, Charsets.UTF_8).use { reader ->
+            JsonConfig.GSON.fromJson<CatalogFile>(reader, object : TypeToken<CatalogFile>() {}.type)
         }
     }
 
-    /**
-     * Expands every command into the lines it suggests: the bare command, and one per known first argument.
-     *
-     * Expansions get a fraction of the command's own prior so that with nothing learned the bare `/party`
-     * still leads its own subcommands — the player is more likely to be reaching for the command than for
-     * any one particular thing to do with it, right up until they have shown otherwise.
-     */
-    private fun buildPriors(file: CatalogFile): Map<String, Double> {
-        val out = HashMap<String, Double>()
+    /** Rules naming a kind this build does not know are dropped, since there is no safe guess at what one means. */
+    private fun refusalRules(file: CatalogFile): List<Refusals.Rule> = file.refusals.mapNotNull { entry ->
+        val kind = RefusalKind.of(entry.kind) ?: return@mapNotNull null
+        val starts = entry.starts.trim().lowercase(Locale.ROOT).ifEmpty { return@mapNotNull null }
+        Refusals.Rule(kind, starts, entry.commands.mapTo(HashSet(), ::fold).ifEmpty { null })
+    }
+
+    internal fun fold(raw: String): String = raw.trim().removePrefix("/").lowercase(Locale.ROOT)
+}
+
+/**
+ * [CatalogFile] turned inside out: from a list of commands into the questions the rest of the feature asks.
+ *
+ * Built once, reads nothing, and depends on no part of the game, so the shipped file itself can be tested.
+ */
+class Catalogue(file: CatalogFile) : Lexicon {
+
+    override val lines: Map<String, String>
+    override val commands: Set<String> get() = families.keys
+    private val priors = HashMap<String, Double>()
+
+    /** Slot layouts, keyed by `name` and by `"name sub"`. */
+    private val slots = HashMap<String, List<SlotKind>>()
+    private val canonical = HashMap<String, String>()
+    private val families = HashMap<String, List<String>>()
+    private val arrivals = HashMap<String, Set<String>>()
+    private val open = HashSet<String>()
+    private val servers = file.servers.mapTo(HashSet(), Servers::canonical)
+    private val answers = HashMap<String, List<String>>()
+
+    /** `substring -> kind`, scanned linearly; a handful of entries, checked once per context snapshot. */
+    private val itemKinds: List<Pair<String, String>>
+
+    init {
+        val spelled = LinkedHashMap<String, String>()
+        fun offer(line: String, prior: Double) {
+            val key = line.lowercase(Locale.ROOT)
+            spelled.putIfAbsent(key, line)
+            priors.merge(key, prior, ::maxOf)
+        }
+
         file.commands.forEach { command ->
-            val name = command.name.trim().removePrefix("/").lowercase(Locale.ROOT)
-            if (name.isEmpty()) return@forEach
+            val name = CommandCatalog.fold(command.name).ifEmpty { return@forEach }
+            val names = listOf(name) + command.aliases.map(CommandCatalog::fold).filter { it.isNotEmpty() }
             val prior = command.prior.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.5
-            if (command.bare) out[name] = prior
-            command.values.forEach { raw ->
-                val value = raw.trim().lowercase(Locale.ROOT)
-                if (value.isNotEmpty()) out["$name $value"] = prior * EXPANSION
+            val kinds = command.slots.mapNotNull(::slotKind)
+            names.forEach { called ->
+                if (kinds.isNotEmpty()) slots[called] = kinds
+                families[called] = names
+                canonical[called] = name
+                if (command.bare) offer(called, prior) else open += called
+                command.values.map { it.trim() }.filter { it.isNotEmpty() }.forEach { value ->
+                    offer("$called $value", prior * EXPANSION)
+                }
+                command.places.forEach { place ->
+                    val first = place.names.firstOrNull()?.let(CommandCatalog::fold) ?: return@forEach
+                    place.names.forEachIndexed { i, raw ->
+                        val line = "$called ${CommandCatalog.fold(raw)}"
+                        offer(line, prior * if (i == 0) EXPANSION else OTHER_NAME)
+                        canonical[line] = "$name $first"
+                        if (place.islands.isNotEmpty()) {
+                            arrivals[line] = place.islands.mapTo(HashSet()) { it.trim().lowercase(Locale.ROOT) }
+                        }
+                    }
+                }
+                command.open.forEach { open += "$called ${CommandCatalog.fold(it)}" }
             }
         }
-        return out
+        lines = spelled
+
+        file.same.forEach { group ->
+            val folded = group.map(CommandCatalog::fold).filter { it.isNotEmpty() }
+            val first = canonical(folded.firstOrNull() ?: return@forEach)
+            val islands = folded.firstNotNullOfOrNull { arrivals[it] }
+            // Everything that already meant one of these means the whole group now: `warp island` with `warp home`.
+            val meant = folded.mapTo(HashSet(), ::canonical)
+            val everything = folded + spelled.keys.filter { canonical(it) in meant }
+            everything.forEach { line ->
+                canonical[line] = first
+                if (islands != null) arrivals[line] = islands
+            }
+        }
+
+        file.subcommands.forEach { entry ->
+            val sub = CommandCatalog.fold(entry.sub)
+            val kinds = entry.slots.mapNotNull(::slotKind)
+            if (sub.isEmpty() || kinds.isEmpty()) return@forEach
+            family(CommandCatalog.fold(entry.name)).forEach { slots["$it $sub"] = kinds }
+        }
+        file.cues.forEach { cue ->
+            if (cue.answers.isNotEmpty()) answers[cue.tag] = cue.answers.map(CommandCatalog::fold)
+        }
+        itemKinds = file.itemKinds.flatMap { (kind, patterns) ->
+            patterns.mapNotNull { pattern ->
+                pattern.trim().uppercase(Locale.ROOT).takeIf { it.isNotEmpty() }?.let { it to kind }
+            }
+        }
     }
 
-    private fun buildSlots(file: CatalogFile): Map<String, List<SlotKind>> {
-        val out = HashMap<String, List<SlotKind>>()
-        file.commands.forEach { command ->
-            val name = command.name.trim().removePrefix("/").lowercase(Locale.ROOT)
-            val kinds = command.slots.mapNotNull(::slotKind)
-            if (name.isNotEmpty() && kinds.isNotEmpty()) out[name] = kinds
-        }
-        file.subcommands.forEach { entry ->
-            val name = entry.name.trim().removePrefix("/").lowercase(Locale.ROOT)
-            val sub = entry.sub.trim().lowercase(Locale.ROOT)
-            val kinds = entry.slots.mapNotNull(::slotKind)
-            if (name.isNotEmpty() && sub.isNotEmpty() && kinds.isNotEmpty()) out["$name $sub"] = kinds
-        }
-        return out
+    override fun prior(key: String): Double = priors[key] ?: 0.0
+
+    override fun canonical(key: String): String {
+        canonical[key]?.let { return it }
+        // Not a line listed whole, but `p kick foo` is still `party kick foo`.
+        val name = key.substringBefore(' ')
+        val real = families[name]?.first() ?: return key
+        return if (real == name) key else real + key.substring(name.length)
+    }
+
+    override fun family(name: String): Collection<String> = families[name] ?: listOf(name)
+
+    override fun leadsTo(key: String, island: String): Boolean = arrivals[key]?.contains(island) == true
+
+    override fun open(key: String): Boolean = key in open
+
+    /**
+     * Unknown counts as yes: before the server has been identified there is nothing to rule the commands out. So does
+     * any island at all, because only Skyblock's scoreboard names one, whatever address it was reached by.
+     */
+    override fun appliesTo(context: ContextSnapshot): Boolean =
+        servers.isEmpty() || !context.known(ContextSnapshot.SERVER) || context.known(ContextSnapshot.ISLAND) ||
+                context[ContextSnapshot.SERVER] in servers
+
+    override fun answers(cue: String): Collection<String> = answers[cue].orEmpty()
+
+    fun slotsFor(name: String, firstArg: String?): List<SlotKind>? =
+        (if (firstArg != null) slots["$name $firstArg"] else null) ?: slots[name]
+
+    /** The broad class of a Skyblock item id, or null. First match wins, so order in the file matters. */
+    fun kindOf(id: String): String? {
+        val folded = id.uppercase(Locale.ROOT)
+        return itemKinds.firstOrNull { folded.contains(it.first) }?.second
     }
 
     /**
@@ -231,19 +329,15 @@ object CommandCatalog {
         else -> null
     }
 
-    private fun buildItemKinds(file: CatalogFile): List<Pair<String, String>> =
-        file.itemKinds.flatMap { (kind, patterns) ->
-            patterns.mapNotNull { pattern ->
-                pattern.trim().uppercase(Locale.ROOT).takeIf { it.isNotEmpty() }?.let { it to kind }
-            }
-        }
+    private companion object {
+        /**
+         * How much of a command's prior each of its known arguments inherits.
+         *
+         * A fraction, so that with nothing learned the bare `/party` still leads its own subcommands.
+         */
+        const val EXPANSION = 0.6
 
-    /** The broad class of a Skyblock item id, or null. First match wins, so order in the file matters. */
-    private fun kindOf(id: String): String? {
-        val folded = id.uppercase(Locale.ROOT)
-        return itemKinds.firstOrNull { folded.contains(it.first) }?.second
+        /** The same for a place's second and further names. Enough to be found when typed, never to lead. */
+        const val OTHER_NAME = 0.2
     }
-
-    /** How much of a command's prior each of its known arguments inherits. */
-    private const val EXPANSION = 0.6
 }

@@ -1,5 +1,6 @@
 package net.trilleo.suggest.model
 
+import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.model.Weights.LAMBDA
 import net.trilleo.suggest.model.Weights.LEARNABLE
 import net.trilleo.suggest.model.Weights.w
@@ -22,8 +23,8 @@ import kotlin.math.exp
  * whole model — the player only rejected what they could see, and treating the other two thousand keys as
  * negatives would be inventing evidence.
  *
- * **Nine parameters, and that is the design.** A model this small converges on tens of examples rather than
- * thousands, cannot meaningfully overfit, costs nine multiplies per candidate, and — the part that matters
+ * **A weight for each signal, and that is the design.** A model this small converges on tens of examples rather than
+ * thousands, cannot meaningfully overfit, costs a handful of multiplies per candidate, and — the part that matters
  * most for a feature the player is supposed to trust — is completely legible: every number in it has a name,
  * and the dashboard can print the arithmetic that produced any suggestion.
  *
@@ -34,39 +35,70 @@ import kotlin.math.exp
 object Weights {
 
     /** Decayed frequency of this exact line — plain habit. */
-    const val PRIOR: Int = 0
+    const val HABIT: Int = 0
 
-    /** [NaiveBayes] over the context snapshot: where you are, what you hold, what just happened in chat. */
-    const val CONTEXT: Int = 1
+    /** [NaiveBayes] over [ContextSnapshot.PLACE]: the island and the patch of ground. */
+    const val PLACE: Int = 1
 
-    /** [MarkovChain]: what usually follows the last two commands. */
-    const val MARKOV: Int = 2
+    /** The same over [ContextSnapshot.GEAR]: held item, loadout, how full the inventory is. */
+    const val GEAR: Int = 2
+
+    /** The same over [ContextSnapshot.MOMENT]: both clocks, the season, the running event. */
+    const val MOMENT: Int = 3
+
+    /** The same over [ContextSnapshot.ROUTINE]: the commands just before this one. */
+    const val ROUTINE: Int = 4
+
+    /** The same over [ContextSnapshot.CHAT]: what chat has just said. */
+    const val CHAT: Int = 5
+
+    /** [MarkovChain]: what usually follows the last two commands *as a pair*. */
+    const val MARKOV: Int = 6
 
     /** [Fuzzy]: how well it matches what has been typed so far. */
-    const val MATCH: Int = 3
+    const val MATCH: Int = 7
 
-    /** Decayed frequency of the command *name*, across every argument it has been used with. */
-    const val FAMILY: Int = 4
+    /** Decayed frequency of the command *name*, across every argument and every alias. */
+    const val FAMILY: Int = 8
 
     /** The bundled catalogue's weak prior — the only thing keeping day one from being blank. */
-    const val CATALOGUE: Int = 5
+    const val CATALOGUE: Int = 9
 
     /** How recently this exact line was last used, which is a different claim from how often. */
-    const val RECENCY: Int = 6
+    const val RECENCY: Int = 10
+
+    /** How much it has been used in the last hour: the current grind. */
+    const val BURST: Int = 11
+
+    /** [Cadence]: whether it is about time for this one again. */
+    const val DUE: Int = 12
+
+    /** Chat has just offered this very command, as a clickable message or as something it answers. */
+    const val OFFER: Int = 13
+
+    /** It leads to the island the player is already on. */
+    const val ARRIVED: Int = 14
+
+    /** [People]: how much the player named in it matters to this player. */
+    const val PERSON: Int = 15
 
     /** Pinned from the dashboard. Not learned — see [LEARNABLE]. */
-    const val PINNED: Int = 7
+    const val PINNED: Int = 16
 
-    /** Already used since joining. Whether that argues for or against is exactly what gets learned. */
-    const val SESSION: Int = 8
+    const val COUNT: Int = 17
 
-    const val COUNT: Int = 9
-
-    /** Names for the dashboard and the "why" view. Player-facing, so no jargon. */
-    val NAMES: List<String> = listOf(
-        "habit", "context", "routine", "what you typed",
-        "command family", "known command", "used recently", "pinned", "this session",
+    /**
+     * What each weight is called in the model file and in the language files.
+     *
+     * Saved by name rather than by position, so a signal can be added, dropped or moved without the rest of a
+     * player's training being read back into the wrong slots or thrown away.
+     */
+    val IDS: List<String> = listOf(
+        "habit", "place", "gear", "moment", "routine", "chat", "sequence", "match", "family",
+        "catalogue", "recency", "burst", "due", "offer", "arrived", "person", "pinned",
     )
+
+    fun labelKey(index: Int): String = "hex.suggest.signal.${IDS[index]}"
 
     /**
      * The shipped starting point, and the anchor [LAMBDA] pulls back towards.
@@ -77,15 +109,23 @@ object Weights {
      * instruction rather than a signal.
      */
     val DEFAULTS: DoubleArray = doubleArrayOf(
-        1.0,  // PRIOR
-        0.6,  // CONTEXT
-        0.5,  // MARKOV
-        3.0,  // MATCH
+        1.0,  // HABIT
+        0.6,  // PLACE
+        0.3,  // GEAR
+        0.4,  // MOMENT
+        0.5,  // ROUTINE
+        0.8,  // CHAT
+        0.6,  // MARKOV
+        5.0,  // MATCH
         0.35, // FAMILY
         1.2,  // CATALOGUE
-        0.8,  // RECENCY
-        6.0,  // PINNED
-        0.15, // SESSION
+        0.5,  // RECENCY
+        0.4,  // BURST
+        0.6,  // DUE
+        7.0,  // OFFER
+        -1.0, // ARRIVED
+        0.5,  // PERSON
+        8.0,  // PINNED
     )
 
     /**
@@ -96,9 +136,7 @@ object Weights {
      * and then *not* being chosen is exactly the pattern that trains a weight downwards. Everything that is a
      * genuine signal is learnable; the one control that is an instruction is not.
      */
-    private val LEARNABLE: BooleanArray = booleanArrayOf(
-        true, true, true, true, true, true, true, false, true,
-    )
+    private val LEARNABLE: BooleanArray = BooleanArray(COUNT) { it != PINNED }
 
     /** The live weights. Kept as an array because it is read once per candidate per keystroke. */
     private var w: DoubleArray = DEFAULTS.copyOf()
@@ -186,11 +224,9 @@ object Weights {
         val data = SuggestModel.data
         if (boundTo === data) return
         boundTo = data
-        val stored = data.weights
-        w = if (stored.size == COUNT && stored.all { it.isFinite() }) {
-            DoubleArray(COUNT) { stored[it].coerceIn(MIN_WEIGHT, MAX_WEIGHT) }
-        } else {
-            DEFAULTS.copyOf()
+        w = DoubleArray(COUNT) { i ->
+            val stored = data.blend[IDS[i]]
+            if (stored != null && stored.isFinite()) stored.coerceIn(MIN_WEIGHT, MAX_WEIGHT) else DEFAULTS[i]
         }
         persist()
     }
@@ -198,16 +234,10 @@ object Weights {
     /**
      * Writes the live weights back into the model, so the next save carries them.
      *
-     * Under the model lock, because this clears and refills a list that the background writer walks while
-     * serialising. Without it a training step landing during a save would leave the writer iterating a list
-     * being emptied underneath it — which the save path catches and logs, but at the cost of silently losing
-     * that write.
+     * Under the model lock, because the background writer walks this map while serialising it.
      */
     private fun persist() {
-        SuggestModel.withLock { model ->
-            model.weights.clear()
-            w.forEach { model.weights.add(it) }
-        }
+        SuggestModel.withLock { model -> IDS.forEachIndexed { i, id -> model.blend[id] = w[i] } }
     }
 
     /**

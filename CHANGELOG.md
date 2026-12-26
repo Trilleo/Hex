@@ -20,6 +20,53 @@
       `/hexa puzzle` shows the status, and `/hexa puzzle restart` or the unbound **Restart Puzzle Solver** key starts
       over.
 
+#### Command Suggestions
+
++ Added **Did you mean**: when the server turns a command down, Hex says in chat what you probably meant. Clicking it
+  fills in the chat box; it never runs anything.
++ Added **history search**: type the start of a command, and the arrow keys only bring back sent lines that begin with it.
++ Added a **held back** list to the dashboard and `/hexa suggest refused`, showing every command kept out of the
+  suggestions for being wrong, and why. `/hexa suggest allow <command>` lets one back in, `/hexa suggest refuse
+  <command>` keeps one out.
++ Commands offered in chat are now suggested first: a party invite with a button puts that exact `/party accept` at the
+  top for a minute.
++ Three new settings on the **Command Suggestions** tab, all on by default: **↑ opens history**, **Match history to the
+  line** and **Did you mean…**.
+
+### Improvements
+
+#### Command Suggestions
+
++ Rebuilt how suggestions are learned and ranked for Skyblock.
+    + Where you are, what you carry, the time and events, what you were just doing and what chat said are now weighed
+      separately, so Hex can learn which of them your commands really depend on.
+    + It notices what you are using a lot right now, and what you run at regular intervals.
+    + Warping to the island you are already on is no longer suggested first.
+    + `/bz` and `/bazaar`, or `/is` and `/warp home`, count as the same thing and no longer take up two rows.
+    + Players you party with, visit or message are recognised across all of those commands.
+    + Your routine now survives changing islands, and is forgotten after ten minutes instead of never.
++ Rechecked the built-in Skyblock commands: added missing warps and removed ones Hypixel refuses. They are only
+  suggested on Hypixel now, no longer in singleplayer or on other servers.
++ What Hex learned before this version is carried over, including pins and blocks. Likely typos in it are set aside, and
+  the old file is kept as `config/hex/suggest/model.v1.json`.
++ The dashboard, the **?** screen and the `/hexa suggest` commands are now fully translated, and **?** shows everything
+  that went into a suggestion.
+
+### Fixes
+
+#### Command Suggestions
+
++ Fixed the suggestion list blocking chat history: **↑** and **↓** now go through everything you sent, as in vanilla.
++ Fixed wrong commands being learned and suggested. Unknown commands, typos and wrong arguments such as a `/warp` that
+  doesn't exist are recognised by the server's answer and left out.
++ Fixed Hex's own `/locraw` being counted as a command you typed.
++ Fixed turning the suggestion list off also turning off inline completion.
++ Fixed the greyed-out text and the highlighted row sometimes being different commands.
++ Fixed the server's own list opening after **Escape**, and its usage hint showing behind the suggestion list.
++ Fixed the mouse wheel moving the list when the pointer was nowhere near it.
++ Fixed upper and lower case spellings of the same command being learned separately.
++ Fixed forgotten commands still affecting the ranking, and blocked ones being able to come back.
+
 ### Technical Details
 
 #### Dungeon Puzzles
@@ -32,6 +79,16 @@
 + Added `ServerClock`, which counts the server's ticks from its ping packets (`ClientCommonPacketListenerMixin`) and falls
   back to client ticks on servers that don't send them.
 + Added the `Feature.onUseBlock` hook for right-clicked blocks.
+
+#### Command Suggestions
+
++ Commands wait in a `CommandLedger` until the server has had time to answer, and are only learned if it did not refuse
+  them. `Refusals` reads the answers; player chat is told apart with `ChatChannels`.
++ `ChatScreenMixin` brackets vanilla's `moveInHistory`, so a recalled line no longer counts as typing. The new
+  `CommandSuggestionsMixin` hides vanilla's usage hint while Hex's list covers it.
++ `suggest/model.json` is now version 2, with weights stored by name. `ModelMigration` upgrades version 1 files.
++ `suggest/commands.json` also describes servers, aliases, equivalent commands, islands and refusal messages.
++ Added unit tests for the suggestion system, which had none.
 
 ## Version 1.14.0
 

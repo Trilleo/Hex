@@ -27,16 +27,21 @@ enum class SlotKind {
  *
  * @property name the command word, lower-cased (`"warp"`). Always learnable unless blocklisted.
  * @property key the canonical learnable line — the name plus however many leading arguments survived
- *   redaction (`"warp dungeon_hub"`). This, not the bare name, is what the model counts, ranks and offers,
- *   because what a player wants suggested is a whole line rather than a command with the interesting part
+ *   redaction (`"warp dungeon_hub"`), lower-cased. This, not the bare name, is what the model counts, ranks and
+ *   offers, because what a player wants suggested is a whole line rather than a command with the interesting part
  *   left blank.
- * @property truncated whether redaction dropped anything, i.e. [key] is shorter than what was typed. Purely
- *   for the dashboard, so a player can see that `/msg` really is stored without its message.
+ * @property text [key] spelled the way the player spelled it, which is how it is offered back.
+ * @property truncated whether redaction dropped anything, i.e. [key] is shorter than what was typed. A refusal of
+ *   the argument is then no evidence against [key], since the part that was wrong may be the part that is missing.
+ * @property raw the whole line as sent, **message text and all**. Only ever held for the few seconds the server has
+ *   to answer, to tell which command a refusal quotes, and never written anywhere.
  */
 class ParsedCommand(
     val name: String,
     val key: String,
     val truncated: Boolean,
+    val text: String = key,
+    val raw: String = key,
 )
 
 /**
@@ -69,6 +74,14 @@ object CommandParser {
      */
     @Volatile
     var slotProvider: (name: String, firstArg: String?) -> List<SlotKind>? = { _, _ -> null }
+
+    /**
+     * How many words after the command are fixed words of the command itself, according to the command tree the
+     * server and other mods publish. Those are never something the player made up, so they are safe to learn even for
+     * a command nothing else is known about: `/hexa suggest dashboard` in full rather than `/hexa suggest`.
+     */
+    @Volatile
+    var literals: (tokens: List<String>) -> Int = { 0 }
 
     /**
      * The layout used for a command nothing knows about: one learnable argument, then free text.
@@ -121,33 +134,43 @@ object CommandParser {
         if (name.isEmpty() || name in blocklist) return null
 
         val args = tokens.drop(1)
-        val slots = slotsFor(name, args.firstOrNull())
+        val known = layoutOf(name, args.firstOrNull())
+        val slots = known ?: DEFAULT_SLOTS
+        val fixed = if (known == null) runCatching { literals(tokens) }.getOrDefault(0) else 0
 
-        val kept = StringBuilder(name)
+        val key = StringBuilder(name)
+        val text = StringBuilder(tokens[0].removePrefix("/"))
         var truncated = false
         for (i in args.indices) {
-            val kind = slots[i.coerceAtMost(slots.size - 1)]
+            val kind = if (i < fixed) SlotKind.ENUM else slots[(i - if (fixed > 0) fixed - 1 else 0).coerceIn(slots.indices)]
             val value = learnableValue(args[i], kind, learnPlayerNames)
             if (value == null) {
                 truncated = true
                 break
             }
-            kept.append(' ').append(value)
+            key.append(' ').append(value.lowercase(Locale.ROOT))
+            text.append(' ').append(value)
         }
 
-        return ParsedCommand(name, kept.toString(), truncated)
+        return ParsedCommand(name, key.toString(), truncated, text.toString(), line.trim())
+    }
+
+    /** The slot argument number [index] of a line fills, counting from 0, or null when nothing describes the command. */
+    fun slotAt(name: String, firstArg: String?, index: Int): SlotKind? {
+        val slots = layoutOf(name.lowercase(Locale.ROOT), firstArg) ?: return null
+        return slots[index.coerceIn(slots.indices)]
     }
 
     /**
      * The slot layout for a command, most specific first: the catalogue's two-token entry, the catalogue's
-     * name entry, then the built-ins in the same order, then [DEFAULT_SLOTS].
+     * name entry, then the built-ins in the same order, or null for a command neither has heard of.
      */
-    private fun slotsFor(name: String, firstArg: String?): List<SlotKind> {
+    private fun layoutOf(name: String, firstArg: String?): List<SlotKind>? {
         val sub = firstArg?.lowercase(Locale.ROOT)
         val fromCatalogue = runCatching { slotProvider(name, sub) }.getOrNull()
-        if (fromCatalogue != null && fromCatalogue.isNotEmpty()) return fromCatalogue
+        if (!fromCatalogue.isNullOrEmpty()) return fromCatalogue
         if (sub != null) BUILTIN["$name $sub"]?.let { return it }
-        return BUILTIN[name] ?: DEFAULT_SLOTS
+        return BUILTIN[name]
     }
 
     /**
@@ -162,18 +185,16 @@ object CommandParser {
      */
     private fun learnableValue(raw: String, kind: SlotKind, learnPlayerNames: Boolean): String? = when (kind) {
         SlotKind.TEXT -> null
-        // Case-folded, because Hypixel treats `/warp Hub` and `/warp hub` as one command and the model must
-        // too — otherwise a stray capital splits a habit in half.
-        SlotKind.ENUM -> raw.lowercase(Locale.ROOT).takeIf { IDENTIFIER.matches(it) }
-        // Kept exactly as typed: a player name is someone's identity, and folding it would render it wrong in
-        // the very suggestion it exists to produce.
+        // Kept as typed either way; the caller folds the key and keeps the spelling. Hypixel treats `/warp Hub` and
+        // `/warp hub` as one command, and the model must too, or a stray capital splits a habit in half.
+        SlotKind.ENUM -> raw.takeIf { IDENTIFIER.matches(it) }
         SlotKind.PLAYER -> if (learnPlayerNames) raw.takeIf { PLAYER_NAME.matches(it) } else null
     }
 
     private val WHITESPACE = Regex("\\s+")
 
     /** What an enumerable argument may look like: one token of identifier characters, and not an essay. */
-    private val IDENTIFIER = Regex("^[a-z0-9_.:#\\-]{1,32}$")
+    private val IDENTIFIER = Regex("^[A-Za-z0-9_.:#\\-]{1,32}$")
 
     /** Minecraft's own rule for a name, which is also a decent filter against prose. */
     private val PLAYER_NAME = Regex("^[A-Za-z0-9_]{2,16}$")

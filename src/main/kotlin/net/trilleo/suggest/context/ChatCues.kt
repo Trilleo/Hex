@@ -1,5 +1,7 @@
 package net.trilleo.suggest.context
 
+import net.trilleo.chat.ChatChannels
+import net.trilleo.chat.model.ChatChannel
 import net.trilleo.suggest.context.ChatCues.BUILTIN
 import net.trilleo.suggest.context.ChatCues.WINDOW_MS
 import java.util.*
@@ -41,12 +43,15 @@ object ChatCues {
         Cue("party-joined", listOf("joined the party", "you have joined")),
         Cue("party-left", listOf("has left the party", "the party was disbanded")),
         Cue("coop-invite", listOf("has invited you to join their co-op", "invited you to their co-op")),
-        Cue("auction-sold", listOf("your auction", "was bought by", "sold for")),
+        Cue("auction-sold", listOf("your auction", "bought your auction")),
         Cue("boss-spawn", listOf("is spawning", "has spawned", "boss has appeared")),
         Cue("slayer-done", listOf("slayer quest complete", "you have slain")),
         Cue("dungeon-ready", listOf("starting in", "dungeon has started", "party finder")),
         Cue("island-full", listOf("your inventory is full", "inventory is full")),
     )
+
+    /** Every tag this class can raise on its own, for checking that each has a name to be shown under. */
+    val builtinTags: List<String> get() = BUILTIN.map { it.tag } + PRIVATE_MESSAGE
 
     /** The active set: [BUILTIN] plus whatever the catalogue added. Replaced wholesale, never mutated. */
     @Volatile
@@ -63,7 +68,7 @@ object ChatCues {
         cues = if (extra.isEmpty()) BUILTIN else BUILTIN + extra
     }
 
-    /** Forgets the current cue. Called on world join and leave. */
+    /** Forgets the current cue. Called when a session begins or ends, and not on the way from one island to the next. */
     fun reset() {
         tag = null
         raisedAtMs = 0L
@@ -75,13 +80,26 @@ object ChatCues {
      * Called from `Feature.onChatReceive`, which every feature shares — so like everything else on that path
      * it must be cheap and it must not throw. Both hold here: the work is a lower-case of a bounded prefix
      * and a handful of substring searches, and there is nothing in it that can fail.
+     *
+     * A line another player wrote is not the game asking for anything, however it is worded, so it raises nothing. The
+     * one exception is a private message, where being written to *is* the cue, whatever it says.
      */
     fun offer(line: String) {
         if (line.isEmpty()) return
+        when (ChatChannels.of(line)) {
+            null -> Unit
+            // "To" is the player's own half of the conversation, which asks them for nothing.
+            ChatChannel.PRIVATE -> return if (line.startsWith("From ")) raise(PRIVATE_MESSAGE) else Unit
+            else -> return
+        }
         val subject = (if (line.length > MAX_INPUT) line.substring(0, MAX_INPUT) else line)
             .lowercase(Locale.ROOT)
         val matched = cues.firstOrNull { cue -> cue.phrases.any { subject.contains(it) } } ?: return
-        tag = matched.tag
+        raise(matched.tag)
+    }
+
+    private fun raise(cue: String) {
+        tag = cue
         raisedAtMs = System.currentTimeMillis()
     }
 
@@ -92,6 +110,9 @@ object ChatCues {
         val age = System.currentTimeMillis() - raised
         return if (age in 0..WINDOW_MS) tag else null
     }
+
+    /** The tag for having been written to. */
+    const val PRIVATE_MESSAGE: String = "private-message"
 
     /** Same cap and same reasoning as [net.trilleo.reminder.ChatMatcher]: the interesting part is at the front. */
     private const val MAX_INPUT = 256

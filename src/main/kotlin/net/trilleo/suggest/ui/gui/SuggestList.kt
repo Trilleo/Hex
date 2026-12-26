@@ -12,7 +12,10 @@ import net.trilleo.suggest.SuggestConfig
 import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.model.KeyStat
 import net.trilleo.suggest.model.ModelStore
+import net.trilleo.suggest.model.RefusedLine
 import net.trilleo.suggest.model.SuggestModel
+import net.trilleo.suggest.ui.ContextText
+import net.trilleo.suggest.ui.RefusalText
 import net.trilleo.util.Duration
 import java.util.*
 
@@ -45,14 +48,16 @@ class SuggestList(
     override fun scrollBarX(): Int = x + width - 8
 
     /** Replaces the visible rows, or shows the empty-list hint. Preserves the scroll position. */
-    fun show(entries: List<LearnedEntry>) {
+    fun show(entries: List<LearnedEntry>) = fill("hex.suggest.empty", entries.map { LearnedRow(it, screen) })
+
+    /** The same, for the lines being kept out of the suggestions. */
+    fun showRefused(lines: List<RefusedLine>) =
+        fill("hex.suggest.refused.empty", lines.map { RefusedRow(it, screen) })
+
+    private fun fill(empty: String, rows: List<Row>) {
         val scroll = scrollAmount()
         clearEntries()
-        if (entries.isEmpty()) {
-            addEntry(HintRow(Component.translatable("hex.suggest.empty")))
-        } else {
-            entries.forEach { addEntry(LearnedRow(it, screen)) }
-        }
+        if (rows.isEmpty()) addEntry(HintRow(Component.translatable(empty))) else rows.forEach { addEntry(it) }
         setScrollAmount(scroll)
     }
 
@@ -142,7 +147,7 @@ class SuggestList(
             val nameColor = if (entry.stat.blocked) BLOCKED_COLOR else NAME_COLOR
             extractor.text(
                 font,
-                truncate("/${entry.key}", available),
+                truncate("/${entry.stat.text ?: entry.key}", available),
                 contentX,
                 contentYMiddle - font.lineHeight - 1,
                 nameColor,
@@ -167,27 +172,57 @@ class SuggestList(
         private fun subtitle(): String {
             val parts = mutableListOf<String>()
             parts += "${entry.stat.uses}×"
-            parts += String.format(Locale.ROOT, "weight %.1f", entry.weight)
-            if (entry.stat.last > 0L) {
-                val ago = (System.currentTimeMillis() - entry.stat.last).coerceAtLeast(0L)
-                parts += "${Duration.format(ago)} ago"
-            }
+            parts += say("hex.suggest.row.weight", String.format(Locale.ROOT, "%.1f", entry.weight))
+            if (entry.stat.last > 0L) parts += ago(entry.stat.last)
             entry.tie?.let { parts += it }
-            if (entry.stat.pinned) parts += "pinned"
-            if (entry.stat.blocked) parts += "blocked"
+            if (entry.stat.pinned) parts += say("hex.suggest.hint.pinned")
+            if (entry.stat.blocked) parts += say("hex.suggest.row.blocked")
             return parts.joinToString(" · ")
-        }
-
-        private fun truncate(text: String, available: Int): String {
-            val font = Minecraft.getInstance().font
-            if (font.width(text) <= available) return text
-            return font.plainSubstrByWidth(text, available - font.width("…")) + "…"
         }
 
         private companion object {
             fun pinLabel(pinned: Boolean): Component = Component.literal(if (pinned) "★" else "☆")
 
             fun blockLabel(blocked: Boolean): Component = Component.literal(if (blocked) "⊘" else "○")
+        }
+    }
+
+    /** One line being kept out of the suggestions: why, since when, what was probably meant, and a way to let it back. */
+    private class RefusedRow(private val line: RefusedLine, private val screen: SuggestScreen) : Row() {
+
+        private val allowButton: Button = Button.builder(Component.literal("✓")) {
+            SuggestModel.allow(line.line)
+            ModelStore.saveNow()
+            screen.refreshRows()
+        }.bounds(0, 0, SMALL_WIDTH, WIDGET_HEIGHT)
+            .tooltip(Tooltip.create(Component.translatable("hex.suggest.allow.tooltip")))
+            .build()
+
+        override val widgets: List<AbstractWidget> = listOf(allowButton)
+
+        override fun extractContent(
+            extractor: GuiGraphicsExtractor,
+            mouseX: Int,
+            mouseY: Int,
+            hovered: Boolean,
+            delta: Float,
+        ) {
+            val font = Minecraft.getInstance().font
+            val available = (contentRight - SMALL_WIDTH - GAP - contentX).coerceAtLeast(40)
+            extractor.text(
+                font, truncate("/${line.line}", available), contentX, contentYMiddle - font.lineHeight - 1, NAME_COLOR,
+            )
+            extractor.text(font, truncate(subtitle(), available), contentX, contentYMiddle + 1, SUB_COLOR)
+            place(allowButton, contentRight - SMALL_WIDTH, SMALL_WIDTH)
+            draw(allowButton, extractor, mouseX, mouseY, delta)
+        }
+
+        private fun subtitle(): String {
+            val parts = mutableListOf(RefusalText.reason(line.entry).string)
+            if (line.entry.at > 0L) parts += ago(line.entry.at)
+            line.entry.fix?.let { parts += say("hex.suggest.row.meant", "/$it") }
+            if (line.server != SuggestModel.EVERYWHERE && line.server != ContextSnapshot.UNKNOWN) parts += ContextText.server(line.server).string
+            return parts.joinToString(" · ")
         }
     }
 
@@ -218,6 +253,25 @@ class SuggestList(
         private const val BLOCKED_COLOR = 0xFF808080.toInt()
         private const val SUB_COLOR = 0xFF909090.toInt()
         private const val HINT_COLOR = 0xFFA0A0A0.toInt()
+
+        private fun say(key: String, vararg args: Any): String = Component.translatable(key, *args).string
+
+        private fun ago(then: Long): String =
+            say("hex.suggest.row.ago", Duration.format((System.currentTimeMillis() - then).coerceAtLeast(0L)))
+
+        private fun truncate(text: String, available: Int): String {
+            val font = Minecraft.getInstance().font
+            if (font.width(text) <= available) return text
+            return font.plainSubstrByWidth(text, available - font.width("…")) + "…"
+        }
+
+        /** The lines being held back, newest first, optionally filtered by [search]. */
+        fun refused(search: String): List<RefusedLine> {
+            val needle = search.trim().removePrefix("/").lowercase(Locale.ROOT)
+            return SuggestModel.refusals(System.currentTimeMillis())
+                .filter { it.hidden && it.line.contains(needle) }
+                .take(MAX_ROWS)
+        }
 
         /**
          * Every learned line, heaviest first, optionally filtered by [search].
@@ -263,7 +317,7 @@ class SuggestList(
                     val ratio = (here / total) / (overall / SuggestModel.total(now).coerceAtLeast(1.0))
                     if (ratio > bestRatio) {
                         bestRatio = ratio
-                        bestLabel = "${ContextSnapshot.LABELS[feature] ?: feature}: $value"
+                        bestLabel = say("hex.suggest.row.tie", Component.translatable(ContextSnapshot.labelKey(feature)), value)
                     }
                 }
             }

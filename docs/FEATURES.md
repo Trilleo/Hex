@@ -1197,9 +1197,15 @@ sent anywhere — it all lives on your computer — and nothing is ever run for 
 
 **The list.** Start typing a command and a ranked list appears above the chat box, ordered by what you actually use
 rather than alphabetically. **↑/↓** move through it, **Tab** or **→** takes the highlighted one — whichever you have set
-under **Accept with** — **Escape** dismisses it without closing chat, and clicking a row picks it. Each row carries a
-small note on the right — *here*, *next*, *often*, *holding* — saying in one word why it made the list. A line too long
+under **Accept with** — **Escape** dismisses it without closing chat, **Tab** brings it back, and clicking a row picks
+it. Each row carries a small note on the right — *here*, *next*, *often*, *holding* — saying in one word why it made the list. A line too long
 for the chat box is shortened with an ellipsis; what gets typed in is always the whole thing.
+
+**The arrow keys share.** With a list open, **↓** goes down it and **↑** comes back up. Press **↑** on the first
+suggestion, or in an empty chat box, and you are in your chat history, exactly as in vanilla: keep pressing to go further
+back, **↓** to come forward again. The list stays out of the way until you are back at the line you were typing, or
+change the one you found. Type the start of a command first, such as `/warp`, and history only stops at lines that begin
+with it.
 
 **Inline completion.** As you type, the rest of the line appears greyed out ahead of the cursor; **Tab** or **→**
 accepts it. It follows the list: arrow down to another suggestion and the greyed-out text becomes that one, so what is
@@ -1219,6 +1225,16 @@ hotbar and armour, how full your inventory is, how long you have been online, th
 chat has just asked you something. It learns which of those actually predict *your* commands and ignores the rest — and
 it learns how much to trust each one from which suggestions you pick, so it gets better at being useful to you
 specifically rather than to players in general.
+
+- **Your current grind.** What you have used a lot in the last hour counts for more, and something you run every twenty
+  minutes comes up again when it is about time.
+- **Your routine.** What you usually run after the last two commands. It carries over when you change islands and is
+  forgotten after ten minutes.
+- **Offers in chat.** A message with a button that runs a command, such as a party invite, puts that exact command first
+  for a minute.
+- **People.** Someone you party with often is offered for `/msg` and `/visit` too.
+- **Where you already are.** Warping to the island you are standing on is not worth suggesting first.
+- **Two names for one thing.** `/bz` and `/bazaar` count together, and only the one you use is listed.
 
 **It reads Skyblock's own calendar too:**
 
@@ -1244,18 +1260,45 @@ Rows in the list say which of these did the work, so a suggestion that turns up 
 auction*, and one that turns up because it is dark is labelled *night*.
 
 Suggestions the server offers are kept and re-ranked, never thrown away, so a command Hypixel added last week still
-appears — just in the right place in the list.
+appears — just in the right place in the list. The Skyblock commands Hex ships with are only offered on Hypixel.
+
+### Wrong commands and typos
+
+Hex waits for the server's answer before it learns a command. If the answer is an error, the command is held back
+instead: not learned, and not suggested, even when the server's own list offers it.
+
+- **Unknown commands** (`/wrap hub`) take everything typed after them along.
+- **Wrong arguments** (`/warp dugneon_hub`) only hold back that one line. `/warp` itself is unaffected.
+- **Players that don't exist** are held back for a month, and **places you haven't unlocked** for a week.
+- **Bad timing is not a mistake.** `/party list` without a party, a player who is offline, or sending commands too fast
+  never counts against a command.
+- **Near-misses.** If a server says nothing at all, a line that is one slip away from something you use often is held
+  back until you have used it again.
+
+**Did you mean.** When a command is turned down and Hex can tell what you meant, it says so in chat. Click the suggestion
+to put it in the chat box; it is never run for you. Typing the same mistake again offers the right line in the list.
+
+**Nothing is held back for good.** Unknown commands and wrong arguments come back after 90 days, and a command that works
+for you is only hidden after failing repeatedly, so a warp you use every day survives one odd error. What is held back,
+and why, is under **Showing: held back** in the dashboard and in `/hexa suggest refused`. **✓** there, or
+`/hexa suggest allow <command>`, lets one back in; `/hexa suggest refuse <command>` keeps one out until you use it again.
 
 ### What it never records
 
 **Message text is never learned.** For `/msg`, `/w`, `/r`, `/pc` and the like, Hex records the command and who you sent
 it to, and throws away what you said before anything is written to disk. A command Hex has never heard of records at
-most its first word, so this holds even for commands from a mod or a server it knows nothing about. Turn **Learn player
+most its first word, plus the fixed subcommands of a mod's own commands, so this holds even for commands from a mod or a
+server it knows nothing about. The held back list follows the same rules. Turn **Learn player
 names** off and the names go too.
 
 What it has learned lives in `config/hex/suggest/model.json` and is deliberately **not** part of config profiles:
 switching profiles never swaps it, and **Copy to clipboard** never contains it. Nobody gets a copy of your command
 history by asking for your settings.
+
+**Coming from an older Hex.** What you taught it carries over the first time you start this version: every command, how
+often you used it, your pins and your blocks. Lines that look like typos of something you use more are set aside in the
+held back list rather than deleted. The old file is kept next to the new one as `model.v1.json`; to go back to an older
+Hex, rename it to `model.json`.
 
 ### Seeing and changing what it knows
 
@@ -1275,6 +1318,9 @@ dwarven mines*, *holding: TITANIUM_DRILL*. Anything wrong can be fixed on the sp
 All in the **Command Suggestions** tab of `/hexa config`:
 
 - **Enabled**, and a switch for each of the three surfaces separately.
+- **↑ opens history** — off makes **↑** on the first suggestion wrap around to the bottom of the list instead.
+- **Match history to the line** — off makes the arrows go through everything you sent, whatever is typed, as vanilla does.
+- **Did you mean…** — off keeps the correction out of chat. Wrong commands are still held back.
 - **Keep learning** — pause to keep the suggestions you have while recording nothing new. Also `/hexa suggest pause`.
 - **List length** and **Inline threshold**.
 - **Adapts** — how fast old habits fade. *Quickly* suits play that changes week to week; *slowly* suits a settled

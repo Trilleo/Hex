@@ -65,13 +65,23 @@ object GhostText {
         if (candidate == null) return clear(input)
         if (input.cursorPosition != input.value.length) return clear(input)
 
-        val completion = Fuzzy.completionOf(typed, candidate.key) ?: return clear(input)
+        val completion = Fuzzy.completionOf(typed, candidate.text) ?: return clear(input)
         current = completion
         input.setSuggestion(completion)
     }
 
     /** The completion currently showing, or null. */
     fun showing(): String? = current
+
+    /**
+     * Stops showing a completion, leaving the box alone when [occupied] by vanilla's.
+     *
+     * Vanilla's own list writes into the same place, so clearing the box there would take away a completion that is not
+     * Hex's to take.
+     */
+    fun release(input: EditBox, occupied: Boolean) {
+        if (occupied) current = null else clear(input)
+    }
 
     /** Removes the completion. Safe to call when there is none. */
     fun clear(input: EditBox) {

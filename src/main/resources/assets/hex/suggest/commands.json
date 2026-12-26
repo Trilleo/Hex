@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "_comment": [
     "Cold-start knowledge for command suggestions. Everything here is a WEAK prior: an entry the player",
     "never uses decays out of the list, and one they do use becomes a real learned entry whose own count",
@@ -8,11 +8,30 @@
     "server's commands at all. Players who would rather start clean can switch priors off in the",
     "Command Suggestions tab.",
     "",
-    "slots  — what each argument position holds: enum (learned), player (learned if opted in), text (NEVER",
-    "         learned). The last entry repeats for every further position.",
-    "values — known values for the FIRST argument only.",
-    "prior  — 0..1, how strongly to suggest before the player has used it.",
-    "bare   — false for commands that are useless without an argument, so they do not head the list alone."
+    "",
+    "aliases  — other names for the same command. They share its slots and values, count as one habit, and only one",
+    "           of them is listed at a time.",
+    "slots    — what each argument position holds: enum (learned), player (learned if opted in), text (NEVER",
+    "           learned). The last entry repeats for every further position.",
+    "values   — known values for the FIRST argument, spelled as they should be typed.",
+    "places   — the same for a command that takes you somewhere: every name of one place together, the one to offer",
+    "           first. islands is given only where the warp is the way ONTO an island, so that being there already",
+    "           counts against it. A warp to a spot within an island has none.",
+    "open     — values that need something after them, so taking one leaves a space to go on typing.",
+    "prior    — 0..1, how strongly to suggest before the player has used it.",
+    "bare     — false for commands that are useless without an argument, so they do not head the list alone.",
+    "",
+    "Only add a value two independent sources agree on, or one you have run yourself. A wrong one is put right by the",
+    "server refusing it, but only after a player has been given it once."
+  ],
+  "servers": [
+    "hypixel.net"
+  ],
+  "_automatic_comment": [
+    "Commands mods send on their own. Never learned: nobody typed them."
+  ],
+  "automatic": [
+    "locraw"
   ],
   "commands": [
     {
@@ -23,46 +42,352 @@
       ],
       "prior": 0.9,
       "bare": false,
-      "values": [
-        "hub",
-        "island",
-        "home",
-        "dungeon_hub",
-        "crimson_isle",
-        "nether",
-        "the_end",
-        "end",
-        "dwarven_mines",
-        "mines",
-        "deep_caverns",
-        "deep",
-        "gold_mine",
-        "gold",
-        "crystals",
-        "barn",
-        "desert",
-        "park",
-        "jungle",
-        "howl",
-        "spider",
-        "nest",
-        "museum",
-        "castle",
-        "crypt",
-        "da",
-        "forge",
-        "garden",
-        "rift",
-        "arena",
-        "jerry",
-        "elizabeth",
-        "wasteland",
-        "dragontail",
-        "scarleton",
-        "backwater",
-        "glacite",
-        "magma",
-        "stronghold"
+      "places": [
+        {
+          "names": [
+            "hub",
+            "village"
+          ],
+          "islands": [
+            "hub"
+          ]
+        },
+        {
+          "names": [
+            "home",
+            "island"
+          ],
+          "islands": [
+            "private island"
+          ]
+        },
+        {
+          "names": [
+            "dungeon_hub",
+            "dhub",
+            "dh",
+            "dungeons"
+          ],
+          "islands": [
+            "dungeon hub"
+          ]
+        },
+        {
+          "names": [
+            "garden"
+          ],
+          "islands": [
+            "garden",
+            "the garden"
+          ]
+        },
+        {
+          "names": [
+            "mines",
+            "dmines",
+            "dwarves"
+          ],
+          "islands": [
+            "dwarven mines"
+          ]
+        },
+        {
+          "names": [
+            "forge"
+          ]
+        },
+        {
+          "names": [
+            "basecamp",
+            "base",
+            "camp",
+            "tunnels",
+            "tunnel",
+            "glacite",
+            "gt"
+          ]
+        },
+        {
+          "names": [
+            "crystals",
+            "ch",
+            "cn",
+            "hollows",
+            "nucleus",
+            "nuc"
+          ],
+          "islands": [
+            "crystal hollows"
+          ]
+        },
+        {
+          "names": [
+            "isle",
+            "nether",
+            "crimson",
+            "ci"
+          ],
+          "islands": [
+            "crimson isle"
+          ]
+        },
+        {
+          "names": [
+            "end"
+          ],
+          "islands": [
+            "the end"
+          ]
+        },
+        {
+          "names": [
+            "drag",
+            "dragon",
+            "dragons"
+          ]
+        },
+        {
+          "names": [
+            "void",
+            "sepulture"
+          ]
+        },
+        {
+          "names": [
+            "spider",
+            "spiders"
+          ],
+          "islands": [
+            "spider's den"
+          ]
+        },
+        {
+          "names": [
+            "nest",
+            "mound",
+            "top"
+          ]
+        },
+        {
+          "names": [
+            "arachne",
+            "sanctuary"
+          ]
+        },
+        {
+          "names": [
+            "park",
+            "trees",
+            "foraging"
+          ],
+          "islands": [
+            "the park"
+          ]
+        },
+        {
+          "names": [
+            "jungle"
+          ]
+        },
+        {
+          "names": [
+            "howl",
+            "howling_cave"
+          ]
+        },
+        {
+          "names": [
+            "galatea",
+            "moonglade"
+          ],
+          "islands": [
+            "galatea"
+          ]
+        },
+        {
+          "names": [
+            "murkwater",
+            "murk",
+            "loch"
+          ]
+        },
+        {
+          "names": [
+            "torrhus",
+            "canyon",
+            "torrhus_canyon"
+          ],
+          "islands": [
+            "torrhus canyon"
+          ]
+        },
+        {
+          "names": [
+            "spring",
+            "springs"
+          ]
+        },
+        {
+          "names": [
+            "barn",
+            "farming"
+          ],
+          "islands": [
+            "the farming islands"
+          ]
+        },
+        {
+          "names": [
+            "desert"
+          ]
+        },
+        {
+          "names": [
+            "trapper",
+            "trap"
+          ]
+        },
+        {
+          "names": [
+            "moby",
+            "glowing"
+          ]
+        },
+        {
+          "names": [
+            "gold",
+            "golem",
+            "golemforge"
+          ],
+          "islands": [
+            "gold mine"
+          ]
+        },
+        {
+          "names": [
+            "deep",
+            "deeper"
+          ],
+          "islands": [
+            "deep caverns"
+          ]
+        },
+        {
+          "names": [
+            "rift",
+            "the_rift"
+          ],
+          "islands": [
+            "the rift",
+            "rift"
+          ]
+        },
+        {
+          "names": [
+            "bayou",
+            "backwater"
+          ],
+          "islands": [
+            "backwater bayou"
+          ]
+        },
+        {
+          "names": [
+            "lotus",
+            "atoll"
+          ],
+          "islands": [
+            "lotus atoll"
+          ]
+        },
+        {
+          "names": [
+            "jerry",
+            "winter",
+            "workshop"
+          ],
+          "islands": [
+            "jerry's workshop"
+          ]
+        },
+        {
+          "names": [
+            "da"
+          ]
+        },
+        {
+          "names": [
+            "museum"
+          ]
+        },
+        {
+          "names": [
+            "castle"
+          ]
+        },
+        {
+          "names": [
+            "crypt",
+            "crypts"
+          ]
+        },
+        {
+          "names": [
+            "wizard",
+            "wiz",
+            "tower",
+            "wizard_tower"
+          ]
+        },
+        {
+          "names": [
+            "stonks"
+          ]
+        },
+        {
+          "names": [
+            "elizabeth"
+          ]
+        },
+        {
+          "names": [
+            "taylor"
+          ]
+        },
+        {
+          "names": [
+            "carnival"
+          ]
+        },
+        {
+          "names": [
+            "kuudra",
+            "skull"
+          ]
+        },
+        {
+          "names": [
+            "smold",
+            "smoldering",
+            "smoldering_tomb",
+            "tomb"
+          ]
+        },
+        {
+          "names": [
+            "wasteland"
+          ]
+        },
+        {
+          "names": [
+            "dragontail"
+          ]
+        },
+        {
+          "names": [
+            "scarleton"
+          ]
+        }
       ]
     },
     {
@@ -75,23 +400,21 @@
     },
     {
       "name": "island",
-      "prior": 0.6
+      "prior": 0.3
     },
     {
       "name": "skyblock",
-      "prior": 0.4
-    },
-    {
-      "name": "sb",
+      "aliases": [
+        "sb"
+      ],
       "prior": 0.4
     },
     {
       "name": "lobby",
+      "aliases": [
+        "l"
+      ],
       "prior": 0.4
-    },
-    {
-      "name": "l",
-      "prior": 0.3
     },
     {
       "name": "play",
@@ -112,12 +435,11 @@
       "prior": 0.85
     },
     {
-      "name": "bz",
-      "prior": 0.8
-    },
-    {
       "name": "bazaar",
-      "prior": 0.5
+      "aliases": [
+        "bz"
+      ],
+      "prior": 0.8
     },
     {
       "name": "bank",
@@ -132,11 +454,10 @@
       "prior": 0.6
     },
     {
-      "name": "ec",
-      "prior": 0.5
-    },
-    {
       "name": "enderchest",
+      "aliases": [
+        "ec"
+      ],
       "prior": 0.4
     },
     {
@@ -206,6 +527,9 @@
     },
     {
       "name": "party",
+      "aliases": [
+        "p"
+      ],
       "slots": [
         "enum",
         "player",
@@ -227,29 +551,22 @@
         "settings",
         "private",
         "chat"
-      ]
-    },
-    {
-      "name": "p",
-      "slots": [
-        "enum",
-        "player",
-        "text"
       ],
-      "prior": 0.7,
-      "values": [
+      "open": [
         "accept",
         "invite",
-        "leave",
-        "list",
         "kick",
-        "warp",
-        "disband",
+        "transfer",
+        "promote",
+        "demote",
         "chat"
       ]
     },
     {
       "name": "guild",
+      "aliases": [
+        "g"
+      ],
       "slots": [
         "enum",
         "player",
@@ -266,27 +583,19 @@
         "online",
         "chat",
         "info"
-      ]
-    },
-    {
-      "name": "g",
-      "slots": [
-        "enum",
-        "player",
-        "text"
       ],
-      "prior": 0.45,
-      "values": [
+      "open": [
         "accept",
         "invite",
-        "leave",
-        "list",
-        "online",
+        "kick",
         "chat"
       ]
     },
     {
       "name": "friend",
+      "aliases": [
+        "f"
+      ],
       "slots": [
         "enum",
         "player",
@@ -300,22 +609,12 @@
         "requests",
         "accept",
         "deny"
-      ]
-    },
-    {
-      "name": "f",
-      "slots": [
-        "enum",
-        "player",
-        "text"
       ],
-      "prior": 0.4,
-      "values": [
+      "open": [
         "add",
         "remove",
-        "list",
-        "requests",
-        "accept"
+        "accept",
+        "deny"
       ]
     },
     {
@@ -328,7 +627,19 @@
       "bare": true
     },
     {
+      "name": "trade",
+      "slots": [
+        "player",
+        "text"
+      ],
+      "prior": 0.35,
+      "bare": false
+    },
+    {
       "name": "chat",
+      "aliases": [
+        "c"
+      ],
       "slots": [
         "enum",
         "text"
@@ -347,61 +658,27 @@
       ]
     },
     {
-      "name": "c",
-      "slots": [
-        "enum",
-        "text"
-      ],
-      "prior": 0.3,
-      "bare": false,
-      "values": [
-        "a",
-        "p",
-        "g",
-        "o"
-      ]
-    },
-    {
       "name": "msg",
+      "aliases": [
+        "w",
+        "tell"
+      ],
       "slots": [
         "player",
         "text"
       ],
       "prior": 0.4,
-      "bare": false
-    },
-    {
-      "name": "w",
-      "slots": [
-        "player",
-        "text"
-      ],
-      "prior": 0.35,
-      "bare": false
-    },
-    {
-      "name": "tell",
-      "slots": [
-        "player",
-        "text"
-      ],
-      "prior": 0.2,
       "bare": false
     },
     {
       "name": "r",
+      "aliases": [
+        "reply"
+      ],
       "slots": [
         "text"
       ],
       "prior": 0.4,
-      "bare": false
-    },
-    {
-      "name": "reply",
-      "slots": [
-        "text"
-      ],
-      "prior": 0.2,
       "bare": false
     },
     {
@@ -447,19 +724,81 @@
     {
       "name": "tab",
       "prior": 0.2
+    },
+    {
+      "name": "pl",
+      "prior": 0.35
+    },
+    {
+      "name": "equipment",
+      "prior": 0.4
+    },
+    {
+      "name": "profiles",
+      "prior": 0.3
+    },
+    {
+      "name": "wiki",
+      "prior": 0.2
+    },
+    {
+      "name": "pickupstash",
+      "prior": 0.35
+    },
+    {
+      "name": "viewstash",
+      "prior": 0.25
+    },
+    {
+      "name": "attributemenu",
+      "prior": 0.25
+    },
+    {
+      "name": "chocolatefactory",
+      "prior": 0.25
+    },
+    {
+      "name": "desk",
+      "prior": 0.25
+    },
+    {
+      "name": "playtime",
+      "prior": 0.1
+    },
+    {
+      "name": "joininstance",
+      "slots": [
+        "enum",
+        "text"
+      ],
+      "prior": 0.35,
+      "bare": false,
+      "values": [
+        "CATACOMBS_FLOOR_ONE",
+        "CATACOMBS_FLOOR_TWO",
+        "CATACOMBS_FLOOR_THREE",
+        "CATACOMBS_FLOOR_FOUR",
+        "CATACOMBS_FLOOR_FIVE",
+        "CATACOMBS_FLOOR_SIX",
+        "CATACOMBS_FLOOR_SEVEN",
+        "MASTER_CATACOMBS_FLOOR_ONE",
+        "MASTER_CATACOMBS_FLOOR_TWO",
+        "MASTER_CATACOMBS_FLOOR_THREE",
+        "MASTER_CATACOMBS_FLOOR_FOUR",
+        "MASTER_CATACOMBS_FLOOR_FIVE",
+        "MASTER_CATACOMBS_FLOOR_SIX",
+        "MASTER_CATACOMBS_FLOOR_SEVEN",
+        "KUUDRA_NORMAL",
+        "KUUDRA_HOT",
+        "KUUDRA_BURNING",
+        "KUUDRA_FIERY",
+        "KUUDRA_INFERNAL"
+      ]
     }
   ],
   "subcommands": [
     {
       "name": "party",
-      "sub": "chat",
-      "slots": [
-        "enum",
-        "text"
-      ]
-    },
-    {
-      "name": "p",
       "sub": "chat",
       "slots": [
         "enum",
@@ -473,16 +812,31 @@
         "enum",
         "text"
       ]
-    },
-    {
-      "name": "g",
-      "sub": "chat",
-      "slots": [
-        "enum",
-        "text"
-      ]
     }
   ],
+  "_same_comment": [
+    "Whole lines that do the same thing, on top of what aliases and places already say."
+  ],
+  "same": [
+    [
+      "is",
+      "island",
+      "warp home"
+    ],
+    [
+      "hub",
+      "warp hub"
+    ],
+    [
+      "party list",
+      "pl"
+    ]
+  ],
+  "_refusals_comment": [
+    "Extra wordings for a server turning a command down: starts is matched against the start of the lower-cased",
+    "line, kind is a RefusalKind by name, commands narrows it to those commands. The known ones are built in."
+  ],
+  "refusals": [],
   "itemKinds": {
     "mining": [
       "PICKAXE",
@@ -543,24 +897,33 @@
     "its detection: an event the player list names outright is still picked up under the name Hypixel used."
   ],
   "events": [],
+  "_cues_comment": [
+    "answers — lines that are the obvious reply, offered while the cue is fresh. A clickable message says it better, and",
+    "is used directly when there is one."
+  ],
   "cues": [
     {
       "tag": "party-invite",
       "phrases": [
         "has invited you to join their party"
+      ],
+      "answers": [
+        "party accept"
       ]
     },
     {
       "tag": "party-warp",
       "phrases": [
-        "warped the party",
-        "sent you to"
+        "warped the party"
       ]
     },
     {
       "tag": "guild-invite",
       "phrases": [
         "has invited you to join their guild"
+      ],
+      "answers": [
+        "guild accept"
       ]
     },
     {
@@ -580,6 +943,9 @@
       "phrases": [
         "your auction for",
         "was bought by"
+      ],
+      "answers": [
+        "ah"
       ]
     },
     {
@@ -587,6 +953,9 @@
       "phrases": [
         "you were outbid",
         "outbid you"
+      ],
+      "answers": [
+        "ah"
       ]
     },
     {
@@ -594,6 +963,9 @@
       "phrases": [
         "bazaar! your",
         "order was filled"
+      ],
+      "answers": [
+        "bz"
       ]
     },
     {
@@ -610,11 +982,45 @@
       ]
     },
     {
-      "tag": "mining-reset",
+      "tag": "commission-done",
       "phrases": [
-        "the forge",
-        "commission complete",
-        "commissions"
+        "commission complete"
+      ]
+    },
+    {
+      "tag": "friend-request",
+      "phrases": [
+        "friend request from"
+      ],
+      "answers": [
+        "friend accept"
+      ]
+    },
+    {
+      "tag": "trade-request",
+      "phrases": [
+        "has sent you a trade request"
+      ],
+      "answers": [
+        "trade"
+      ]
+    },
+    {
+      "tag": "stash",
+      "phrases": [
+        "you have items in your stash",
+        "materials stashed away",
+        "items stashed away"
+      ],
+      "answers": [
+        "pickupstash"
+      ]
+    },
+    {
+      "tag": "private-message",
+      "phrases": [],
+      "answers": [
+        "r"
       ]
     }
   ]

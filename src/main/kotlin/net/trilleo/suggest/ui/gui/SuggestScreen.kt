@@ -32,6 +32,9 @@ class SuggestScreen(private val parent: Screen?) :
     private var list: SuggestList? = null
     private var search: EditBox? = null
 
+    /** Whether the list is of what is being held back rather than of what has been learned. */
+    private var showingRefused: Boolean = false
+
     /**
      * The footer line, formatted once per rebuild.
      *
@@ -47,11 +50,24 @@ class SuggestScreen(private val parent: Screen?) :
 
         addRenderableWidget(StringWidget(MARGIN, 8, width - MARGIN * 2, 12, title, font))
 
-        val box = EditBox(font, MARGIN, 22, width - MARGIN * 2, 16, Component.translatable("hex.suggest.search"))
+        val box = EditBox(
+            font, MARGIN, 22, width - MARGIN * 2 - BUTTON_WIDTH - GAP, 16, Component.translatable("hex.suggest.search"),
+        )
         box.setHint(Component.translatable("hex.suggest.search"))
+        box.value = search?.value.orEmpty()
         box.setResponder { refreshRows() }
         addRenderableWidget(box)
         search = box
+
+        addRenderableWidget(
+            Button.builder(viewLabel()) { button ->
+                showingRefused = !showingRefused
+                button.message = viewLabel()
+                refreshRows()
+            }.bounds(width - MARGIN - BUTTON_WIDTH, 20, BUTTON_WIDTH, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("hex.suggest.view.tooltip")))
+                .build(),
+        )
 
         val y = height - 28
         var x = width / 2 - (BUTTON_WIDTH * 3 + GAP * 2) / 2
@@ -83,34 +99,33 @@ class SuggestScreen(private val parent: Screen?) :
         refreshRows()
     }
 
-    /** Re-reads the model into the list. Called after every pin, block and forget. */
+    /** Re-reads the model into the list. Called after every change made from a row. */
     fun refreshRows() {
-        list?.show(SuggestList.entries(search?.value.orEmpty()))
+        val wanted = search?.value.orEmpty()
+        if (showingRefused) list?.showRefused(SuggestList.refused(wanted)) else list?.show(SuggestList.entries(wanted))
         footer = buildFooter()
     }
 
     /**
      * How much has been learned, and what the ranker currently believes.
      *
-     * The two weights named are the ones that actually differ between players — whether habit or the here and
-     * now carries more — so a glance says which way this install has been trained without anyone opening the
-     * "why" view for a specific command.
+     * The two weights named are the ones that differ most between players, whether habit or the place carries more, so a
+     * glance says which way this install has been trained without anyone opening the "why" view for a specific command.
      */
-    private fun buildFooter(): Component = Component.literal(
-        run {
-            val summary = SuggestModel.summary(System.currentTimeMillis())
-            val weights = Weights.current()
-            String.format(
-                Locale.ROOT,
-                "%d learned · %d trained · habit %.1f · context %.1f · catalogue %d",
-                summary.keys,
-                summary.trainingSteps,
-                weights[Weights.PRIOR],
-                weights[Weights.CONTEXT],
-                CommandCatalog.size,
-            )
-        },
-    )
+    private fun buildFooter(): Component {
+        val summary = SuggestModel.summary(System.currentTimeMillis())
+        val weights = Weights.current()
+        return Component.translatable(
+            "hex.suggest.footer",
+            summary.keys, summary.refused, summary.trainingSteps,
+            String.format(Locale.ROOT, "%.1f", weights[Weights.HABIT]),
+            String.format(Locale.ROOT, "%.1f", weights[Weights.PLACE]),
+            CommandCatalog.size,
+        )
+    }
+
+    private fun viewLabel(): Component =
+        Component.translatable(if (showingRefused) "hex.suggest.view.refused" else "hex.suggest.view.learned")
 
     override fun extractBackground(extractor: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         super.extractBackground(extractor, mouseX, mouseY, delta)

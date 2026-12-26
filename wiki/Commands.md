@@ -258,6 +258,9 @@ then by prefix — so `/hexa note open mining` finds "Mining routes":
 /hexa suggest dashboard           — open the "What Hex has learned" screen
 /hexa suggest why <text>          — what it would suggest for <text>, and the full arithmetic
 /hexa suggest forget <command>    — forget one command line
+/hexa suggest refused             — what is being held back for being wrong, and why
+/hexa suggest allow <command>     — let a held back command be suggested again
+/hexa suggest refuse <command>    — keep a command out of the suggestions
 /hexa suggest clear confirm       — forget everything (settings are kept)
 /hexa suggest pause               — keep the suggestions, record nothing new
 /hexa suggest resume              — start learning again

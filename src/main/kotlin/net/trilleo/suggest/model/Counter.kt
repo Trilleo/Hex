@@ -60,6 +60,17 @@ class Counter {
         w += amount
     }
 
+    /** Takes [amount] back out as of [now], never below nothing. For undoing what [bump] put in. */
+    fun lower(now: Long, halfLifeMs: Long, amount: Double) {
+        decayTo(now, halfLifeMs)
+        w = (w - amount).coerceAtLeast(0.0)
+    }
+
+    /** Adds what [other] is worth now. For merging two counters that turned out to count the same thing. */
+    fun absorb(other: Counter, now: Long, halfLifeMs: Long) {
+        bump(now, halfLifeMs, other.value(now, halfLifeMs))
+    }
+
     /** Whether this counter has decayed to nothing worth keeping — the test [ModelStore] prunes on. */
     fun negligible(now: Long, halfLifeMs: Long): Boolean = value(now, halfLifeMs) < PRUNE_FLOOR
 

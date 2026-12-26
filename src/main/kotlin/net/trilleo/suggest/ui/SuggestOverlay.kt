@@ -4,9 +4,11 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.network.chat.Component
 import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.model.Candidate
 import net.trilleo.suggest.model.NaiveBayes
+import net.trilleo.suggest.model.SuggestModel
 import net.trilleo.suggest.model.Weights
 
 /**
@@ -100,8 +102,8 @@ object SuggestOverlay {
             val hintWidth = if (hint.isEmpty()) 0 else HINT_GAP + font.width(hint)
             val budget = (room - hintWidth).coerceAtLeast(MIN_TEXT_WIDTH)
 
-            var text = "/${candidate.key}"
-            var prefix = if (candidate.key.startsWith(typed, ignoreCase = true)) typed.length + 1 else 0
+            var text = "/${candidate.text}"
+            var prefix = if (candidate.text.startsWith(typed, ignoreCase = true)) typed.length + 1 else 0
             if (font.width(text) > budget) {
                 text = font.plainSubstrByWidth(text, (budget - font.width(ELLIPSIS)).coerceAtLeast(0)) + ELLIPSIS
                 // The ellipsis is not something the player typed, so the highlight stops before it.
@@ -138,7 +140,8 @@ object SuggestOverlay {
      * The match term is skipped when it leads, because "you typed the start of this" is not news.
      */
     private fun hintFor(candidate: Candidate, context: ContextSnapshot, now: Long): String {
-        if (candidate.pinned) return "pinned"
+        if (candidate.correction) return hint("fix")
+        if (candidate.pinned) return hint("pinned")
         val contributions = Weights.contributions(candidate.features)
 
         var best = -1
@@ -152,39 +155,40 @@ object SuggestOverlay {
         }
 
         return when (best) {
-            Weights.CONTEXT -> contextHint(candidate.key, context, now)
-            Weights.MARKOV -> "next"
-            Weights.PRIOR, Weights.FAMILY -> "often"
-            Weights.RECENCY -> "recent"
-            Weights.SESSION -> "again"
-            Weights.CATALOGUE -> "new"
+            Weights.PLACE, Weights.GEAR, Weights.MOMENT, Weights.ROUTINE, Weights.CHAT ->
+                contextHint(candidate.key, context, now)
+
+            Weights.MARKOV -> hint("next")
+            // "Often" has to be true of this very line. A line used once can still lead on the strength of its command.
+            Weights.HABIT, Weights.FAMILY, Weights.PERSON ->
+                if ((SuggestModel.stat(candidate.key)?.uses ?: 0) >= OFTEN) hint("often") else ""
+
+            Weights.RECENCY -> hint("recent")
+            Weights.BURST -> hint("again")
+            Weights.DUE -> hint("due")
+            Weights.OFFER -> hint("chat")
+            Weights.CATALOGUE -> hint("new")
             else -> ""
         }
     }
 
-    /** Names the context feature that actually did the work, so "here" can instead say "island" or "holding". */
+    private fun hint(name: String): String = Component.translatable("hex.suggest.hint.$name").string
+
+    /** Names the context feature that actually did the work, so "here" can instead say "holding". */
     private fun contextHint(key: String, context: ContextSnapshot, now: Long): String {
-        val top = NaiveBayes.contributions(key, context, now).firstOrNull { it.second > 0.0 } ?: return "here"
+        val top = NaiveBayes.contributions(key, context, now).firstOrNull { it.second > 0.0 } ?: return hint("here")
         return when (top.first) {
-            ContextSnapshot.ISLAND, ContextSnapshot.CELL -> "here"
-            ContextSnapshot.HELD, ContextSnapshot.HELD_KIND -> "holding"
-            ContextSnapshot.HOTBAR, ContextSnapshot.ARMOR -> "loadout"
-            ContextSnapshot.CUE -> "chat"
-            // The event and the Skyblock clock name themselves rather than being labelled: "dark auction" and
-            // "night" say far more, in the same space, than "event" and "time" would.
-            ContextSnapshot.SB_EVENT -> context[ContextSnapshot.SB_EVENT].takeIf { it != ContextSnapshot.UNKNOWN }
-                ?: "event"
-
-            ContextSnapshot.SB_TIME -> context[ContextSnapshot.SB_TIME].takeIf { it != ContextSnapshot.UNKNOWN }
-                ?: "time"
-
-            ContextSnapshot.SB_SEASON -> context[ContextSnapshot.SB_SEASON].takeIf { it != ContextSnapshot.UNKNOWN }
-                ?: "season"
-
-            ContextSnapshot.HOUR, ContextSnapshot.DAY -> "usually"
-            ContextSnapshot.SESSION -> "on join"
-            ContextSnapshot.PREV1, ContextSnapshot.PREV2 -> "next"
-            else -> "here"
+            ContextSnapshot.HELD, ContextSnapshot.HELD_KIND -> hint("holding")
+            ContextSnapshot.HOTBAR, ContextSnapshot.ARMOR, ContextSnapshot.FULLNESS -> hint("loadout")
+            ContextSnapshot.CUE -> hint("chat")
+            // An event names itself, in Hypixel's own words: "dark auction" says far more than "event" would.
+            ContextSnapshot.SB_EVENT -> context[ContextSnapshot.SB_EVENT]
+            // The clock and the season do too, but those are Hex's words and not Hypixel's, so they are translated.
+            ContextSnapshot.SB_TIME, ContextSnapshot.SB_SEASON -> hint(context[top.first])
+            ContextSnapshot.HOUR, ContextSnapshot.DAY -> hint("usually")
+            ContextSnapshot.SESSION -> if (context[top.first] == "joined") hint("on_join") else hint("usually")
+            ContextSnapshot.PREV1, ContextSnapshot.PREV2 -> hint("next")
+            else -> hint("here")
         }
     }
 
@@ -267,4 +271,7 @@ object SuggestOverlay {
 
     /** Below this a contribution is not what put the candidate in the list, and naming it would mislead. */
     private const val HINT_FLOOR = 0.15
+
+    /** How many uses it takes before a line is said to be used often. */
+    private const val OFTEN = 3
 }

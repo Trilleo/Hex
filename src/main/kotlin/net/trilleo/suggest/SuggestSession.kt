@@ -9,17 +9,19 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.trilleo.mixin.CommandSuggestionsAccessor
-import net.trilleo.suggest.SuggestSession.impression
 import net.trilleo.suggest.SuggestSession.panicked
 import net.trilleo.suggest.SuggestSession.refresh
 import net.trilleo.suggest.SuggestSession.restoreVanilla
 import net.trilleo.suggest.SuggestSession.suppressVanilla
 import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.context.ContextSources
+import net.trilleo.suggest.input.ArrowAction
+import net.trilleo.suggest.input.HistoryWalk
+import net.trilleo.suggest.input.ListKeys
 import net.trilleo.suggest.model.Candidate
 import net.trilleo.suggest.model.ModelStore
 import net.trilleo.suggest.model.Ranker
-import net.trilleo.suggest.model.Weights
+import net.trilleo.suggest.outcome.Lesson
 import net.trilleo.suggest.ui.GhostText
 import net.trilleo.suggest.ui.OverlayRow
 import net.trilleo.suggest.ui.SuggestOverlay
@@ -40,6 +42,11 @@ import java.util.concurrent.CompletableFuture
  * bad pattern — diagnose once, disable, never retry — and for the same reason. `Exception` and not
  * `Throwable`, also for the same reason: continuing after an `Error` means continuing on a damaged stack.
  *
+ * **What put the text there decides whether there is a list.** The edit box reports every change the same way, whether
+ * the player typed it, accepted it or pulled it out of history, and answering all three with a list is what used to
+ * make history unreachable: the first ↑ filled the box, the list opened on it, and the second ↑ went to the list. So
+ * the box is always in one of three [Mode]s, and only [Mode.LIVE] shows anything.
+ *
  * **Handing the box back and forth.** While Hex has something to offer it calls
  * [CommandSuggestions.setAllowSuggestions]`(false)`, which both blanks vanilla's list and makes vanilla's own
  * async callback decline to re-show it when the server replies. When Hex has nothing, the flag goes back and
@@ -58,43 +65,68 @@ import java.util.concurrent.CompletableFuture
 object SuggestSession {
     private val LOGGER = LoggerFactory.getLogger("hex/suggest")
 
+    private enum class Mode {
+        /** The player is writing this line. Suggestions follow it. */
+        LIVE,
+
+        /** The line came out of history. Nothing is suggested until it is edited, or until Tab asks. */
+        BROWSING,
+
+        /** The player is done with the list for this line: dismissed it, or took a finished line from it. */
+        QUIET,
+    }
+
     private var input: EditBox? = null
     private var vanilla: CommandSuggestions? = null
 
-    /** Taken once when chat opens; see [ContextSources] for why once is enough. */
+    /** Taken when chat opens and again after anything that could have changed it; see [ContextSources]. */
     private var context: ContextSnapshot = ContextSnapshot.EMPTY
+
+    /** Set when [context] is out of date, so that it is taken again only if it is needed again. */
+    private var stale: Boolean = false
+
+    private var mode: Mode = Mode.LIVE
+
+    /** The mode to go back to when a trip through history ends where it began. */
+    private var modeBeforeHistory: Mode = Mode.LIVE
+
+    /** Hex's own walk through matching lines, while one is under way. Vanilla's keeps its own place. */
+    private var walk: HistoryWalk? = null
+
+    /** True while a history step is writing the box, by either walk, so the edit it causes is recognised as one. */
+    private var steppingHistory: Boolean = false
+
+    /** True while an accepted suggestion is being written, for the same reason. */
+    private var accepting: Boolean = false
 
     private var ranked: List<Candidate> = emptyList()
     private var rows: List<OverlayRow> = emptyList()
     private var selected: Int = 0
     private var typed: String = ""
 
-    /** Set by Escape. Suppresses the popup until the next edit, without closing chat. */
-    private var dismissed: Boolean = false
+    /**
+     * Whether the player moved the highlight, as opposed to it resting on the leader.
+     *
+     * Decides whose the selection is when the list changes. One the player made is followed to wherever that line went;
+     * one they did not make belongs to whatever is now on top.
+     */
+    private var pointed: Boolean = false
 
-    /** Whether vanilla's popup is currently switched off by us. */
-    private var suppressing: Boolean = false
+    /** Where the pointer was last frame, so that only moving it onto a row selects the row. */
+    private var pointerX: Int = Int.MIN_VALUE
+    private var pointerY: Int = Int.MIN_VALUE
 
     /**
-     * The candidate list the player is currently looking at, kept until something is chosen from it.
+     * Every list the player has been shown while writing the current line, oldest first.
      *
-     * This is the training example. A list that was shown and then acted on is one labelled observation —
-     * *these* were the options and *that* was the answer — and it is the only honest one available, because
-     * the player can only have rejected what they could actually see. Cleared the moment it is used, so no
-     * single showing can train the ranker twice.
+     * These are the training examples. *These* were the options and what was finally sent was the answer, and it is the
+     * only honest evidence there is, because the player can only have passed over what they could see. The oldest list
+     * that held the answer is the one used: that is where the ranker could have saved the most typing.
      */
-    private var impression: List<Candidate> = emptyList()
+    private val trail = ArrayDeque<List<Candidate>>()
 
-    /**
-     * Set when a suggestion was just taken, so sending it does not train on the same choice twice.
-     *
-     * Accepting writes the chosen line into the box, which cascades straight back into [refresh] and builds a
-     * *new* impression — one the accepted command now heads as an exact match. Pressing Enter would then
-     * train on that too. The second step is close to harmless (the list it trains over is saturated, so the
-     * gradient is nearly zero) but it is not principled, and one flag is cheaper than the paragraph it would
-     * otherwise take to explain why the double count does not matter.
-     */
-    private var justAccepted: Boolean = false
+    /** What was taken from a list, and the list it was taken from. */
+    private var taken: Lesson? = null
 
     /**
      * The last server suggestion future folded into a ranking.
@@ -106,28 +138,34 @@ object SuggestSession {
      */
     private var lastServerFuture: CompletableFuture<Suggestions>? = null
 
+    /** Whether vanilla's popup is currently switched off by us. */
+    private var suppressing: Boolean = false
+
     /** Set by the first exception out of any entry point. Disables the feature for the rest of the session. */
     private var panicked: Boolean = false
 
     // ---- lifecycle -------------------------------------------------------------------------------------
 
-    /** The chat screen opened. */
-    fun open(box: EditBox, suggestions: CommandSuggestions) {
-        if (panicked) return
-        try {
-            input = box
-            vanilla = suggestions
-            context = ContextSources.snapshot(Minecraft.getInstance())
-            selected = 0
-            dismissed = false
-            suppressing = false
-            impression = emptyList()
-            justAccepted = false
-            lastServerFuture = null
-            refresh()
-        } catch (e: Exception) {
-            panic(e)
-        }
+    /** The chat screen opened, or was laid out again after the window changed size. */
+    fun open(box: EditBox, suggestions: CommandSuggestions) = guarded {
+        // Vanilla rebuilds the box on a resize and starts its history over with it, so a walk cannot survive one. What
+        // was recalled is still not something the player typed.
+        val recalled = input != null && mode == Mode.BROWSING && box.value == input?.value
+        input = box
+        vanilla = suggestions
+        context = ContextSources.snapshot(Minecraft.getInstance())
+        stale = false
+        mode = if (recalled) Mode.BROWSING else Mode.LIVE
+        modeBeforeHistory = Mode.LIVE
+        walk = null
+        selected = 0
+        pointed = false
+        pointerX = Int.MIN_VALUE
+        suppressing = false
+        trail.clear()
+        taken = null
+        lastServerFuture = null
+        refresh()
     }
 
     /** The chat screen closed. */
@@ -147,190 +185,275 @@ object SuggestSession {
             vanilla = null
             ranked = emptyList()
             rows = emptyList()
-            impression = emptyList()
+            trail.clear()
+            taken = null
+            walk = null
+            mode = Mode.LIVE
             typed = ""
         }
     }
 
+    /** Something the context is made of has changed while chat may be open. */
+    fun invalidate() {
+        stale = true
+    }
+
     /** The text in the box changed. */
-    fun onEdited() {
-        if (panicked) return
-        try {
-            dismissed = false
-            selected = 0
-            // A genuine edit after accepting means the player changed their mind, so whatever they send now
-            // is a fresh choice rather than the one already learned from. The edit the accept itself causes
-            // runs before the flag is set, so it does not clear it.
-            justAccepted = false
-            refresh()
-        } catch (e: Exception) {
-            panic(e)
+    fun onEdited() = guarded {
+        when {
+            // Whatever is browsing says what mode it leaves the box in.
+            steppingHistory -> mode = Mode.BROWSING
+            accepting -> Unit
+            else -> {
+                mode = Mode.LIVE
+                walk = null
+            }
         }
+        selected = 0
+        pointed = false
+        refresh()
+    }
+
+    /** Vanilla is about to step through its history. Its write to the box is not the player's typing. */
+    fun historyStep() = guarded {
+        if (mode != Mode.BROWSING) modeBeforeHistory = mode
+        steppingHistory = true
+    }
+
+    /** Vanilla has stepped. [atDraft] when that brought the player back to the line they were writing. */
+    fun historyStepped(atDraft: Boolean) = guarded {
+        steppingHistory = false
+        if (atDraft && mode == Mode.BROWSING) endHistory()
+    }
+
+    /** Back at the line the player was writing, which gets back whatever it had. */
+    private fun endHistory() {
+        walk = null
+        mode = modeBeforeHistory
+        refresh()
     }
 
     // ---- input -----------------------------------------------------------------------------------------
 
     /** Returns true when Hex consumed the key and the chat screen should not act on it. */
-    fun keyPressed(event: KeyEvent): Boolean {
-        if (panicked) return false
-        return try {
-            handleKey(event)
-        } catch (e: Exception) {
-            panic(e)
-            false
-        }
-    }
+    fun keyPressed(event: KeyEvent): Boolean = guarded(false) { handleKey(event) }
 
     private fun handleKey(event: KeyEvent): Boolean {
         val box = input ?: return false
+        if (!SuggestConfig.active) return false
 
+        return when (event.key()) {
+            InputConstants.KEY_UP -> arrow(box, up = true)
+            InputConstants.KEY_DOWN -> arrow(box, up = false)
+
+            // Dismiss the list rather than the whole screen — the same thing Escape does to vanilla's own
+            // popup, so the key means one consistent thing whichever list happens to be up.
+            InputConstants.KEY_ESCAPE -> if (visible()) {
+                quiet(); true
+            } else false
+
+            InputConstants.KEY_TAB -> tab(event.hasShiftDown())
+
+            InputConstants.KEY_RIGHT -> {
+                if (!arrowAccepts() || box.cursorPosition != box.value.length) return false
+                if (visible()) {
+                    accept(selected); true
+                } else GhostText.showing() != null && acceptGhost()
+            }
+
+            else -> false
+        }
+    }
+
+    private fun arrow(box: EditBox, up: Boolean): Boolean {
+        // Vanilla's own list, up because Hex has nothing to say or because its list is switched off.
+        if (vanilla?.isVisible == true) return false
+        val action = ListKeys.arrow(
+            up, listShowing = visible(), walking = mode == Mode.BROWSING, selected, SuggestConfig.historyArrows,
+        )
+        when (action) {
+            ArrowAction.LIST_UP -> move(-1)
+            ArrowAction.LIST_DOWN -> move(1)
+            ArrowAction.HISTORY -> return browse(box, up)
+        }
+        return true
+    }
+
+    /**
+     * Steps through the lines that begin with what is typed. Returns false for anything that is not Hex's to answer,
+     * which leaves it to vanilla's history and to [historyStep].
+     */
+    private fun browse(box: EditBox, up: Boolean): Boolean {
+        val current = walk
+        if (current == null) {
+            if (!up || mode == Mode.BROWSING || !SuggestConfig.historySearch) return false
+            val sent = Minecraft.getInstance().gui.hud.chat.recentChat
+            val started = HistoryWalk.from(box.value, sent) ?: return false
+            modeBeforeHistory = mode
+            walk = started
+            recall(box, started.older())
+            return true
+        }
+        recall(box, if (up) current.older() else current.newer())
+        if (current.atDraft) endHistory()
+        return true
+    }
+
+    private fun recall(box: EditBox, line: String) {
+        if (box.value == line) return
+        steppingHistory = true
+        try {
+            box.value = line
+            box.moveCursorToEnd(false)
+        } finally {
+            steppingHistory = false
+        }
+    }
+
+    private fun tab(backwards: Boolean): Boolean {
+        // Asked for in as many words, so the list comes back for a line it had been keeping quiet about.
+        if (mode != Mode.LIVE) {
+            mode = Mode.LIVE
+            walk = null
+            refresh()
+            return visible()
+        }
         if (visible()) {
-            when (event.key()) {
-                InputConstants.KEY_UP -> {
-                    move(-1); return true
-                }
-
-                InputConstants.KEY_DOWN -> {
-                    move(1); return true
-                }
-
-                // Dismiss the list rather than the whole screen — the same thing Escape does to vanilla's own
-                // popup, so the key means one consistent thing whichever list happens to be up.
-                InputConstants.KEY_ESCAPE -> {
-                    dismiss(); return true
-                }
-
-                // Consumed whether or not it is the accept key. Vanilla's own Tab handler rebuilds its
-                // suggestion list without consulting the flag Hex switched off, so letting Tab through while
-                // Hex's popup is up puts a second list on screen underneath this one.
-                InputConstants.KEY_TAB -> {
-                    if (tabAccepts()) accept(selected)
-                    return true
-                }
-
-                // The other half of the accept-key setting, which is documented as taking "the highlighted
-                // suggestion or the inline completion" — without this the arrow only ever reached the ghost
-                // text below, so a player who set it to the arrow could not take a row at all unless the
-                // ranker happened to be confident enough to be showing one.
-                InputConstants.KEY_RIGHT -> if (arrowAccepts() && box.cursorPosition == box.value.length) {
-                    accept(selected); return true
-                }
+            // Consumed either way. Vanilla's own Tab handler rebuilds its suggestion list without consulting the flag
+            // Hex switched off, so letting Tab through while Hex's popup is up puts a second list on screen underneath.
+            when {
+                backwards -> move(-1)
+                tabAccepts() -> accept(selected)
+                else -> move(1)
             }
+            return true
         }
-
-        // Reachable with the popup hidden as well: a completion can be showing on its own once the field has
-        // narrowed to a single confident answer.
-        if (GhostText.showing() != null) {
-            val tab = event.key() == InputConstants.KEY_TAB && tabAccepts()
-            val arrow = event.key() == InputConstants.KEY_RIGHT && arrowAccepts() &&
-                    box.cursorPosition == box.value.length
-            if (tab || arrow) {
-                acceptGhost()
-                return true
-            }
-        }
-
-        return false
+        // Reachable with the popup off as well, where a completion can be showing on its own.
+        return tabAccepts() && GhostText.showing() != null && acceptGhost()
     }
 
     /** Returns true when Hex consumed the click. */
-    fun mouseClicked(event: MouseButtonEvent): Boolean {
-        if (panicked || !visible()) return false
-        return try {
-            val box = input ?: return false
-            if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return false
-            val row = SuggestOverlay.rowAt(box, rows, event.x(), event.y())
-            if (row < 0) return false
-            accept(row)
-            true
-        } catch (e: Exception) {
-            panic(e)
-            false
-        }
+    fun mouseClicked(event: MouseButtonEvent): Boolean = guarded(false) {
+        val row = if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) rowAt(event.x(), event.y()) else -1
+        if (row < 0) return@guarded false
+        accept(row)
+        true
     }
 
-    /** Returns true when Hex consumed the scroll. */
-    fun mouseScrolled(delta: Double): Boolean {
-        if (panicked || !visible() || delta == 0.0) return false
-        return try {
-            move(if (delta > 0) -1 else 1)
-            true
-        } catch (e: Exception) {
-            panic(e)
-            false
-        }
+    /** Returns true when Hex consumed the scroll, which it does only over its own list. Anywhere else, chat scrolls. */
+    fun mouseScrolled(x: Double, y: Double, delta: Double): Boolean = guarded(false) {
+        if (delta == 0.0 || rowAt(x, y) < 0) return@guarded false
+        move(if (delta > 0) -1 else 1)
+        true
+    }
+
+    private fun rowAt(x: Double, y: Double): Int {
+        val box = input ?: return -1
+        return if (visible()) SuggestOverlay.rowAt(box, rows, x, y) else -1
     }
 
     // ---- drawing ---------------------------------------------------------------------------------------
 
     /** Draws the popup, after vanilla has drawn everything else. */
-    fun draw(extractor: GuiGraphicsExtractor) {
-        if (panicked) return
-        try {
-            adoptServerSuggestions()
-            val box = input ?: return
-            if (!visible()) return
-            SuggestOverlay.draw(extractor, box, rows, selected)
-        } catch (e: Exception) {
-            panic(e)
-        }
+    fun draw(extractor: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) = guarded {
+        adoptServerSuggestions()
+        val box = input ?: return@guarded
+        follow(mouseX, mouseY)
+        if (visible()) SuggestOverlay.draw(extractor, box, rows, selected)
+    }
+
+    /**
+     * Whether vanilla should leave out its usage hint, because Hex's list is standing where it would go.
+     *
+     * The hint is a line or more above the box, so without this it shows around the edges of a narrower list.
+     */
+    fun covers(suggestions: CommandSuggestions): Boolean = !panicked && suggestions === vanilla && visible()
+
+    /** Highlights the row under the pointer, but only when the pointer has moved, or a resting mouse would hold it. */
+    private fun follow(mouseX: Int, mouseY: Int) {
+        val first = pointerX == Int.MIN_VALUE
+        val moved = mouseX != pointerX || mouseY != pointerY
+        pointerX = mouseX
+        pointerY = mouseY
+        if (first || !moved) return
+        val row = rowAt(mouseX.toDouble(), mouseY.toDouble())
+        if (row >= 0 && row != selected) select(row)
     }
 
     // ---- the model behind the list ---------------------------------------------------------------------
 
-    private fun visible(): Boolean = !dismissed && rows.isNotEmpty()
+    private fun visible(): Boolean = mode == Mode.LIVE && rows.isNotEmpty()
 
     /**
      * Recomputes the candidate list for whatever is in the box.
      *
-     * Selection is preserved by *key* rather than by index, because this also runs when the server's
-     * completions arrive and reorder the list — moving what is under the player's cursor out from under it
-     * would be the one way this feature could actively cost someone a keystroke.
+     * Also runs when the server's completions arrive and reorder the list. A highlight the player placed stays on its
+     * line then, wherever that has moved to: taking it out from under them would be the one way this feature could
+     * actively cost someone a keystroke.
      */
     private fun refresh() {
         val box = input ?: return
-        if (!SuggestConfig.active) {
-            clearSuggestions()
-            return
-        }
-
         val value = box.value
-        if (!value.startsWith("/")) {
-            clearSuggestions()
-            return
-        }
+        if (!SuggestConfig.active || !value.startsWith("/")) return standAside()
+        // Vanilla stays switched off here too. It would otherwise answer a recalled line with a list of its own, and
+        // the arrows would be lost to that one instead.
+        if (mode != Mode.LIVE) return hush()
+
         typed = value.substring(1)
+        val listed = if (typed.isBlank()) SuggestConfig.nextCommand else SuggestConfig.popup
+        val completed = SuggestConfig.ghostText && (typed.isNotBlank() || SuggestConfig.nextCommand)
+        if (!listed && !completed) return standAside()
 
-        val wanted = if (typed.isEmpty()) SuggestConfig.nextCommand else SuggestConfig.popup
-        if (!wanted || dismissed) {
-            clearSuggestions()
-            return
+        if (stale) {
+            context = ContextSources.snapshot(Minecraft.getInstance())
+            stale = false
         }
-
-        val previous = ranked.getOrNull(selected)?.key
+        val held = if (pointed) ranked.getOrNull(selected)?.key else null
         val now = System.currentTimeMillis()
         ranked = Ranker.rank(typed, context, serverSuggestions(), SuggestConfig.settings.rows, now)
-        if (ranked.isEmpty()) {
-            clearSuggestions()
-            return
+        if (ranked.isEmpty()) return standAside()
+
+        selected = ranked.indexOfFirst { it.key == held }.coerceAtLeast(0)
+        pointed = held != null && ranked[selected].key == held
+
+        // A list whose only entry is the line already in the box offers nothing, and takes the arrow keys to do it.
+        val finished = ranked.size == 1 && ranked[0].text.equals(typed.trim(), ignoreCase = true)
+        if (listed) {
+            rows = if (finished) emptyList() else SuggestOverlay.rows(ranked, typed, context, now, box.innerWidth)
+            suppressVanilla()
+            if (!finished) remember(ranked)
+        } else {
+            rows = emptyList()
+            restoreVanilla()
         }
 
-        selected = previous
-            ?.let { key -> ranked.indexOfFirst { it.key == key } }
-            ?.takeIf { it >= 0 }
-            ?: 0
-        rows = SuggestOverlay.rows(ranked, typed, context, now, box.innerWidth)
-        impression = ranked
-
-        suppressVanilla()
-        GhostText.apply(box, typed, ranked, Ranker.confidence(ranked))
+        when {
+            // Vanilla writes its own completion into the box while its list is up, and only one of the two can be there.
+            !completed || vanilla?.isVisible == true -> GhostText.release(box, vanilla?.isVisible == true)
+            pointed -> GhostText.show(box, typed, ranked[selected])
+            else -> GhostText.apply(box, typed, ranked, Ranker.confidence(ranked))
+        }
     }
 
-    private fun clearSuggestions() {
+    private fun remember(shown: List<Candidate>) {
+        trail += shown
+        while (trail.size > TRAIL) trail.removeFirst()
+    }
+
+    /** Nothing to offer: the box is vanilla's. */
+    private fun standAside() {
+        ranked = emptyList()
+        rows = emptyList()
+        input?.let { GhostText.release(it, vanilla?.isVisible == true) }
+        restoreVanilla()
+    }
+
+    /** Nothing to be shown by anyone. */
+    private fun hush() {
         ranked = emptyList()
         rows = emptyList()
         input?.let { GhostText.clear(it) }
-        restoreVanilla()
+        suppressVanilla()
     }
 
     /**
@@ -363,7 +486,7 @@ object SuggestSession {
         val future = pendingOf(cs) ?: return
         if (future === lastServerFuture || !future.isDone) return
         lastServerFuture = future
-        if (input?.value?.startsWith("/") == true) refresh()
+        if (mode == Mode.LIVE && input?.value?.startsWith("/") == true) refresh()
     }
 
     /**
@@ -403,87 +526,71 @@ object SuggestSession {
     private fun move(delta: Int) {
         if (rows.isEmpty()) return
         // Wraps, so holding Down cycles rather than sticking at the bottom.
-        selected = ((selected + delta) % rows.size + rows.size) % rows.size
+        select(((selected + delta) % rows.size + rows.size) % rows.size)
+    }
+
+    private fun select(row: Int) {
+        selected = row
+        pointed = true
         // The inline completion follows the highlight. Leaving it on the leader while the highlight is three
         // rows down puts two different answers on screen at once, and makes the accept key take the one that
         // is not highlighted.
         input?.let { GhostText.show(it, typed, ranked.getOrNull(selected)) }
     }
 
-    private fun dismiss() {
-        dismissed = true
-        rows = emptyList()
-        ranked = emptyList()
-        input?.let { GhostText.clear(it) }
+    private fun quiet() {
+        mode = Mode.QUIET
+        hush()
     }
 
     /**
-     * Puts candidate [index] into the box and learns from the choice.
+     * Puts candidate [index] into the box.
      *
-     * The impression is captured *before* the box is written, because writing it fires the edit box's
-     * responder, which reaches `ChatScreen.onEdited` and back into [refresh] — synchronously, replacing
-     * [impression] with the list for the new text. Training after that would be training on the wrong
-     * example.
+     * A finished line closes the list, since the next key is Enter and there is nothing left to choose. One that needs
+     * more, `/party invite`, gets its space and keeps the list open for what comes next.
      */
-    private fun accept(index: Int) {
-        val box = input ?: return
-        val candidate = ranked.getOrNull(index) ?: return
-        val shown = impression
-        impression = emptyList()
-
-        box.value = "/${candidate.key}"
-        box.moveCursorToEnd(false)
-
-        learn(shown, candidate)
-        // After the write, because the write cascades through onEdited, which clears this.
-        justAccepted = true
-    }
-
-    /** Accepts the inline completion. */
-    private fun acceptGhost() {
-        val box = input ?: return
-        val completion = GhostText.showing() ?: return
-        val candidate = ranked.firstOrNull()
-        val shown = impression
-        impression = emptyList()
+    private fun accept(index: Int): Boolean {
+        val box = input ?: return false
+        val candidate = ranked.getOrNull(index) ?: return false
+        val shown = ranked
+        val unfinished = Ranker.lexicon.open(candidate.key)
 
         GhostText.clear(box)
-        box.value = box.value + completion
-        box.moveCursorToEnd(false)
-
-        if (candidate != null) learn(shown, candidate)
-        justAccepted = true
+        mode = if (unfinished) Mode.LIVE else Mode.QUIET
+        walk = null
+        accepting = true
+        try {
+            box.value = "/" + candidate.text + if (unfinished) " " else ""
+            box.moveCursorToEnd(false)
+        } finally {
+            accepting = false
+        }
+        taken = Lesson(shown, candidate)
+        return true
     }
+
+    /** Takes the inline completion, which is always the highlighted line's. */
+    private fun acceptGhost(): Boolean = accept(selected)
 
     /**
-     * A command was sent. Trains on it if it was one of the things being offered at the time.
+     * A command was sent. Returns what there is to learn about the ranking from it, if anything.
      *
-     * This is the other half of the training signal, and the less obvious one: a player who reads the list,
-     * ignores it and types the command out in full has still told the ranker which of those options was
-     * right. Only counted when the sent command was actually *in* the list — otherwise there is nothing to
-     * have chosen it over.
+     * Taking a suggestion is the obvious lesson. The other is as good: a player who reads the list, ignores it and types
+     * the command out in full has still said which of those options was right. Only when the line was actually *in* a
+     * list, though, or there is nothing it was chosen over.
+     *
+     * The caller holds on to the lesson until the server has had its say. A suggestion that turned out to be wrong is
+     * not one to have more of.
      */
-    fun onCommandSent(key: String) {
-        if (panicked) return
-        try {
-            val shown = impression
-            impression = emptyList()
-            if (justAccepted) {
-                justAccepted = false
-                return
-            }
-            if (shown.isEmpty()) return
-            val candidate = shown.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: return
-            learn(shown, candidate)
-        } catch (e: Exception) {
-            panic(e)
+    fun takeLesson(key: String): Lesson? = guarded(null) {
+        stale = true
+        val accepted = taken?.takeIf { key == it.chosen.key || key.startsWith(it.chosen.key + " ") }
+        val lesson = accepted ?: trail.firstNotNullOfOrNull { shown ->
+            shown.firstOrNull { it.key == key }?.let { Lesson(shown, it) }
         }
-    }
-
-    private fun learn(shown: List<Candidate>, chosen: Candidate) {
-        if (!SuggestConfig.learning || shown.isEmpty()) return
-        Weights.train(shown, chosen)
-        ModelStore.markDirty()
+        taken = null
+        trail.clear()
+        lesson
     }
 
     private fun tabAccepts(): Boolean =
@@ -492,11 +599,28 @@ object SuggestSession {
     private fun arrowAccepts(): Boolean =
         SuggestConfig.settings.acceptKey == AcceptKey.ARROW || SuggestConfig.settings.acceptKey == AcceptKey.BOTH
 
+    // ---- the panic guard -------------------------------------------------------------------------------
+
+    private inline fun <T> guarded(otherwise: T, block: () -> T): T {
+        if (panicked) return otherwise
+        return try {
+            block()
+        } catch (e: Exception) {
+            panic(e)
+            otherwise
+        }
+    }
+
+    private inline fun guarded(block: () -> Unit) = guarded(Unit, block)
+
     private fun panic(e: Exception) {
         panicked = true
         ranked = emptyList()
         rows = emptyList()
-        impression = emptyList()
+        trail.clear()
+        taken = null
+        steppingHistory = false
+        accepting = false
         runCatching {
             input?.let { GhostText.clear(it) }
             restoreVanilla()
@@ -506,4 +630,7 @@ object SuggestSession {
 
     /** Bounds a pathological server reply, which would otherwise dominate the shortlist. */
     private const val MAX_SERVER_SUGGESTIONS = 50
+
+    /** More lists than anyone reads while writing one command. */
+    private const val TRAIL = 32
 }

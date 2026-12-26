@@ -1,32 +1,34 @@
 package net.trilleo.suggest.model
 
 import net.trilleo.suggest.SuggestConfig
+import net.trilleo.suggest.context.ChatOffers
 import net.trilleo.suggest.context.ContextSnapshot
-import net.trilleo.suggest.context.SessionMemory
 import net.trilleo.suggest.model.Ranker.SHORTLIST
+import java.util.*
 import kotlin.math.ln
 
 /**
  * One scored suggestion.
  *
  * [features] is kept rather than discarded after scoring because it is needed twice more: once by
- * [Weights.train] if this candidate is the one taken, and once by the "why" view if the player asks. Nine
- * doubles per shown candidate is a rounding error against keeping the model honest about its own arithmetic.
+ * [Weights.train] if this candidate is the one taken, and once by the "why" view if the player asks.
+ *
+ * @property key the line as the model knows it, lower-cased and without its slash.
+ * @property text the line as it should be typed. This is what goes in the box.
+ * @property correction whether it is here because what was typed is known to be wrong and this is what was meant.
  */
 class Candidate(
-    /** The command line without its leading slash — what gets typed into the box if this is accepted. */
     val key: String,
+    val text: String,
     val features: DoubleArray,
     val score: Double,
+    val correction: Boolean = false,
 ) {
     val pinned: Boolean get() = features[Weights.PINNED] > 0.0
-
-    /** The command word, for grouping in the popup. */
-    val name: String get() = key.substringBefore(' ')
 }
 
-/** One row of the "why was this suggested" breakdown. */
-class Term(val name: String, val value: Double, val weight: Double, val contribution: Double)
+/** One signal's part in a score. [signal] indexes [Weights.IDS]. */
+class Term(val signal: Int, val value: Double, val weight: Double, val contribution: Double)
 
 /** The full arithmetic behind one suggestion. */
 class Explanation(
@@ -36,38 +38,56 @@ class Explanation(
     val terms: List<Term>,
     /** Which context features pulled which way, from [NaiveBayes.contributions]. */
     val context: List<Pair<String, Double>>,
-    /** A plain-English note about the routine term, or null when it had nothing to say. */
-    val routine: String?,
+    /** The two commands this one tends to follow, or null when that had nothing to say. */
+    val routine: Pair<String, String>?,
+    /** Why it is being kept out of the list, or null when it is not. */
+    val refusal: Refused?,
 )
 
 /**
  * Turns what has been typed plus where the player is into a ranked list.
  *
- * **Retrieve, then rank.** Scoring a candidate fully means a naive-Bayes pass over seventeen context features,
- * which is four map lookups each — perfectly cheap for one candidate and about a millisecond for two thousand
+ * **Retrieve, then rank.** Scoring a candidate fully means a pass over sixteen context features, several map lookups
+ * each — perfectly cheap for one candidate and about a millisecond for two thousand
  * of them, on a path that runs on every keystroke. So this does what every search system does: a cheap pass
- * over everything to find the plausible few dozen, then the expensive pass over only those. The cheap score
- * uses the two signals that need no context ([Fuzzy] and the raw count), which is enough to never lose a
- * candidate that had a real chance.
+ * over everything to find the plausible few dozen, then the expensive pass over only those.
  *
- * The candidate pool is the union of three sources with quite different characters: what the player has
- * actually typed before, what the bundled catalogue knows Skyblock offers, and whatever the *server* has
- * suggested through vanilla's own completion. That last one is why this re-ranks rather than replaces —
- * Hypixel's command tree is the only source that knows about a command added last Tuesday, and folding it in
- * as candidates means it stays available and gets ordered by habit rather than alphabetically.
+ * The candidate pool is the union of sources with quite different characters: what the player has actually typed
+ * before, what the bundled catalogue knows Skyblock offers, what chat has just offered, the players they deal with, and
+ * whatever the *server* has suggested through vanilla's own completion. That last one is why this re-ranks rather than
+ * replaces — Hypixel's command tree is the only source that knows about a command added last Tuesday.
+ *
+ * **What is known to be wrong never gets in,** whichever source it came from. A line the server refused is dropped
+ * here rather than scored down, because no amount of habit makes a typo worth suggesting.
  */
 object Ranker {
 
+    /** What is known about the server's commands. Installed by [CommandCatalog] once it has loaded. */
+    @Volatile
+    var lexicon: Lexicon = Lexicon.Empty
+
     /**
-     * The catalogue's prior for a command line, from 0 to 1. Replaced by
-     * [net.trilleo.suggest.model.CommandCatalog] once it has loaded.
+     * Whether the server the player is on, or another mod, says it has a command by this name.
+     *
+     * Asked only about lines learned somewhere else, to tell a command that works everywhere from one that belongs to
+     * another server.
      */
     @Volatile
-    var cataloguePrior: (String) -> Double = { 0.0 }
+    var available: (name: String) -> Boolean = { false }
 
-    /** Every line the catalogue knows about. Also installed by the catalogue. */
-    @Volatile
-    var catalogueKeys: () -> Collection<String> = { emptyList() }
+    /** Everything about one ranking that does not change from candidate to candidate. */
+    private class Query(val typed: String, val context: ContextSnapshot, val now: Long) {
+        val server: String = context[ContextSnapshot.SERVER]
+        val catalogued: Boolean = SuggestConfig.cataloguePriors && lexicon.appliesTo(context)
+        val offers: Map<String, Pair<String, Double>> = ChatOffers.current(now)
+        val answers: Set<String> =
+            if (lexicon.appliesTo(context)) lexicon.answers(context[ContextSnapshot.CUE]).toHashSet() else emptySet()
+        val people: Map<String, People.Person> = People.all(now)
+
+        /** What the player meant, when what they typed is known to be wrong. */
+        val meant: String? = typed.trim().lowercase(Locale.ROOT).takeIf { it.isNotEmpty() }
+            ?.let { SuggestModel.meant(it, server, now) }
+    }
 
     /**
      * The best [limit] candidates for [typed], best first.
@@ -85,79 +105,130 @@ object Ranker {
         now: Long = System.currentTimeMillis(),
     ): List<Candidate> {
         if (limit <= 0) return emptyList()
+        val query = Query(typed, context, now)
 
-        val shortlist = retrieve(typed, extra, now)
-        if (shortlist.isEmpty()) return emptyList()
-
-        return shortlist
-            .map { key -> score(key, typed, context, now) }
-            .sortedByDescending { it.score }
+        // Two names for one command are one suggestion. The better-ranked name is the one the player uses.
+        val seen = HashSet<String>()
+        return retrieve(query, extra)
+            .map { (key, text) -> score(key, text, query) }
+            // By name between equals, so a server's whole command list comes out in an order that can be read.
+            .sortedWith(compareByDescending<Candidate> { it.score }.thenBy { it.key })
+            .filter { seen.add(lexicon.canonical(it.key)) }
             .take(limit)
     }
 
     /**
-     * The cheap first pass: everything that matches at all, cut to [SHORTLIST] by match quality and habit.
+     * The cheap first pass: everything that matches at all, cut to [SHORTLIST] by match quality, habit and the few
+     * context signals strong enough to settle it on their own.
      *
-     * The blend is deliberately crude — this decides only what gets *considered*, and the real ranking
-     * happens over what survives. Weighting the match heavily here matters more than it looks: it is what
-     * stops a player's twenty favourite commands from crowding out the one command they are actually
-     * spelling out.
+     * The blend is deliberately crude — this decides only what gets *considered*. Weighting the match heavily here
+     * matters more than it looks: it is what stops a player's twenty favourite commands from crowding out the one
+     * command they are actually spelling out. The context signals are here for the opposite case, a bare slash, where
+     * everything matches and habit alone would drop the one line the moment calls for.
      */
-    private fun retrieve(typed: String, extra: Collection<String>, now: Long): List<String> {
-        val scored = ArrayList<Pair<String, Double>>(SHORTLIST * 2)
+    private fun retrieve(query: Query, extra: Collection<String>): Map<String, String> {
+        val scored = HashMap<String, Pair<String, Double>>(SHORTLIST * 4)
 
-        fun consider(key: String, catalogue: Boolean) {
-            if (key.isEmpty()) return
+        fun consider(line: String, seed: Double) {
+            val key = line.lowercase(Locale.ROOT)
+            if (key.isEmpty() || key in scored) return
             val stat = SuggestModel.stat(key)
             if (stat?.blocked == true) return
-            val match = Fuzzy.score(typed, key)
+            val match = match(key, query)
             if (match <= 0.0) return
-            val habit = ln(1.0 + (stat?.count?.value(now, SuggestConfig.halfLifeMs) ?: 0.0))
-            val bonus = if (stat?.pinned == true) PIN_SHORTLIST_BONUS else 0.0
-            val seed = if (catalogue && stat == null) CATALOGUE_SHORTLIST_SEED else 0.0
-            scored += key to (match * MATCH_SHORTLIST_WEIGHT + habit + bonus + seed)
+            if (SuggestModel.refusal(key, query.server, query.now) != null) return
+            if (stat != null && foreign(key, stat, query)) return
+
+            var worth = match * MATCH_SHORTLIST_WEIGHT + seed
+            if (stat != null) {
+                worth += ln(1.0 + stat.count.value(query.now, SuggestConfig.halfLifeMs))
+                worth += ln(1.0 + stat.hot.value(query.now, SuggestModel.HOT_HALF_LIFE_MS))
+                TELLING.forEach { feature ->
+                    if (!query.context.known(feature)) return@forEach
+                    worth += ln(1.0 + SuggestModel.jointCount(key, feature, query.context[feature], query.now))
+                }
+                if (stat.pinned) worth += CERTAIN
+            }
+            if (key in query.offers || key in query.answers || key == query.meant) worth += CERTAIN
+            scored[key] = (stat?.text ?: line) to worth
         }
 
-        SuggestModel.data.keys.keys.forEach { consider(it, catalogue = false) }
-        if (SuggestConfig.cataloguePriors) {
-            runCatching { catalogueKeys() }.getOrNull()?.forEach { consider(it, catalogue = true) }
-        }
-        extra.forEach { consider(it, catalogue = false) }
+        SuggestModel.data.keys.keys.forEach { consider(it, 0.0) }
+        query.offers.values.forEach { consider(it.first, 0.0) }
+        query.answers.forEach { consider(it, 0.0) }
+        // Only a line known from somewhere else. A corrected command name with the rest of the line as typed is a way of
+        // searching, not something to suggest.
+        query.meant?.takeIf { it in lexicon.lines }?.let { consider(it, 0.0) }
+        People.completions(query.typed, query.now).forEach { consider(it, 0.0) }
+        if (query.catalogued) lexicon.lines.values.forEach { consider(it, CATALOGUE_SHORTLIST_SEED) }
+        extra.forEach { consider(it, 0.0) }
 
-        if (scored.size <= SHORTLIST) return scored.map { it.first }.distinct()
-        return scored.asSequence()
-            .sortedByDescending { it.second }
-            .map { it.first }
-            .distinct()
+        if (scored.size <= SHORTLIST) return scored.mapValues { it.value.first }
+        return scored.entries.asSequence()
+            .sortedWith(compareByDescending<Map.Entry<String, Pair<String, Double>>> { it.value.second }.thenBy { it.key })
             .take(SHORTLIST)
-            .toList()
+            .associate { it.key to it.value.first }
+    }
+
+    /** How well [key] matches, counting what the player is known to have meant as nearly as good as what they typed. */
+    private fun match(key: String, query: Query): Double {
+        val typed = Fuzzy.score(query.typed, key)
+        val meant = query.meant ?: return typed
+        return maxOf(typed, MEANT * Fuzzy.score(meant, key))
+    }
+
+    /**
+     * Whether a line was only ever used on some other server.
+     *
+     * `/warp dungeon_hub` is no use in singleplayer. A line with no server on record, from a moment when Hex could not
+     * tell, is given the benefit of the doubt.
+     */
+    private fun foreign(key: String, stat: KeyStat, query: Query): Boolean {
+        if (query.server == ContextSnapshot.UNKNOWN || stat.pinned) return false
+        val servers = stat.ctx[ContextSnapshot.SERVER] ?: return false
+        if (servers.isEmpty() || query.server in servers || ContextSnapshot.UNKNOWN in servers) return false
+        return !available(key.substringBefore(' '))
     }
 
     /** The full feature vector for one candidate, and its score. */
-    private fun score(key: String, typed: String, context: ContextSnapshot, now: Long): Candidate {
-        val features = features(key, typed, context, now)
-        return Candidate(key, features, Weights.score(features))
+    private fun score(key: String, text: String, query: Query): Candidate {
+        val features = features(key, query)
+        val corrected = query.meant != null && features[Weights.MATCH] > Fuzzy.score(query.typed, key)
+        return Candidate(key, text, features, Weights.score(features), corrected)
     }
 
-    private fun features(key: String, typed: String, context: ContextSnapshot, now: Long): DoubleArray {
+    private fun features(key: String, query: Query): DoubleArray {
+        val now = query.now
+        val context = query.context
         val stat = SuggestModel.stat(key)
         val features = DoubleArray(Weights.COUNT)
 
-        features[Weights.PRIOR] = ln(1.0 + SuggestModel.keyCount(key, now))
-        features[Weights.CONTEXT] = NaiveBayes.logOdds(key, context, now)
+        features[Weights.HABIT] = ln(1.0 + SuggestModel.keyCount(key, now))
+        features[Weights.PLACE] = NaiveBayes.logOdds(key, ContextSnapshot.PLACE, context, now)
+        features[Weights.GEAR] = NaiveBayes.logOdds(key, ContextSnapshot.GEAR, context, now)
+        features[Weights.MOMENT] = NaiveBayes.logOdds(key, ContextSnapshot.MOMENT, context, now)
+        features[Weights.ROUTINE] = NaiveBayes.logOdds(key, ContextSnapshot.ROUTINE, context, now)
+        features[Weights.CHAT] = NaiveBayes.logOdds(key, ContextSnapshot.CHAT, context, now)
         features[Weights.MARKOV] = MarkovChain.logOdds(key, context, now)
-        features[Weights.MATCH] = Fuzzy.score(typed, key)
-        features[Weights.FAMILY] = ln(1.0 + SuggestModel.nameCount(key.substringBefore(' '), now))
-        features[Weights.CATALOGUE] = if (SuggestConfig.cataloguePriors) {
-            runCatching { cataloguePrior(key) }.getOrDefault(0.0).coerceIn(0.0, 1.0)
-        } else {
-            0.0
-        }
+        features[Weights.MATCH] = match(key, query)
+        features[Weights.FAMILY] =
+            ln(1.0 + lexicon.family(key.substringBefore(' ')).sumOf { SuggestModel.nameCount(it, now) })
+        features[Weights.CATALOGUE] = if (query.catalogued) lexicon.prior(key).coerceIn(0.0, 1.0) else 0.0
         features[Weights.RECENCY] = recency(stat?.last ?: 0L, now)
+        features[Weights.BURST] = ln(1.0 + SuggestModel.hotCount(key, now))
+        features[Weights.DUE] = stat?.let { Cadence.due(it.gap, it.last, now) } ?: 0.0
+        features[Weights.OFFER] = query.offers[key]?.second ?: if (key in query.answers) ANSWER else 0.0
+        features[Weights.ARRIVED] = if (lexicon.leadsTo(key, context[ContextSnapshot.ISLAND])) 1.0 else 0.0
+        features[Weights.PERSON] = person(key, query)
         features[Weights.PINNED] = if (stat?.pinned == true) 1.0 else 0.0
-        features[Weights.SESSION] = if (SessionMemory.used(key)) 1.0 else 0.0
 
         return features
+    }
+
+    /** How much the player a line names matters, or 0 for a line that names nobody. */
+    private fun person(key: String, query: Query): Double {
+        if (query.people.isEmpty() || ' ' !in key) return 0.0
+        return People.nameIn(key)?.let { query.people[it.lowercase(Locale.ROOT)]?.weight } ?: 0.0
     }
 
     /**
@@ -189,12 +260,20 @@ object Ranker {
         return Weights.softmax(DoubleArray(ranked.size) { ranked[it].score }).max()
     }
 
+    /**
+     * Scores [key] whether or not it would make a list, for a "why" view opened on any line at all.
+     *
+     * "This would not be offered here" is exactly the case someone opens that view to understand.
+     */
+    fun evaluate(key: String, context: ContextSnapshot, now: Long): Candidate =
+        score(key, SuggestModel.stat(key)?.text ?: key, Query(key, context, now))
+
     /** The full arithmetic behind one candidate, for `/hexa suggest why` and the dashboard. */
     fun explain(candidate: Candidate, ranked: List<Candidate>, context: ContextSnapshot, now: Long): Explanation {
         val contributions = Weights.contributions(candidate.features)
         val weights = Weights.current()
         val terms = (0 until Weights.COUNT).map { i ->
-            Term(Weights.NAMES[i], candidate.features[i], weights[i], contributions[i])
+            Term(i, candidate.features[i], weights[i], contributions[i])
         }
         val probabilities = Weights.softmax(DoubleArray(ranked.size) { ranked[it].score })
         val index = ranked.indexOfFirst { it.key == candidate.key }
@@ -205,24 +284,36 @@ object Ranker {
             probability = if (index >= 0) probabilities[index] else 0.0,
             terms = terms.sortedByDescending { kotlin.math.abs(it.contribution) },
             context = NaiveBayes.contributions(candidate.key, context, now),
-            routine = MarkovChain.explain(candidate.key, context, now),
+            routine = MarkovChain.explain(candidate.key, context),
+            refusal = SuggestModel.refusal(candidate.key, context[ContextSnapshot.SERVER], now),
         )
     }
+
+    /** The features whose agreement is worth getting a line considered for. */
+    private val TELLING = listOf(
+        ContextSnapshot.CUE, ContextSnapshot.SB_EVENT, ContextSnapshot.PREV1, ContextSnapshot.CELL,
+    )
 
     /**
      * How many candidates survive the cheap pass.
      *
-     * Forty rather than the five or so that get shown, because the expensive pass exists precisely to
-     * reorder — a candidate that the crude blend ranks thirtieth and the full model ranks first is the case
-     * this whole design is for, and a shortlist of ten would throw it away before it was ever looked at.
+     * Many more than get shown, because the expensive pass exists precisely to reorder — a candidate that the crude
+     * blend ranks thirtieth and the full model ranks first is the case this whole design is for.
      */
-    private const val SHORTLIST = 40
+    private const val SHORTLIST = 48
 
     /** Mirrors [Weights.DEFAULTS]'s emphasis on the match, for the same reason. */
-    private const val MATCH_SHORTLIST_WEIGHT = 3.0
+    private const val MATCH_SHORTLIST_WEIGHT = 5.0
 
     /** Enough to get an unused catalogue entry looked at properly, not enough to beat a real habit. */
     private const val CATALOGUE_SHORTLIST_SEED = 0.5
 
-    private const val PIN_SHORTLIST_BONUS = 10.0
+    /** For a line that has to be looked at whatever else matches. */
+    private const val CERTAIN = 20.0
+
+    /** How much of a match counts when it is with what was meant rather than with what was typed. */
+    private const val MEANT = 0.95
+
+    /** A cue's usual answer is a guess at what a clickable message would have said outright. */
+    private const val ANSWER = 0.4
 }

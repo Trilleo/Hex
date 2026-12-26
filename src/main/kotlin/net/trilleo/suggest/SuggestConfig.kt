@@ -59,6 +59,12 @@ data class SuggestSettings(
     var cataloguePriors: Boolean? = null,
     var learnPlayerNames: Boolean? = null,
     var acceptKey: AcceptKey = AcceptKey.BOTH,
+    /** Whether ↑ on the first row leaves the list for the lines sent before. Nullable, like every switch here. */
+    var historyArrows: Boolean? = null,
+    /** Whether going back through sent lines keeps to those that begin with what is typed. */
+    var historySearch: Boolean? = null,
+    /** Whether a refused command is answered with what was probably meant. */
+    var didYouMean: Boolean? = null,
     /** Commands never recorded at all, lower-cased and without their slash. */
     var blocklist: MutableList<String> = mutableListOf(),
 )
@@ -107,6 +113,12 @@ object SuggestConfig {
     val cataloguePriors: Boolean get() = settings.cataloguePriors != false
 
     val learnPlayerNames: Boolean get() = settings.learnPlayerNames != false
+
+    val historyArrows: Boolean get() = settings.historyArrows != false
+
+    val historySearch: Boolean get() = settings.historySearch != false
+
+    val didYouMean: Boolean get() = settings.didYouMean != false
 
     val halfLifeMs: Long get() = settings.adaptation.halfLifeMs
 

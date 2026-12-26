@@ -70,8 +70,8 @@ class ContextSnapshot(val features: Map<String, String>) {
         /**
          * The Skyblock season — `spring`, `summer`, `autumn`, `winter`.
          *
-         * A different clock entirely from [HOUR], and worth both: a Skyblock year passes in about two and a
-         * half real days, so the season turns over often enough to be learned from within a week of play,
+         * A different clock entirely from [HOUR], and worth both: a Skyblock year passes in a little
+         * over five real days, so the season turns over often enough to be learned from within a week of play,
          * and it is what makes the seasonal events predictable before they are announced.
          *
          * The season rather than the twelve-month name, because four categories can carry a habit and twelve
@@ -80,7 +80,7 @@ class ContextSnapshot(val features: Map<String, String>) {
         const val SB_SEASON: String = "sbseason"
 
         /**
-         * Where in the Skyblock day it is — `night`, `dawn`, `day`, `dusk`.
+         * Where in the Skyblock day it is — `night`, `dawn` or `day`.
          *
          * Skyblock's own clock, not the player's. What someone does when it is dark on Skyblock (anything
          * that wants mobs) has nothing to do with what they do when it is dark where they live, and a
@@ -97,7 +97,7 @@ class ContextSnapshot(val features: Map<String, String>) {
          */
         const val SB_EVENT: String = "sbevent"
 
-        /** How long since joining this world: just-joined, early, or settled. */
+        /** How long since joining this server: just-joined, early, or settled. Changing island is not joining. */
         const val SESSION: String = "sess"
 
         /** The previous command's key. The order-1 Markov context. */
@@ -120,26 +120,23 @@ class ContextSnapshot(val features: Map<String, String>) {
             FULLNESS, HOUR, DAY, SB_SEASON, SB_TIME, SB_EVENT, SESSION, PREV1, PREV2, CUE,
         )
 
-        /** Human-readable names for the "why" view, so it never shows a three-letter key. */
-        val LABELS: Map<String, String> = mapOf(
-            SERVER to "server",
-            ISLAND to "island",
-            CELL to "area",
-            HELD to "held item",
-            HELD_KIND to "item type",
-            HOTBAR to "hotbar",
-            ARMOR to "armour",
-            FULLNESS to "inventory",
-            HOUR to "time of day",
-            DAY to "day",
-            SB_SEASON to "Skyblock season",
-            SB_TIME to "Skyblock time",
-            SB_EVENT to "Skyblock event",
-            SESSION to "session",
-            PREV1 to "last command",
-            PREV2 to "command before",
-            CUE to "recent chat",
-        )
+        /**
+         * The features by the question they answer, each group weighed on its own by the ranker.
+         *
+         * One weight over all of them could only say how much context matters. Someone who warps by where they
+         * stand and someone who warps by what they hold need different answers to *which*. Within a group the
+         * features mostly restate each other, across groups they mostly do not.
+         *
+         * [SERVER] is in none of them. Which server this is decides what may be offered at all, not how much.
+         */
+        val PLACE: List<String> = listOf(ISLAND, CELL)
+        val GEAR: List<String> = listOf(HELD, HELD_KIND, HOTBAR, ARMOR, FULLNESS)
+        val MOMENT: List<String> = listOf(HOUR, DAY, SB_SEASON, SB_TIME, SB_EVENT)
+        val ROUTINE: List<String> = listOf(SESSION, PREV1, PREV2)
+        val CHAT: List<String> = listOf(CUE)
+
+        /** The translation key naming [feature], so no screen ever shows a three-letter key. */
+        fun labelKey(feature: String): String = "hex.suggest.context.$feature"
 
         /** An all-unknown snapshot, for a prediction made with no world loaded. */
         val EMPTY: ContextSnapshot = ContextSnapshot(emptyMap())

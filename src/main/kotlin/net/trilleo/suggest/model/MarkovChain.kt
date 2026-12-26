@@ -2,8 +2,6 @@ package net.trilleo.suggest.model
 
 import net.trilleo.suggest.SuggestConfig
 import net.trilleo.suggest.context.ContextSnapshot
-import net.trilleo.suggest.model.MarkovChain.shrinkage
-import kotlin.math.ln
 
 /**
  * What usually comes next, given the last two commands.
@@ -19,8 +17,8 @@ import kotlin.math.ln
  * as its own context is the cheapest possible way to know the difference, and it is the reason this file
  * exists at all rather than being one more entry in [ContextSnapshot.ALL].
  *
- * The cost of that specificity is sparsity — most pairs are seen once or never — which is what [shrinkage]
- * and the back-off to silence are for.
+ * The cost of that specificity is sparsity — most pairs are seen once or never — which is what comparing against the
+ * expected count, and the back-off to silence, are for.
  */
 object MarkovChain {
 
@@ -47,41 +45,29 @@ object MarkovChain {
             observed += weight
             if (next == key) following = weight
         }
-        if (observed <= 0.0) return 0.0
-
-        val vocabulary = transitions.size.coerceAtLeast(1)
-        val conditional = (following + ALPHA) / (observed + ALPHA * vocabulary)
-
         val total = SuggestModel.total(now)
-        val keys = SuggestModel.data.keys.size.coerceAtLeast(1)
-        val unconditional = (SuggestModel.keyCount(key, now) + ALPHA) / (total + ALPHA * keys)
-        if (conditional <= 0.0 || unconditional <= 0.0) return 0.0
+        if (observed <= 0.0 || total <= 0.0) return 0.0
 
-        return ln(conditional / unconditional).coerceIn(-MAX_TERM, MAX_TERM) * shrinkage(observed)
+        // What this pair would have led to if it meant nothing: its share of everything the player runs.
+        val expected = observed * (SuggestModel.keyCount(key, now) / total).coerceAtMost(1.0)
+        return NaiveBayes.logRatio(following * DELIBERATE, expected * DELIBERATE)
     }
 
-    /** A one-line explanation of this term for the "why" view, or null when it had nothing to say. */
-    fun explain(key: String, ctx: ContextSnapshot, now: Long): String? {
+    /** The two commands behind this term, for the "why" view, or null when it had nothing to say. */
+    fun explain(key: String, ctx: ContextSnapshot): Pair<String, String>? {
         val prev1 = ctx[ContextSnapshot.PREV1]
         val prev2 = ctx[ContextSnapshot.PREV2]
         if (prev1 == ContextSnapshot.UNKNOWN || prev2 == ContextSnapshot.UNKNOWN) return null
         val transitions = SuggestModel.transitions(prev2, prev1) ?: return null
         if (transitions[key] == null) return null
-        return "after /$prev2 then /$prev1"
+        return prev2 to prev1
     }
 
-    /** See [NaiveBayes]; the same reasoning, and the same need, only more acute because pairs are rarer. */
-    private fun shrinkage(observations: Double): Double =
-        observations / (observations + PRIOR_STRENGTH)
-
-    private const val ALPHA = 1.0
-
-    private const val MAX_TERM = 3.0
-
     /**
-     * Lower than [NaiveBayes]'s, because a transition observed twice is much stronger evidence than a context
-     * value observed twice: the context features are things that happen to be true, and a transition is
-     * something the player did on purpose, in order, more than once.
+     * How many ordinary observations one transition is worth.
+     *
+     * The context features are things that happen to be true at the time. A transition is something the player did on
+     * purpose, in order, more than once.
      */
-    private const val PRIOR_STRENGTH = 2.0
+    private const val DELIBERATE = 1.5
 }

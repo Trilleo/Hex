@@ -250,7 +250,7 @@ Java, under `src/main/java/net/trilleo/mixin/`, registered in the **`"client"`**
 Roughly: `Camera`/`ClientInput`/`KeyboardInput`/`MouseHandler` for the freecam (`MouseHandler` also lends the wheel to
 the [sensitivity hold](Mouse-Sensitivity)), `FirstPersonHandsAndItemsRenderer` for the hand,
 `ItemStack`/`ItemModelResolver` for item customization, `ClientCommonPacketListenerImpl` to count the server's ticks,
-`ChatScreen` + `CommandSuggestionsAccessor` for command suggestions, `ChatComponent`'s two drawing graphics accesses for
+`ChatScreen` + `CommandSuggestions` (with an accessor) for command suggestions, `ChatComponent`'s two drawing graphics accesses for
 animated [chroma](Chroma-Text) in [chat highlights](Chat-Highlight), `OptionsScreen` for the **□** button, and accessors
 where vanilla state is otherwise private.
 

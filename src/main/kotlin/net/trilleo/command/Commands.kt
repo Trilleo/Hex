@@ -42,6 +42,11 @@ object Commands {
         source.sendError(Component.literal(text))
     }
 
+    /** Send an already-built error line, for the same reason [feedback] takes one. */
+    fun error(source: FabricClientCommandSource, text: Component) {
+        source.sendError(text)
+    }
+
     /**
      * Register a standalone top-level command (not nested under `/hexa`). The factory returns the complete
      * named node, e.g. `registerStandalone { literal("mycmd").executes { ... } }`. Use sparingly — prefer a

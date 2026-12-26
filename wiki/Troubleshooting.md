@@ -75,6 +75,8 @@ Countdowns are **real time** and keep running while you are logged out. Anything
 - **`?`** in the dashboard (`/hexa suggest dashboard`) shows exactly why a suggestion was ranked where it was, and
   `/hexa suggest why <text>` prints it for the situation you are in now.
 - **○** blocks a command from ever being suggested or recorded again; **✕** forgets one; **☆** pins one.
+- A command that has **stopped being suggested** may be held back because the server refused it. `/hexa suggest refused`
+  lists those with the reason, and `/hexa suggest allow <command>` brings one back.
 - **Suggest known commands** off starts you from a clean slate with no shipped defaults.
 - Turn the feature off and chat behaves exactly as vanilla, server tab-completion included.
 

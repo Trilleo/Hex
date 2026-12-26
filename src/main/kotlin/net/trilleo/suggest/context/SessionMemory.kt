@@ -1,80 +1,87 @@
 package net.trilleo.suggest.context
 
-import net.trilleo.suggest.context.SessionMemory.SETTLED_TICKS
-
+import net.trilleo.suggest.context.SessionMemory.HOP_MS
 
 /**
- * The part of the context that is about *this* session rather than about the world — what you have already
- * run, and how long you have been here.
+ * The part of the context that is about *this* session rather than about the world — what you have just run, and how
+ * long you have been here.
  *
  * Deliberately not persisted. "The last command you ran" is meaningless across a restart, and carrying it
  * over would have the model open every session by predicting the continuation of whatever you happened to be
- * doing when you quit yesterday. Cleared on both join and leave, like [net.trilleo.skyblock.item.HeldItem]
- * and [net.trilleo.skyblock.SkyblockLocation] are, so nothing from one server can be read as context on the
- * next.
+ * doing when you quit yesterday.
+ *
+ * **Changing island is not a new session.** On Hypixel every island is its own server, so each warp disconnects and
+ * joins again. Forgetting at that point forgets the warp itself, at the exact moment what follows a warp is about to
+ * happen. So a join counts as a *hop*, and changes nothing, when it is the same server within [HOP_MS].
+ *
+ * **A command stops being "the last one" after a while.** What you ran two hours ago is not what this command follows.
  */
 object SessionMemory {
 
-    /** The most recent command key, or null. Feeds [ContextSnapshot.PREV1]. */
-    @Volatile
-    var prev1: String? = null
-        private set
+    private class Ran(val key: String, val at: Long)
 
-    /** The one before that. Feeds [ContextSnapshot.PREV2]. */
-    @Volatile
-    var prev2: String? = null
-        private set
+    /** The last few commands, oldest first. */
+    private val ran = ArrayDeque<Ran>()
 
-    /** Ticks since the world was joined, saturating at [SETTLED_TICKS] so it cannot overflow a long session. */
-    @Volatile
-    var ticksSinceJoin: Int = 0
-        private set
+    private var server: String? = null
+    private var lastSeen: Long = 0L
+
+    /** Ticks since the session began, saturating at [SETTLED_TICKS] so it cannot overflow a long session. */
+    private var ticks: Int = 0
+
+    /** The most recent command key, or null when there is none recent enough. Feeds [ContextSnapshot.PREV1]. */
+    fun prev1(now: Long): String? = ran.lastOrNull()?.takeIf { fresh(it.at, now) }?.key
+
+    /** The one before that, or null when it was not part of the same stretch. Feeds [ContextSnapshot.PREV2]. */
+    fun prev2(now: Long): String? {
+        val last = ran.lastOrNull()?.takeIf { fresh(it.at, now) } ?: return null
+        return ran.getOrNull(ran.size - 2)?.takeIf { fresh(it.at, last.at) }?.key
+    }
+
+    private fun fresh(at: Long, now: Long): Boolean = now - at in 0..ROUTINE_MS
 
     /**
-     * Every command key run since joining.
-     *
-     * Feeds the ranker's "used this session" feature, which exists because habit and intent pull in opposite
-     * directions here: a command you have run once this session is often one you are about to run again
-     * (checking `/pv` on player after player), and sometimes the one thing you certainly do *not* need again
-     * (`/warp` when you have already arrived). Which of those is true is exactly the sort of thing the ranker
-     * is there to learn, per player, rather than something to decide here.
+     * The player joined [address]. Returns true when this is a hop within the same session, and starts a new session
+     * otherwise.
      */
-    private val usedThisSession = LinkedHashSet<String>()
+    fun join(address: String?, now: Long): Boolean {
+        val hop = address != null && address == server && now - lastSeen in 0..HOP_MS
+        if (!hop) reset()
+        server = address
+        lastSeen = now
+        return hop
+    }
 
-    fun used(key: String): Boolean = key in usedThisSession
-
-    /** Clears everything. Called on both world join and world leave. */
+    /** Clears everything. */
     fun reset() {
-        prev1 = null
-        prev2 = null
-        ticksSinceJoin = 0
-        usedThisSession.clear()
+        ran.clear()
+        ticks = 0
+        server = null
+        lastSeen = 0L
     }
 
-    /** One client tick. The only per-tick work this feature does. */
-    fun tick() {
-        if (ticksSinceJoin < SETTLED_TICKS) ticksSinceJoin++
+    /** One client tick, while in a world. */
+    fun tick(now: Long) {
+        lastSeen = now
+        if (ticks < SETTLED_TICKS) ticks++
     }
 
-    /** Records that [key] was just run, shifting the history along. */
-    fun note(key: String) {
-        prev2 = prev1
-        prev1 = key
-        // Bounded, because a very long session with a script-happy player must not grow this without limit.
-        if (usedThisSession.size >= MAX_SESSION_KEYS) {
-            usedThisSession.iterator().let {
-                if (it.hasNext()) {
-                    it.next(); it.remove()
-                }
-            }
-        }
-        usedThisSession += key
+    /** Records that [key] was just run. */
+    fun note(key: String, now: Long) {
+        ran += Ran(key, now)
+        while (ran.size > REMEMBERED) ran.removeFirst()
+    }
+
+    /** Takes back the last [note] of [key], for a command that turned out not to have run. */
+    fun retract(key: String) {
+        val index = ran.indexOfLast { it.key == key }
+        if (index >= 0) ran.removeAt(index)
     }
 
     /** Which phase of the session this is, as [ContextSnapshot.SESSION]'s value. */
     fun phase(): String = when {
-        ticksSinceJoin < JOINED_TICKS -> "joined"
-        ticksSinceJoin < SETTLED_TICKS -> "early"
+        ticks < JOINED_TICKS -> "joined"
+        ticks < SETTLED_TICKS -> "early"
         else -> "settled"
     }
 
@@ -87,5 +94,11 @@ object SessionMemory {
     /** Three minutes, after which one session looks like any other and the feature stops distinguishing. */
     private const val SETTLED_TICKS = 20 * 180
 
-    private const val MAX_SESSION_KEYS = 256
+    /** Ten minutes. Past this, the previous command is something that happened earlier, not something being continued. */
+    private const val ROUTINE_MS = 10L * 60 * 1000
+
+    /** Longer than any island takes to load, and short enough that coming back from a break is a fresh start. */
+    private const val HOP_MS = 45_000L
+
+    private const val REMEMBERED = 8
 }

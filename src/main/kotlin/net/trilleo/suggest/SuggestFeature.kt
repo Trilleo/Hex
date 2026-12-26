@@ -11,15 +11,18 @@ import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfirmActionScreen
 import net.trilleo.feature.Feature
-import net.trilleo.suggest.context.ChatCues
+import net.trilleo.suggest.context.CommandTree
 import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.context.ContextSources
 import net.trilleo.suggest.context.SessionMemory
 import net.trilleo.suggest.model.*
+import net.trilleo.suggest.outcome.RefusalKind
+import net.trilleo.suggest.ui.ContextText
+import net.trilleo.suggest.ui.RefusalText
 import net.trilleo.suggest.ui.gui.SuggestScreen
-import net.trilleo.util.TextClean
 import org.slf4j.LoggerFactory
 import java.util.*
+import kotlin.math.abs
 
 /**
  * Learns which commands the player runs, where and after what, and offers them back in the chat box.
@@ -46,29 +49,29 @@ object SuggestFeature : Feature {
         CommandCatalog.load()
         ModelStore.load()
 
+        CommandParser.literals = CommandTree::literals
+        Ranker.available = CommandTree::knows
+
         // Recording needs no mixin: fabric-message-api fires this for every command the player executes,
         // client commands included, with the leading slash already stripped.
         ClientSendMessageEvents.COMMAND.register { command ->
-            guard("record") { record(command) }
+            guard("record") { SuggestRecorder.sent(command) }
         }
     }
 
     override fun onClientTick(client: Minecraft) {
-        // Outside the master switch, and cheap by construction: one integer increment and one countdown.
+        // Outside the master switch, and cheap by construction: a few comparisons and one countdown.
         // Session history has to keep flowing even while suggestions are off, or switching the feature back
         // on mid-session would leave it predicting from a history with a hole in it.
-        SessionMemory.tick()
+        guard("tick") { SuggestRecorder.tick(client) }
         ModelStore.tick()
     }
 
-    override fun onWorldJoin(client: Minecraft) {
-        SessionMemory.reset()
-        ChatCues.reset()
-    }
+    /** Also every change of island, which on Hypixel is a change of server. [SessionMemory] tells the two apart. */
+    override fun onWorldJoin(client: Minecraft) = guard("join") { SuggestRecorder.joined(client) }
 
     override fun onWorldLeave(client: Minecraft) {
-        SessionMemory.reset()
-        ChatCues.reset()
+        guard("leave") { SuggestRecorder.settle() }
         // The session that just ended is the natural save point, and it is the one moment a hitch cannot be
         // noticed.
         ModelStore.flush()
@@ -79,51 +82,19 @@ object SuggestFeature : Feature {
      * other feature, so refusing to interfere is the only safe contract.
      */
     override fun onChatReceive(message: Component): Boolean {
-        if (SuggestConfig.active) {
-            guard("cue") { ChatCues.offer(TextClean.strip(message.string)) }
-        }
+        guard("chat") { SuggestRecorder.heard(message) }
         return true
     }
 
     override fun onShutdown() {
+        guard("shutdown") { SuggestRecorder.settle() }
         ModelStore.shutdown()
-    }
-
-    // ---- recording -------------------------------------------------------------------------------------
-
-    /**
-     * Folds one sent command into the model.
-     *
-     * The order here is load-bearing. The context snapshot is taken *before*
-     * [SessionMemory.note], so `prev1` names the command before this one rather than this one — get that
-     * backwards and every transition the model learns is a self-loop. And the session history is updated even
-     * when learning is paused, because pausing means "stop writing to the file", not "stop knowing what I just
-     * did".
-     */
-    private fun record(command: String) {
-        if (!SuggestConfig.active) return
-        val parsed = CommandParser.parse(
-            command,
-            blocklist = SuggestConfig.blocklist,
-            learnPlayerNames = SuggestConfig.learnPlayerNames,
-        ) ?: return
-
-        if (SuggestConfig.learning) {
-            val context = ContextSources.snapshot(Minecraft.getInstance())
-            SuggestModel.record(parsed, context, System.currentTimeMillis())
-            ModelStore.markDirty()
-        }
-        // Before the session history moves on, while the chat screen that showed the list is still alive: a
-        // command typed out in full while a list was on screen is a rejection of everything else on it, and
-        // that is a training example as good as a click.
-        SuggestSession.onCommandSent(parsed.key)
-        SessionMemory.note(parsed.key)
     }
 
     /**
      * Runs [block], swallowing anything it throws.
      *
-     * Both callers sit on hooks shared with the rest of the mod — `ClientSendMessageEvents.COMMAND` and the
+     * Its callers sit on hooks shared with the rest of the mod — `ClientSendMessageEvents.COMMAND` and the
      * chat receive event — where a throw would break sending commands or receiving chat for *every* feature,
      * not just this one. The same reasoning [net.trilleo.reminder.ChatMatcher] documents at length: a
      * suggestion that fails to appear is a disappointment, and chat that stops working is a broken game.
@@ -142,36 +113,19 @@ object SuggestFeature : Feature {
         hex.then(
             Commands.literal("suggest")
                 .executes { ctx ->
-                    Commands.feedback(ctx.source, "/hexa suggest stats — what has been learned")
-                    Commands.feedback(ctx.source, "/hexa suggest why <text> — what it would suggest, and why")
-                    Commands.feedback(ctx.source, "/hexa suggest forget <command> — forget one command")
-                    Commands.feedback(ctx.source, "/hexa suggest clear confirm — forget everything")
-                    Commands.feedback(ctx.source, "/hexa suggest pause | resume — stop or start learning")
-                    Commands.feedback(ctx.source, "/hexa suggest dashboard — inspect what has been learned")
+                    HELP.forEach { (usage, what) -> say(ctx.source, "help", usage, tr("help.$what")) }
                     1
                 }
                 .then(Commands.literal("stats").executes { ctx -> stats(ctx.source) })
-                .then(
-                    Commands.literal("why").then(
-                        Commands.argument("text", StringArgumentType.greedyString()).executes { ctx ->
-                            why(ctx.source, StringArgumentType.getString(ctx, "text"))
-                        },
-                    ),
-                )
-                .then(
-                    Commands.literal("forget").then(
-                        Commands.argument("command", StringArgumentType.greedyString()).executes { ctx ->
-                            forget(ctx.source, StringArgumentType.getString(ctx, "command"))
-                        },
-                    ),
-                )
+                .then(withLine("why", "text", ::why))
+                .then(withLine("forget", "command", ::forget))
+                .then(Commands.literal("refused").executes { ctx -> refused(ctx.source) })
+                .then(withLine("allow", "command", ::allow))
+                .then(withLine("refuse", "command", ::refuse))
                 .then(
                     Commands.literal("clear")
                         .executes { ctx ->
-                            Commands.error(
-                                ctx.source,
-                                "This forgets every command Hex has learned. Run /hexa suggest clear confirm to go ahead.",
-                            )
+                            Commands.error(ctx.source, tr("clear.warning"))
                             0
                         }
                         .then(Commands.literal("confirm").executes { ctx -> clear(ctx.source) }),
@@ -189,99 +143,136 @@ object SuggestFeature : Feature {
         )
     }
 
+    /** Usage, which is typed as it stands, and what its explanation is called in the language files. */
+    private val HELP = listOf(
+        "/hexa suggest stats" to "stats",
+        "/hexa suggest why <text>" to "why",
+        "/hexa suggest forget <command>" to "forget",
+        "/hexa suggest refused" to "refused",
+        "/hexa suggest allow <command>" to "allow",
+        "/hexa suggest refuse <command>" to "refuse",
+        "/hexa suggest clear confirm" to "clear",
+        "/hexa suggest pause | resume" to "pause",
+        "/hexa suggest dashboard" to "dashboard",
+    )
+
+    /** A subcommand taking the rest of the line, handed over lower-cased and without its slash. */
+    private fun withLine(
+        name: String,
+        argument: String,
+        run: (FabricClientCommandSource, String) -> Int,
+    ): LiteralArgumentBuilder<FabricClientCommandSource> = Commands.literal(name).then(
+        Commands.argument(argument, StringArgumentType.greedyString()).executes { ctx ->
+            val line = StringArgumentType.getString(ctx, argument).trim().removePrefix("/").trim()
+            run(ctx.source, line.lowercase(Locale.ROOT))
+        },
+    )
+
+    private fun tr(key: String, vararg args: Any): Component = Component.translatable("hex.suggest.chat.$key", *args)
+
+    private fun say(source: FabricClientCommandSource, key: String, vararg args: Any) =
+        Commands.feedback(source, tr(key, *args))
+
+    private fun number(value: Double, format: String = "%.1f"): String = String.format(Locale.ROOT, format, value)
+
     private fun stats(source: FabricClientCommandSource): Int {
         val summary = SuggestModel.summary(System.currentTimeMillis())
         if (summary.keys == 0) {
-            Commands.feedback(
-                source,
-                "Nothing learned yet — run a few commands and check back. " +
-                        "${CommandCatalog.size} command(s) are suggested from the bundled catalogue meanwhile.",
-            )
+            say(source, "stats.empty", CommandCatalog.size)
             return 1
         }
-        Commands.feedback(
-            source,
-            "${summary.keys} command line(s) across ${summary.names} command(s), " +
-                    "${String.format(Locale.ROOT, "%.1f", summary.observations)} weighted uses, " +
-                    "${summary.trainingSteps} training step(s).",
-        )
-        summary.top.forEach { (key, weight) ->
-            Commands.feedback(source, "  /$key — ${String.format(Locale.ROOT, "%.1f", weight)}")
-        }
-        if (!SuggestConfig.learning) Commands.feedback(source, "Learning is paused.")
+        say(source, "stats", summary.keys, summary.names, number(summary.observations), summary.trainingSteps)
+        summary.top.forEach { (key, weight) -> say(source, "stats.line", "/$key", number(weight)) }
+        if (summary.refused > 0) say(source, "stats.refused", summary.refused)
+        if (!SuggestConfig.learning) say(source, "stats.paused")
         return 1
     }
 
     /**
-     * Prints what the ranker would suggest for [raw], and the arithmetic behind the leader.
+     * Prints what the ranker would suggest for [typed], and the arithmetic behind the leader.
      *
      * This exists as a command rather than only as a screen because it is the tool for the question "why on
      * earth did it offer me that", and that question is always asked *in* chat, about something that just
      * happened, with the context still live. Opening a menu to ask it would change the answer.
      */
-    private fun why(source: FabricClientCommandSource, raw: String): Int {
-        val typed = raw.trim().removePrefix("/")
+    private fun why(source: FabricClientCommandSource, typed: String): Int {
         val now = System.currentTimeMillis()
         val context = ContextSources.snapshot(source.client)
         val ranked = Ranker.rank(typed, context, limit = SuggestConfig.settings.rows, now = now)
 
+        SuggestModel.refusal(typed, context[ContextSnapshot.SERVER], now)?.let { entry ->
+            say(source, "why.refused", "/$typed", RefusalText.reason(entry))
+        }
         if (ranked.isEmpty()) {
-            Commands.feedback(source, "Nothing to suggest for \"/$typed\" yet.")
+            say(source, "why.nothing", "/$typed")
             return 1
         }
 
-        Commands.feedback(
-            source,
-            "Context: $context".take(MAX_LINE),
-        )
         ranked.forEachIndexed { index, candidate ->
-            Commands.feedback(
-                source,
-                "${index + 1}. /${candidate.key} — ${String.format(Locale.ROOT, "%.2f", candidate.score)}",
-            )
+            say(source, "why.row", index + 1, "/${candidate.text}", number(candidate.score, "%.2f"))
         }
 
         val best = Ranker.explain(ranked.first(), ranked, context, now)
-        Commands.feedback(
-            source,
-            "Why /${best.key} (${String.format(Locale.ROOT, "%.0f%%", best.probability * 100)} confident):",
-        )
-        best.terms.filter { kotlin.math.abs(it.contribution) > 0.005 }.forEach { term ->
-            Commands.feedback(
-                source,
-                "  ${term.name}: ${String.format(Locale.ROOT, "%+.2f", term.contribution)}" +
-                        " (${String.format(Locale.ROOT, "%.2f", term.value)} × ${
-                            String.format(
-                                Locale.ROOT,
-                                "%.2f",
-                                term.weight
-                            )
-                        })",
+        say(source, "why.leader", "/${ranked.first().text}", number(best.probability * 100, "%.0f%%"))
+        best.terms.filter { abs(it.contribution) > 0.005 }.forEach { term ->
+            say(
+                source, "why.term", Component.translatable(Weights.labelKey(term.signal)),
+                number(term.contribution, "%+.2f"), number(term.value, "%.2f"), number(term.weight, "%.2f"),
             )
         }
-        best.routine?.let { Commands.feedback(source, "  routine: $it") }
+        best.routine?.let { (first, second) -> say(source, "why.routine", "/$first", "/$second") }
         best.context.take(TOP_CONTEXT).forEach { (feature, value) ->
-            val label = ContextSnapshot.LABELS[feature] ?: feature
-            Commands.feedback(source, "  · $label: ${String.format(Locale.ROOT, "%+.2f", value)}")
+            say(
+                source, "why.context", Component.translatable(ContextSnapshot.labelKey(feature)),
+                ContextText.value(feature, context[feature]), number(value, "%+.2f"),
+            )
         }
         return 1
     }
 
-    private fun forget(source: FabricClientCommandSource, raw: String): Int {
-        val wanted = raw.trim().removePrefix("/").lowercase(Locale.ROOT)
-        if (wanted.isEmpty()) {
-            Commands.error(source, "Name a command to forget.")
-            return 0
-        }
+    private fun forget(source: FabricClientCommandSource, wanted: String): Int {
         // The exact line first, then the command and everything under it — so `forget warp dungeon_hub`
         // removes one destination and `forget warp` removes the lot, which is what each phrasing means.
-        val removed = if (SuggestModel.forget(wanted)) 1 else SuggestModel.forgetCommand(wanted)
+        val removed = if (' ' in wanted && SuggestModel.forget(wanted)) 1 else SuggestModel.forgetCommand(wanted)
         if (removed == 0) {
-            Commands.error(source, "Nothing learned about /$wanted.")
+            Commands.error(source, tr("forget.nothing", "/$wanted"))
             return 0
         }
         ModelStore.saveNow()
-        Commands.feedback(source, "Forgot $removed entr${if (removed == 1) "y" else "ies"} for /$wanted.")
+        say(source, "forget.done", removed, "/$wanted")
+        return 1
+    }
+
+    private fun refused(source: FabricClientCommandSource): Int {
+        val lines = SuggestModel.refusals(System.currentTimeMillis()).filter { it.hidden }
+        if (lines.isEmpty()) {
+            say(source, "refused.none")
+            return 1
+        }
+        say(source, "refused.count", lines.size)
+        lines.take(TOP_REFUSED).forEach { line ->
+            val fix = line.entry.fix
+            if (fix == null) say(source, "refused.line", "/${line.line}", RefusalText.reason(line.entry))
+            else say(source, "refused.line_fix", "/${line.line}", RefusalText.reason(line.entry), "/$fix")
+        }
+        if (lines.size > TOP_REFUSED) say(source, "refused.more", lines.size - TOP_REFUSED)
+        return 1
+    }
+
+    private fun allow(source: FabricClientCommandSource, line: String): Int {
+        if (!SuggestModel.allow(line)) {
+            Commands.error(source, tr("allow.nothing", "/$line"))
+            return 0
+        }
+        ModelStore.saveNow()
+        say(source, "allow.done", "/$line")
+        return 1
+    }
+
+    private fun refuse(source: FabricClientCommandSource, line: String): Int {
+        SuggestModel.refuse(line, SuggestModel.EVERYWHERE, RefusalKind.BY_HAND, System.currentTimeMillis())
+        ModelStore.saveNow()
+        say(source, "refuse.done", "/$line")
         return 1
     }
 
@@ -291,17 +282,14 @@ object SuggestFeature : Feature {
         // nothing, but a wipe that left a trained blend behind would be a wipe in name only.
         Weights.reset()
         ModelStore.saveNow()
-        Commands.feedback(source, "Forgot every learned command. Your settings are untouched.")
+        say(source, "clear.done")
         return 1
     }
 
     private fun setLearning(source: FabricClientCommandSource, learning: Boolean): Int {
         SuggestConfig.settings.learning = learning
         SuggestConfig.save()
-        Commands.feedback(
-            source,
-            if (learning) "Learning resumed." else "Learning paused — suggestions still work, nothing new is recorded.",
-        )
+        say(source, if (learning) "resumed" else "paused")
         return 1
     }
 
@@ -338,6 +326,25 @@ object SuggestFeature : Feature {
             default = true,
             get = { SuggestConfig.nextCommand },
             set = { SuggestConfig.settings.nextCommand = it; SuggestConfig.save() },
+        )
+
+        toggle(
+            "history_arrows",
+            default = true,
+            get = { SuggestConfig.historyArrows },
+            set = { SuggestConfig.settings.historyArrows = it; SuggestConfig.save() },
+        )
+        toggle(
+            "history_search",
+            default = true,
+            get = { SuggestConfig.historySearch },
+            set = { SuggestConfig.settings.historySearch = it; SuggestConfig.save() },
+        )
+        toggle(
+            "did_you_mean",
+            default = true,
+            get = { SuggestConfig.didYouMean },
+            set = { SuggestConfig.settings.didYouMean = it; SuggestConfig.save() },
         )
 
         slider(
@@ -411,9 +418,9 @@ object SuggestFeature : Feature {
         ),
     )
 
-    /** Chat wraps rather than truncates, and a full context snapshot is longer than anyone wants to read. */
-    private const val MAX_LINE = 220
-
     /** How many context features the `why` command names before it stops being an explanation. */
     private const val TOP_CONTEXT = 4
+
+    /** How many refused lines chat gets before it is the dashboard's job. */
+    private const val TOP_REFUSED = 10
 }

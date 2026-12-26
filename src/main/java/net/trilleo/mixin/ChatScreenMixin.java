@@ -1,5 +1,6 @@
 package net.trilleo.mixin;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
@@ -40,6 +41,9 @@ public abstract class ChatScreenMixin {
     @Shadow
     private CommandSuggestions commandSuggestions;
 
+    @Shadow
+    private int historyPos;
+
     @Inject(method = "init", at = @At("TAIL"))
     private void hex$openSuggestions(CallbackInfo ci) {
         SuggestSession.INSTANCE.open(this.input, this.commandSuggestions);
@@ -61,6 +65,21 @@ public abstract class ChatScreenMixin {
         }
     }
 
+    /**
+     * Brackets vanilla's walk through sent messages. It writes the recalled line into the box the same way typing does,
+     * and {@code onEdited} cannot tell the two apart, so this is what does.
+     */
+    @Inject(method = "moveInHistory", at = @At("HEAD"))
+    private void hex$historyStep(int dir, CallbackInfo ci) {
+        SuggestSession.INSTANCE.historyStep();
+    }
+
+    @Inject(method = "moveInHistory", at = @At("RETURN"))
+    private void hex$historyStepped(int dir, CallbackInfo ci) {
+        SuggestSession.INSTANCE.historyStepped(
+                this.historyPos == Minecraft.getInstance().gui.hud.getChat().getRecentChat().size());
+    }
+
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void hex$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (SuggestSession.INSTANCE.mouseClicked(event)) {
@@ -71,14 +90,14 @@ public abstract class ChatScreenMixin {
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     private void hex$mouseScrolled(
             double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
-        if (SuggestSession.INSTANCE.mouseScrolled(scrollY)) {
+        if (SuggestSession.INSTANCE.mouseScrolled(mouseX, mouseY, scrollY)) {
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void hex$draw(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-        SuggestSession.INSTANCE.draw(extractor);
+        SuggestSession.INSTANCE.draw(extractor, mouseX, mouseY);
     }
 
     @Inject(method = "removed", at = @At("TAIL"))

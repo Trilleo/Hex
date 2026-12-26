@@ -5,8 +5,10 @@ import net.trilleo.config.JsonConfig
 import net.trilleo.suggest.SuggestConfig
 import net.trilleo.suggest.model.ModelStore.CLEAN
 import net.trilleo.suggest.model.ModelStore.DEBOUNCE_TICKS
+import net.trilleo.suggest.outcome.RefusalKind
 import net.trilleo.util.AtomicWrite
 import org.slf4j.LoggerFactory
+import java.nio.file.Files
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -53,7 +55,7 @@ object ModelStore {
     @Volatile
     private var ticksUntilSave: Int = CLEAN
 
-    /** Set when the model on disk is known to be unusable, so a later save does not overwrite a good file. */
+    /** Set when the model on disk is one this build cannot read, so a later save does not overwrite a good file. */
     @Volatile
     private var refusedFile: Boolean = false
 
@@ -66,6 +68,7 @@ object ModelStore {
      */
     fun load() {
         val loaded = json.load()
+        if (loaded.version < SuggestModel.VERSION) migrate(loaded)
         if (!SuggestModel.normalize(loaded)) {
             refusedFile = true
             LOGGER.warn(
@@ -76,6 +79,33 @@ object ModelStore {
             return
         }
         SuggestModel.adopt(loaded)
+    }
+
+    /**
+     * Brings an older file up to date, keeping a copy of it as it was.
+     *
+     * The copy is what makes going back to the older Hex possible, since that one will refuse the new file. An
+     * existing copy is never replaced: it can only be the same file, or an earlier and more original one.
+     */
+    private fun migrate(model: ModelData) {
+        val from = model.version
+        runCatching {
+            val live = json.fileIn(json.defaultDir())
+            val copy = live.resolveSibling("model.v$from.json")
+            if (Files.exists(live) && !Files.exists(copy)) Files.copy(live, copy)
+        }.onFailure { LOGGER.warn("Could not keep a copy of the version {} command-suggestion model", from, it) }
+
+        // Null collections have to be repaired before anything walks them.
+        SuggestModel.normalize(model)
+        val report = ModelMigration.migrate(
+            model, CommandCatalog.lexicon, CommandCatalog.automatic, System.currentTimeMillis(),
+        )
+        // Counts only. The lines themselves are what the player types, and logs get pasted into bug reports.
+        LOGGER.info(
+            "Updated the command-suggestion model from version {}: {} line(s) kept, {} merged, {} dropped, {} set aside as likely typos",
+            from, model.keys.size, report.merged, report.dropped, report.suspects.size,
+        )
+        markDirty()
     }
 
     /** Note that the model changed; the write lands once [DEBOUNCE_TICKS] ticks pass without another change. */
@@ -161,22 +191,39 @@ object ModelStore {
                 capBy(values, MAX_CTX_VALUES) { it.value(now, halfLife) }
             }
             stat.ctx.entries.removeAll { it.value.isEmpty() }
+            if (stat.hot.negligible(now, SuggestModel.HOT_HALF_LIFE_MS)) stat.hot = Counter()
         }
 
         model.marginals.values.forEach { values ->
             values.entries.removeAll { it.value.negligible(now, halfLife) }
         }
         model.marginals.entries.removeAll { it.value.isEmpty() }
+        model.marginals.forEach { (feature, values) ->
+            if (values.size <= MAX_MARGINALS) return@forEach
+            capBy(values, MAX_MARGINALS) { it.value(now, halfLife) }
+            // A line's own count means nothing without the total it is a share of, so the two go together.
+            model.keys.values.forEach { it.ctx[feature]?.keys?.retainAll(values.keys) }
+        }
 
         model.joint.values.forEach { nexts ->
             nexts.entries.removeAll { it.value.negligible(now, halfLife) }
         }
         model.joint.entries.removeAll { it.value.isEmpty() }
 
+        model.refused.values.forEach { lines ->
+            // Twice the time a refusal is held against a line, so one that comes up again is still recognised.
+            lines.values.removeAll { now - it.at > 2 * (RefusalKind.of(it.kind)?.hideMs ?: 0L) }
+            if (lines.size > MAX_REFUSED) {
+                lines.entries.sortedBy { it.value.at }.take(lines.size - MAX_REFUSED).map { it.key }
+                    .forEach { lines.remove(it) }
+            }
+        }
+        model.refused.entries.removeAll { it.value.isEmpty() }
+
         if (model.keys.size > MAX_KEYS) {
             val doomed = model.keys.entries
                 .asSequence()
-                .filter { !it.value.pinned }
+                .filter { !it.value.pinned && !it.value.blocked }
                 .sortedBy { it.value.count.value(now, halfLife) }
                 .take(model.keys.size - MAX_KEYS)
                 .map { it.key }
@@ -213,7 +260,13 @@ object ModelStore {
     /** Per feature, per key. Beyond a dozen values a context feature is not describing a habit any more. */
     private const val MAX_CTX_VALUES = 12
 
+    /** Per feature, over all keys. Held items and spots are the ones that grow, by a handful a day at most. */
+    private const val MAX_MARGINALS = 2000
+
     private const val MAX_JOINT = 2000
+
+    /** Per server. */
+    private const val MAX_REFUSED = 500
 
     private const val SHUTDOWN_WAIT_SECONDS = 3L
 }

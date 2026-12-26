@@ -37,6 +37,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `trilleo-account.json` | Your trilleo.net link token — **keep it private**, never share this file           | ❌ never                         |
 | `reminder_state.json` | Every reminder's live countdown                                                    | ❌ per installation              |
 | `suggest/model.json`  | What command suggestions has learned                                               | ❌ per installation              |
+| `suggest/model.v1.json` | What an older Hex had learned, kept from before the upgrade. Safe to delete        | ❌ per installation              |
 | `notebook/index.json` | A summary of your [notes](Notebook), so the list opens without reading them all    | ❌ per installation              |
 | `notebook/notes/`     | One `.md` file per note — **the notes themselves**                                 | ❌ per installation              |
 | `world_cache.json`    | [World cache](World-Cache) settings                                                | ❌ per installation              |
