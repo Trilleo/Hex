@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Version 1.15.0
+
 ### New Features
 
 #### Live Skyblock Data
