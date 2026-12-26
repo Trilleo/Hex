@@ -3,6 +3,15 @@ package net.trilleo.suggest.model
 import net.trilleo.suggest.context.ContextSnapshot
 
 /**
+ * One way of writing what follows a command.
+ *
+ * @property form as someone might type it, lower-cased. May hold spaces: `crystal hollows`.
+ * @property target how the command wants it: `crystals`.
+ * @property right whether the command takes [form] as it stands.
+ */
+class Argument(val form: String, val target: String, val right: Boolean)
+
+/**
  * What is known about a server's commands before the player has typed any.
  *
  * An interface so that the ranking can be tested, and can run, without the bundled catalogue. [CommandCatalog] is the
@@ -35,6 +44,15 @@ interface Lexicon {
 
     /** Lines that answer what chat has just said, for a chat cue's tag. */
     fun answers(cue: String): Collection<String>
+
+    /** Everything known to come straight after a command's name, and the ways people get it wrong. */
+    fun arguments(name: String): Collection<Argument> = emptyList()
+
+    /** Whether the command goes somewhere, so that everything after its name is the name of one place. */
+    fun travels(name: String): Boolean = false
+
+    /** Whether a player's name may stand where [name]'s subcommand would: `/party Notch`. */
+    fun takesNames(name: String): Boolean = false
 
     fun knows(key: String): Boolean = key in lines
 

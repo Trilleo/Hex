@@ -123,6 +123,9 @@ appears — just in the right place in the list. The Skyblock commands Hex ships
 
 ## Wrong commands and typos
 
+To have a mistyped command corrected before you send it, see [Chat corrections](Chat-Corrections). This section is about
+what happens to a wrong command that was sent.
+
 Hex waits for the server's answer before it learns a command. If the answer is an error, the command is held back
 instead: not learned, and not suggested, even when the server's own list offers it.
 
@@ -197,6 +200,7 @@ All in the **Command Suggestions** tab of `/hexa config`:
 | **List length**            | How many rows the list shows                                                                                                                                                                     |
 | **Inline threshold**       | How confident a guess must be before it is written ahead of your cursor                                                                                                                          |
 | **Adapts**                 | How fast old habits fade. *Quickly* suits play that changes week to week; *slowly* suits a settled routine                                                                                       |
+| **Correct …**, **Correction …** | See [Chat corrections](Chat-Corrections)                                                                                                                                                    |
 | **Accept with**            | Tab, the right arrow, or either                                                                                                                                                                  |
 | **Suggest known commands** | Hex ships knowing the common Skyblock commands so your first session is not blank. Your own use overtakes that within a few dozen commands; switch it off to start from a completely clean slate |
 | **Learn player names**     | Off means the recipient of a `/msg` is not recorded either                                                                                                                                       |
@@ -215,4 +219,5 @@ Turn the feature off and the chat box behaves **exactly as vanilla** again, serv
 /hexa suggest refuse <command>  — keep a command out of the suggestions
 /hexa suggest clear confirm     — forget everything (settings are kept)
 /hexa suggest pause | resume    — stop or start learning
+/hexa suggest words             — the words chat corrections leave alone
 ```

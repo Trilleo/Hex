@@ -16,6 +16,7 @@ import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.context.ContextSources
 import net.trilleo.suggest.context.OnlinePlayers
 import net.trilleo.suggest.context.SessionMemory
+import net.trilleo.suggest.correct.ChatFixes
 import net.trilleo.suggest.model.*
 import net.trilleo.suggest.outcome.RefusalKind
 import net.trilleo.suggest.ui.ContextText
@@ -60,7 +61,9 @@ object SuggestFeature : Feature {
         // client commands included, with the leading slash already stripped.
         ClientSendMessageEvents.COMMAND.register { command ->
             guard("record") { SuggestRecorder.sent(command) }
+            FixSession.sent(command)
         }
+        ClientSendMessageEvents.CHAT.register(FixSession::sent)
     }
 
     override fun onClientTick(client: Minecraft) {
@@ -140,6 +143,12 @@ object SuggestFeature : Feature {
                         }
                         .then(Commands.literal("confirm").executes { ctx -> clear(ctx.source) }),
                 )
+                .then(
+                    Commands.literal("words")
+                        .executes { ctx -> words(ctx.source) }
+                        .then(withLine("add", "word", ::addWord))
+                        .then(withLine("remove", "word", ::removeWord)),
+                )
                 .then(Commands.literal("pause").executes { ctx -> setLearning(ctx.source, false) })
                 .then(Commands.literal("resume").executes { ctx -> setLearning(ctx.source, true) })
                 // Deferred: opening a screen mid-command is undone when the chat screen that ran it closes.
@@ -161,6 +170,8 @@ object SuggestFeature : Feature {
         "/hexa suggest refused" to "refused",
         "/hexa suggest allow <command>" to "allow",
         "/hexa suggest refuse <command>" to "refuse",
+        "/hexa suggest words" to "words",
+        "/hexa suggest words add | remove <word>" to "words_change",
         "/hexa suggest clear confirm" to "clear",
         "/hexa suggest pause | resume" to "pause",
         "/hexa suggest dashboard" to "dashboard",
@@ -286,6 +297,30 @@ object SuggestFeature : Feature {
         return 1
     }
 
+    private fun words(source: FabricClientCommandSource): Int {
+        val words = SuggestConfig.ownWords.sorted()
+        if (words.isEmpty()) say(source, "words.none") else say(source, "words", words.size, words.joinToString(", "))
+        return 1
+    }
+
+    private fun addWord(source: FabricClientCommandSource, word: String): Int {
+        if (!SuggestConfig.addWord(word)) {
+            Commands.error(source, tr("words.known", word))
+            return 0
+        }
+        say(source, "words.added", word)
+        return 1
+    }
+
+    private fun removeWord(source: FabricClientCommandSource, word: String): Int {
+        if (!SuggestConfig.removeWord(word)) {
+            Commands.error(source, tr("words.unknown", word))
+            return 0
+        }
+        say(source, "words.removed", word)
+        return 1
+    }
+
     private fun clear(source: FabricClientCommandSource): Int {
         SuggestModel.clear()
         // Explicit rather than incidental: replacing the model object already makes Weights re-read and find
@@ -355,6 +390,35 @@ object SuggestFeature : Feature {
             default = true,
             get = { SuggestConfig.didYouMean },
             set = { SuggestConfig.settings.didYouMean = it; SuggestConfig.save() },
+        )
+
+        toggle(
+            "fix_commands",
+            default = true,
+            get = { SuggestConfig.fixCommands },
+            set = { SuggestConfig.settings.fixCommands = it; SuggestConfig.save() },
+        )
+        enum(
+            "fix_chat",
+            default = ChatFixes.MISTAKES,
+            get = { SuggestConfig.fixChat },
+            set = { SuggestConfig.settings.fixChat = it; SuggestConfig.save() },
+        )
+        keybind(
+            "fix_key",
+            default = SuggestConfig.DEFAULT_FIX_KEY,
+            get = { SuggestConfig.fixKey },
+            set = { SuggestConfig.settings.fixKey = it; SuggestConfig.save() },
+        )
+        slider(
+            "fix_certainty",
+            min = SuggestConfig.CERTAINTY_MIN,
+            max = SuggestConfig.CERTAINTY_MAX,
+            step = 0.01,
+            default = SuggestConfig.DEFAULT_CERTAINTY,
+            get = { SuggestConfig.settings.fixCertainty },
+            set = { SuggestConfig.settings.fixCertainty = it; SuggestConfig.markDirty() },
+            format = { String.format(Locale.ROOT, "%.0f%%", it * 100) },
         )
 
         slider(

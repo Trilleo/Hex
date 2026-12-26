@@ -40,6 +40,7 @@
 - [Share to chat](Share-to-Chat)
 - [Notebook](Notebook)
 - [Command suggestions](Command-Suggestions)
+- [Chat corrections](Chat-Corrections)
 - [trilleo.net sync](Trilleo-Sync)
 - [Privacy mode](Privacy-Mode)
 - [Languages](Languages)

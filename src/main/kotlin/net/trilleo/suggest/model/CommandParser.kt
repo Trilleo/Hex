@@ -155,6 +155,19 @@ object CommandParser {
         return ParsedCommand(name, key.toString(), truncated, text.toString(), line.trim())
     }
 
+    /**
+     * Which argument a message to other people begins at, counting from 0, or null when the command sends none.
+     *
+     * Narrower than [SlotKind.TEXT], which is anything that must not be learned: the end of `/viewrecipe` is an item,
+     * and correcting its spelling as though it were a sentence would break it.
+     */
+    fun messageAt(name: String, firstArg: String?): Int? {
+        val sub = firstArg?.lowercase(Locale.ROOT)
+        if (name !in MESSAGES && "$name $sub" !in MESSAGES) return null
+        val slots = layoutOf(name, sub) ?: return null
+        return slots.indexOf(SlotKind.TEXT).takeIf { it >= 0 }
+    }
+
     /** The slot argument number [index] of a line fills, counting from 0, or null when nothing describes the command. */
     fun slotAt(name: String, firstArg: String?, index: Int): SlotKind? {
         val slots = layoutOf(name.lowercase(Locale.ROOT), firstArg) ?: return null
@@ -192,6 +205,11 @@ object CommandParser {
     }
 
     private val WHITESPACE = Regex("\\s+")
+
+    private val MESSAGES = setOf(
+        "msg", "m", "w", "t", "whisper", "tell", "message", "r", "reply", "pc", "ac", "gc", "oc", "sc", "me", "say",
+        "shout", "party chat", "p chat", "guild chat", "g chat", "coop chat",
+    )
 
     /** What an enumerable argument may look like: one token of identifier characters, and not an essay. */
     private val IDENTIFIER = Regex("^[A-Za-z0-9_.:#\\-]{1,32}$")

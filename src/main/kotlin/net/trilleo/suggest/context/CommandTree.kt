@@ -6,6 +6,7 @@ import com.mojang.brigadier.tree.LiteralCommandNode
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.minecraft.client.Minecraft
+import net.trilleo.suggest.correct.Outline
 
 /**
  * What the game itself knows about commands: those the server has announced, and those other mods have added.
@@ -14,7 +15,7 @@ import net.minecraft.client.Minecraft
  * tree may still be real, and only the server's answer settles it. A mod's own commands are different: they run here, so
  * whether a line is one can be known before it is sent.
  */
-object CommandTree {
+object CommandTree : Outline {
 
     /** What this client will do with a line. */
     enum class Verdict {
@@ -50,16 +51,27 @@ object CommandTree {
     fun isClient(name: String): Boolean = ClientCommands.getActiveDispatcher()?.root?.getChild(name) != null
 
     /** Whether anyone, the server or a mod, says there is a command called [name]. */
-    fun knows(name: String): Boolean = isClient(name) || serverRoot()?.getChild(name) != null
+    override fun knows(name: String): Boolean = isClient(name) || serverRoot()?.getChild(name) != null
 
     /** The name of every command the server or a mod has announced. */
-    fun names(): List<String> =
+    override fun names(): List<String> =
         (serverRoot()?.children.orEmpty() + ClientCommands.getActiveDispatcher()?.root?.children.orEmpty())
             .map { it.name }
 
     /** How many of the words after the command are fixed words of it. See [net.trilleo.suggest.model.CommandParser.literals]. */
     fun literals(tokens: List<String>): Int =
         maxOf(depth(ClientCommands.getActiveDispatcher()?.root, tokens), depth(serverRoot(), tokens))
+
+    override fun choices(path: List<String>): Collection<String>? {
+        val name = path.firstOrNull() ?: return null
+        var node: CommandNode<*> = (if (isClient(name)) ClientCommands.getActiveDispatcher()?.root else serverRoot()) ?: return null
+        path.forEach { word ->
+            node = node.getChild(word)?.takeIf { it is LiteralCommandNode<*> } ?: return null
+            node = node.redirect ?: node
+        }
+        return node.children.takeIf { children -> children.isNotEmpty() && children.all { it is LiteralCommandNode<*> } }
+            ?.map { it.name }
+    }
 
     private fun depth(root: CommandNode<*>?, tokens: List<String>): Int {
         var node = root ?: return 0

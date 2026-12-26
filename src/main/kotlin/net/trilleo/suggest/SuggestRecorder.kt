@@ -68,6 +68,7 @@ object SuggestRecorder : CommandLedger.Sink {
         val now = System.currentTimeMillis()
         val line = TextClean.strip(message.string)
         ChatCues.offer(line)
+        FixSession.heard(line)
         if (ChatChannels.of(line) == null) offersIn(message) { ChatOffers.accept(it, now) }
         SuggestSession.invalidate()
 

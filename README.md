@@ -58,6 +58,8 @@ Hex runs entirely on your client — it never needs to be installed on a server.
 - **Command suggestions** — learns the commands you use and completes them in chat, ranked by where you are, what you
   are holding and what you just ran, and leaves out typos and commands the server refused. All on your machine; message
   text is never recorded.
+- **Chat corrections** — spots typos and wrong words in commands and messages as you type, and one key puts the fix in.
+  Leaves player names and Skyblock words alone.
 - **trilleo.net sync** — uploads your attribute levels and Hunting Box to your
   [trilleo.net](https://www.trilleo.net) account, per profile, as you syphon shards or after you close the menu.
 - **Auto-update** — Hex downloads new [releases](https://github.com/Trilleo/Hex/releases) itself and applies them on
@@ -130,3 +132,6 @@ To launch a development client:
 ## License
 
 Hex is released into the public domain under [CC0 1.0](LICENSE).
+
+The English word list behind chat corrections is derived from [SCOWL](http://wordlist.aspell.net) by Kevin Atkinson and
+keeps [its own licence](src/main/resources/assets/hex/suggest/words.LICENSE.txt).

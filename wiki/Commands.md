@@ -264,10 +264,13 @@ then by prefix — so `/hexa note open mining` finds "Mining routes":
 /hexa suggest clear confirm       — forget everything (settings are kept)
 /hexa suggest pause               — keep the suggestions, record nothing new
 /hexa suggest resume              — start learning again
+/hexa suggest words               — list the words you added for chat corrections to leave alone
+/hexa suggest words add <word>    — never correct a word
+/hexa suggest words remove <word> — let it be corrected again
 ```
 
 `/hexa suggest clear` without `confirm` refuses and tells you what it would have done — it is not undoable. See
-[Command suggestions](Command-Suggestions).
+[Command suggestions](Command-Suggestions) and, for `words`, [Chat corrections](Chat-Corrections).
 
 ## trilleo.net sync
 

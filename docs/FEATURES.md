@@ -1349,6 +1349,53 @@ All in the **Command Suggestions** tab of `/hexa config`:
 
 Turn the feature off and the chat box behaves exactly as vanilla again, server tab-completion included.
 
+## Chat corrections
+
+Hex spots typos and mistakes in the chat box while you type, in commands and in messages, and offers the corrected line.
+Nothing is changed unless you press the key, and nothing is ever sent for you. Messages are checked on your own computer
+and never stored.
+
+When Hex is sure something is wrong, the word gets a wavy underline, red for a word or command that doesn't exist and blue
+for a real word in the wrong place, and the corrected line appears above the chat box with the changes in green. Press
+**backtick** (the key above **Tab**) or click it to put it in. Pressing the key again before typing anything else takes it
+out. With nothing to correct, the key types its normal character. The word you are typing is left alone until you finish it
+or pause for a moment, and a correction you ignore by sending the line anyway isn't offered again until you restart the
+game.
+
+### What it corrects
+
+- **Commands**: a mistyped command (`/wrap hub`), a warp or subcommand that doesn't exist (`/warp dungoen_hub`), a place by
+  its name instead of its warp (`/warp crystal hollows`), a missing space (`/warphub`), and a missing or mistyped slash
+  (`warp hub`, `.warp hub`). It goes by the Skyblock commands Hex ships with, the ones the server and your mods announce,
+  and the ones it has learned from you. On other servers than Hypixel, the shipped ones don't count.
+- **Spelling**: `teh` and `becuase`, in ordinary chat and in the text of `/pc`, `/gc`, `/msg` and the like.
+- **Wrong words**: `should of`, `your welcome`, `better then mine`, `a easy boss`, a word typed twice.
+
+### What it leaves alone
+
+- **Player names**, spelled right or not, in messages and in commands. Hex never guesses which player you meant.
+- **Skyblock words**, and misspelled ones too. Items, mobs, places and the community's abbreviations are built in, and Hex
+  picks up the names and lore of what you carry and wear, the scoreboard, the player list and the server's announcements
+  until you close the game.
+- **Casual typing**: `im`, `dont`, `u`, `lol`, `nooooo`, no capitals.
+- **Other languages.** Only English is corrected, and a message mostly made of words Hex doesn't know is left alone.
+
+`/hexa suggest words add <word>` makes Hex leave a word of yours alone, `/hexa suggest words remove <word>` undoes that,
+and `/hexa suggest words` lists them.
+
+### Settings
+
+In the **Command Suggestions** tab of `/hexa config`. With **Enabled** off there, corrections are off as well.
+
+- **Correct commands** — on by default.
+- **Correct messages** — **Off**, **Spelling** only, **Clear mistakes** (the default: spelling and wrong words), or
+  **Apostrophes too**, which also turns `dont` into `don't` and `i` into `I`.
+- **Correction key** — backtick by default.
+- **Correction threshold** — how sure Hex must be, 90% by default. Higher means fewer corrections, and fewer wrong ones.
+
+The English dictionary is [SCOWL](http://wordlist.aspell.net) by Kevin Atkinson. It is part of the mod, so nothing is
+downloaded.
+
 ## trilleo.net sync
 
 Hex can upload your **attribute levels** and your **Hunting Box** to your [trilleo.net](https://www.trilleo.net)

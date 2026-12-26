@@ -220,6 +220,10 @@ class Catalogue(file: CatalogFile) : Lexicon {
     private val servers = file.servers.mapTo(HashSet(), Servers::canonical)
     private val answers = HashMap<String, List<String>>()
 
+    /** What follows each command, by command. See [arguments]. */
+    private val following = HashMap<String, List<Argument>>()
+    private val travelling = HashSet<String>()
+
     /** `substring -> kind`, scanned linearly; a handful of entries, checked once per context snapshot. */
     private val itemKinds: List<Pair<String, String>>
 
@@ -258,6 +262,8 @@ class Catalogue(file: CatalogFile) : Lexicon {
                     }
                 }
                 command.open.forEach { open += "$called ${CommandCatalog.fold(it)}" }
+                following[called] = following(command)
+                if (command.places.isNotEmpty()) travelling += called
             }
         }
         lines = spelled
@@ -315,6 +321,35 @@ class Catalogue(file: CatalogFile) : Lexicon {
         servers.isEmpty() || !context.known(ContextSnapshot.SERVER) || context.known(ContextSnapshot.ISLAND) ||
                 context[ContextSnapshot.SERVER] in servers
 
+    override fun arguments(name: String): Collection<Argument> = following[name].orEmpty()
+
+    override fun travels(name: String): Boolean = name in travelling
+
+    override fun takesNames(name: String): Boolean = name in direct
+
+    /**
+     * Every word a command takes, and for a place the names of the island it is the way onto as well.
+     *
+     * The island's own name is what a player knows it by and very often not what the command wants: the Dwarven Mines
+     * are `/warp mines`, and nothing about the spelling of either says so. Its first word alone counts too, where that
+     * is not a word the command takes for something else.
+     */
+    private fun following(command: CatalogCommand): List<Argument> {
+        val right = (command.values + command.words + command.places.flatMap { it.names })
+            .map { it.trim() }.filter { it.isNotEmpty() }.associateBy(CommandCatalog::fold)
+        val wrong = LinkedHashMap<String, String>()
+        command.places.forEach { place ->
+            val target = place.names.firstOrNull()?.let(CommandCatalog::fold) ?: return@forEach
+            place.islands.map { it.trim().lowercase(Locale.ROOT) }.forEach { island ->
+                listOf(island, island.replace("'", ""), island.substringBefore(' '))
+                    .filter { it.length >= TELLING && it !in right }
+                    .forEach { wrong.putIfAbsent(it, target) }
+            }
+        }
+        return right.map { (form, spelled) -> Argument(form, spelled, right = true) } +
+                wrong.map { (form, target) -> Argument(form, target, right = false) }
+    }
+
     override fun answers(cue: String): Collection<String> = answers[cue].orEmpty()
 
     fun slotsFor(name: String, firstArg: String?): List<SlotKind>? {
@@ -359,6 +394,9 @@ class Catalogue(file: CatalogFile) : Lexicon {
 
         /** What each step down a command's list of values costs. Only enough to settle a tie in the listed order. */
         const val IN_ORDER = 0.01
+
+        /** The shortest name of an island that says which one. "The" does not. */
+        const val TELLING = 4
 
         /** `/party Notch`, and nothing after the name is known to be safe. */
         val DIRECT = listOf(SlotKind.PLAYER, SlotKind.TEXT)

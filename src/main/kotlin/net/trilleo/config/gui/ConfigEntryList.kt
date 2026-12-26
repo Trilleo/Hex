@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component
 import net.trilleo.color.ColorValue
 import net.trilleo.color.gui.ColorPickerScreen
 import net.trilleo.config.*
+import net.trilleo.keybind.KeybindFormat
 import net.trilleo.sound.SoundPlayer
 import net.trilleo.sound.SoundValue
 import net.trilleo.sound.gui.SoundPickerScreen
@@ -831,7 +832,7 @@ class ConfigEntryList(
                     if (combo.ctrl) add("Ctrl")
                     if (combo.shift) add("Shift")
                     if (combo.alt) add("Alt")
-                    add(InputConstants.Type.KEYBOARD.getOrCreate(combo.scancode).displayName.string)
+                    add(KeybindFormat.keyName(combo.scancode))
                 }
                 return Component.literal(parts.joinToString(" + "))
             }

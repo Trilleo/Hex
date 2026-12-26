@@ -82,6 +82,17 @@ Countdowns are **real time** and keep running while you are logged out. Anything
 - **Suggest known commands** off starts you from a clean slate with no shipped defaults.
 - Turn the feature off and chat behaves exactly as vanilla, server tab-completion included.
 
+## Chat corrections are wrong or missing
+
+- **A right word is underlined?** `/hexa suggest words add <word>` stops that for good. Raising **Correction threshold**
+  makes Hex more careful with everything.
+- **A typo isn't corrected?** Hex stays quiet when it could be several words, a player's name or a Skyblock word. It also
+  won't offer a correction again after you sent a line without it, until you restart the game.
+- **The key does nothing, or types a letter?** It only works while a correction is shown. On some keyboard layouts the key
+  waits for a second letter to make an accent; choose another one under **Correction key**.
+- **Nothing is ever corrected?** Check that **Enabled**, **Correct commands** and **Correct messages** are on in the
+  **Command Suggestions** tab. Only English messages are corrected.
+
 ## Suggestions are weak during events
 
 Hex reads the running event from the **player list** first. If you have turned Hypixel's tab-list widgets off, turning

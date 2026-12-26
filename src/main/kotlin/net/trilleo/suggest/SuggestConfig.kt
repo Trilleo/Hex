@@ -1,9 +1,12 @@
 package net.trilleo.suggest
 
 import com.google.gson.reflect.TypeToken
+import com.mojang.blaze3d.platform.InputConstants
 import net.trilleo.config.ConfigHandle
 import net.trilleo.config.ConfigRegistry
 import net.trilleo.config.JsonConfig
+import net.trilleo.config.KeyCombo
+import net.trilleo.suggest.correct.ChatFixes
 import java.util.*
 
 /**
@@ -67,6 +70,16 @@ data class SuggestSettings(
     var didYouMean: Boolean? = null,
     /** Commands never recorded at all, lower-cased and without their slash. */
     var blocklist: MutableList<String> = mutableListOf(),
+    /** Whether a mistyped command is corrected before it is sent. Nullable, like every switch here. */
+    var fixCommands: Boolean? = null,
+    /** What is corrected in a message. Null is the default, [ChatFixes.MISTAKES]. */
+    var fixChat: ChatFixes? = null,
+    /** The key that puts a correction in. Null is the default, [SuggestConfig.DEFAULT_FIX_KEY]. */
+    var fixKey: KeyCombo? = null,
+    /** How certain a correction has to be before it is offered. */
+    var fixCertainty: Double = 0.9,
+    /** Words the player has told the corrections to leave alone, lower-cased. */
+    var ownWords: MutableList<String> = mutableListOf(),
 )
 
 object SuggestConfig {
@@ -83,7 +96,7 @@ object SuggestConfig {
     val handle: ConfigHandle<SuggestSettings> = ConfigRegistry.register(
         ConfigHandle(
             config,
-            adopt = { settings = it; blocked = it.blocklist.toHashSet() },
+            adopt = { settings = it; blocked = it.blocklist.toHashSet(); ownWords = it.ownWords.toHashSet() },
             current = { settings },
         ),
     )
@@ -97,6 +110,11 @@ object SuggestConfig {
      */
     @Volatile
     private var blocked: Set<String> = emptySet()
+
+    /** The same for the words corrections leave alone, which are looked up for every word of a message. */
+    @Volatile
+    var ownWords: Set<String> = emptySet()
+        private set
 
     /** Whether the feature is switched on, treating an absent key as on. */
     val active: Boolean get() = settings.enabled != false
@@ -120,6 +138,12 @@ object SuggestConfig {
 
     val didYouMean: Boolean get() = settings.didYouMean != false
 
+    val fixCommands: Boolean get() = settings.fixCommands != false
+
+    val fixChat: ChatFixes get() = settings.fixChat ?: ChatFixes.MISTAKES
+
+    val fixKey: KeyCombo get() = settings.fixKey ?: DEFAULT_FIX_KEY
+
     val halfLifeMs: Long get() = settings.adaptation.halfLifeMs
 
     val blocklist: Set<String> get() = blocked
@@ -140,6 +164,23 @@ object SuggestConfig {
         return true
     }
 
+    /** Adds a word to those corrections leave alone, and persists. Returns false when it was already there. */
+    fun addWord(word: String): Boolean {
+        if (word.isEmpty() || word in ownWords) return false
+        settings.ownWords.add(word)
+        ownWords = settings.ownWords.toHashSet()
+        save()
+        return true
+    }
+
+    /** Takes a word off that list again. Returns false when it was not on it. */
+    fun removeWord(word: String): Boolean {
+        if (!settings.ownWords.remove(word)) return false
+        ownWords = settings.ownWords.toHashSet()
+        save()
+        return true
+    }
+
     private fun normalize(settings: SuggestSettings) {
         @Suppress("SENSELESS_COMPARISON")
         if (settings.adaptation == null) settings.adaptation = Adaptation.NORMAL
@@ -156,6 +197,14 @@ object SuggestConfig {
 
         settings.blocklist.replaceAll { it.trim().removePrefix("/").lowercase(Locale.ROOT) }
         settings.blocklist.removeAll { it.isEmpty() }
+
+        @Suppress("SENSELESS_COMPARISON")
+        if (settings.ownWords == null) settings.ownWords = mutableListOf()
+        settings.ownWords.replaceAll { it.trim().lowercase(Locale.ROOT) }
+        settings.ownWords.removeAll { it.isEmpty() }
+        // Zero is a file without the key, as above, and would offer every guess there is.
+        settings.fixCertainty = settings.fixCertainty.takeIf { it.isFinite() && it > 0.0 }
+            ?.coerceIn(CERTAINTY_MIN, CERTAINTY_MAX) ?: DEFAULT_CERTAINTY
     }
 
     const val ROWS_MIN: Int = 1
@@ -170,4 +219,15 @@ object SuggestConfig {
      * reads as an assertion, so it should only appear when the model would bet on it.
      */
     const val DEFAULT_CONFIDENCE: Double = 0.6
+
+    /**
+     * How certain a correction must be. Far above [DEFAULT_CONFIDENCE], because a completion that is wrong is typed
+     * over without noticing, and a correction that is wrong tells the player they made a mistake they did not make.
+     */
+    const val DEFAULT_CERTAINTY: Double = 0.9
+    const val CERTAINTY_MIN: Double = 0.6
+    const val CERTAINTY_MAX: Double = 0.99
+
+    /** The backtick: one key, within reach, and hardly ever wanted in chat. */
+    val DEFAULT_FIX_KEY: KeyCombo = KeyCombo(InputConstants.KEY_GRAVE)
 }

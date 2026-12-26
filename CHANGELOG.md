@@ -4,6 +4,19 @@
 
 ### New Features
 
+#### Chat Corrections
+
++ Added **chat corrections**: Hex underlines typos and mistakes in the chat box and shows the corrected line. Press
+  **backtick** (the key above Tab) or click it to put it in, and press again to undo. Nothing changes or is sent on its
+  own.
+    + **Commands**: mistyped commands, warps and subcommands, missing spaces, and a missing or mistyped slash. `/wrap hub`,
+      `/warp crystal hollows`, `/warphub` and `.warp hub` are all put right.
+    + **Messages**: misspelled words, and wrong ones such as `should of`, `your welcome` and `better then mine`.
+    + Player names are never touched, and neither are Skyblock words, misspelled or not. Hex also learns the words on the
+      items you carry. Casual typing and other languages are left alone.
+    + Settings are on the **Command Suggestions** tab: what to correct, the key, and how sure Hex has to be.
+    + `/hexa suggest words add <word>` adds a word of your own that is never corrected.
+
 #### Dungeon Puzzles
 
 + Added a **Water Board solver** for the Catacombs that keeps going until every door is really open. It marks which lever
@@ -55,6 +68,10 @@
 + The dashboard, the **?** screen and the `/hexa suggest` commands are now fully translated, and **?** shows everything
   that went into a suggestion.
 
+#### Config Menu
+
++ A shortcut on the backtick key now says **Backtick** instead of a mark too small to see.
+
 ### Fixes
 
 #### Command Suggestions
@@ -75,6 +92,20 @@
 + Fixed forgotten commands still affecting the ranking, and blocked ones being able to come back.
 
 ### Technical Details
+
+#### Chat Corrections
+
++ `net.trilleo.suggest.correct` weighs every word near a typo, by a keyboard-aware edit distance and how common the word
+  is, against the chance that nothing is wrong. Skyblock words and player names take part as rivals that are never
+  offered, so a slip of one of those is left alone.
++ Wrong words are found by rules about their neighbours, in `Phrasing`. Commands are checked against the catalogue, the
+  server's and mods' command trees, and what was learned.
++ `FixSession` runs it from the chat box and has its own failure guard, so an error there leaves suggestions working. The
+  new `EditBoxMixin` stops the accept key from also typing itself, and `EditBoxAccessor` tells how far the box has
+  scrolled.
++ Added `suggest/words.txt`, 131,513 words from SCOWL graded by how common they are, built by `tools/build_words.py`,
+  and `suggest/vocabulary.json` with Skyblock words, chat slang and common typos. Together they add about 400 KB to the
+  mod.
 
 #### Dungeon Puzzles
 

@@ -259,6 +259,9 @@ object SuggestOverlay {
         }
     }
 
+    /** How far above the box a list of [size] rows reaches. */
+    fun heightOf(size: Int): Int = size * LINE_HEIGHT + PADDING * 2
+
     /** Vanilla's own mark for a list that goes on past its edge. */
     private fun dots(extractor: GuiGraphicsExtractor, left: Int, right: Int, y: Int) {
         extractor.fill(left, y, right, y + 1, BACKGROUND)

@@ -1,6 +1,7 @@
 package net.trilleo.keybind
 
 import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.network.chat.Component
 
 /** Small helpers shared between the runtime manager and the config GUI. */
 object KeybindFormat {
@@ -51,8 +52,14 @@ object KeybindFormat {
         return if (extra > 0) "$target: $shown  (+$extra more)" else "$target: $shown"
     }
 
-    private fun keyName(scancode: Int): String =
-        InputConstants.Type.KEYBOARD.getOrCreate(scancode).displayName.string
+    /**
+     * What is printed on the key, as the keyboard's own layout has it. The backtick is the exception: in Minecraft's
+     * font it is three pixels in a corner, and a button that says so looks empty.
+     */
+    fun keyName(scancode: Int): String {
+        val name = InputConstants.Type.KEYBOARD.getOrCreate(scancode).displayName.string
+        return if (name == "`") Component.translatable("hex.config.key.backtick").string else name
+    }
 
     /** True if [scancode] is one of the left/right Ctrl/Shift/Alt keys. */
     fun isModifierKey(scancode: Int): Boolean = when (scancode) {

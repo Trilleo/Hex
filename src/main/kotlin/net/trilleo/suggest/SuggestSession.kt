@@ -178,11 +178,13 @@ object SuggestSession {
         trail.clear()
         taken = null
         lastServerFuture = null
+        FixSession.open(box, context)
         refresh()
     }
 
     /** The chat screen closed. */
     fun close() {
+        FixSession.close()
         try {
             input?.let { GhostText.clear(it) }
             // Deliberately *not* restoreVanilla(): that would re-ask the server for completions for a screen
@@ -225,6 +227,7 @@ object SuggestSession {
         asking = false
         selected = 0
         pointed = false
+        FixSession.edited(finished = steppingHistory)
         refresh()
     }
 
@@ -255,6 +258,7 @@ object SuggestSession {
     private fun handleKey(event: KeyEvent): Boolean {
         val box = input ?: return false
         if (!SuggestConfig.active) return false
+        if (FixSession.keyPressed(event)) return true
 
         return when (event.key()) {
             InputConstants.KEY_UP -> arrow(box, up = true)
@@ -364,7 +368,9 @@ object SuggestSession {
 
     /** Returns true when Hex consumed the click. */
     fun mouseClicked(event: MouseButtonEvent): Boolean = guarded(false) {
-        val row = if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) rowAt(event.x(), event.y()) else -1
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return@guarded false
+        if (FixSession.clicked(event.x(), event.y())) return@guarded true
+        val row = rowAt(event.x(), event.y())
         if (row < 0) return@guarded false
         accept(row)
         true
@@ -390,14 +396,24 @@ object SuggestSession {
         val box = input ?: return@guarded
         follow(mouseX, mouseY)
         if (visible()) SuggestOverlay.draw(extractor, box, rows, first, height(), selected, more = ranked.size > first + height())
+        FixSession.draw(extractor, above = listHeight())
+    }
+
+    /** How many pixels over the box are taken by a list, Hex's or vanilla's. */
+    private fun listHeight(): Int {
+        if (visible()) return SuggestOverlay.heightOf(height())
+        val cs = vanilla?.takeIf { it.isVisible } ?: return 0
+        val offered = pendingOf(cs)?.takeIf { it.isDone && !it.isCompletedExceptionally }?.join()?.list?.size ?: 0
+        return SuggestOverlay.heightOf(offered.coerceAtMost(VANILLA_ROWS))
     }
 
     /**
-     * Whether vanilla should leave out its usage hint, because Hex's list is standing where it would go.
+     * Whether vanilla should leave out its usage hint, because Hex's list or a correction stands where it would go.
      *
      * The hint is a line or more above the box, so without this it shows around the edges of a narrower list.
      */
-    fun covers(suggestions: CommandSuggestions): Boolean = !panicked && suggestions === vanilla && visible()
+    fun covers(suggestions: CommandSuggestions): Boolean =
+        !panicked && suggestions === vanilla && (visible() || FixSession.showing())
 
     /** Highlights the row under the pointer, but only when the pointer has moved, or a resting mouse would hold it. */
     private fun follow(mouseX: Int, mouseY: Int) {
@@ -680,6 +696,9 @@ object SuggestSession {
 
     /** Bounds a pathological server reply, which would otherwise dominate the shortlist. */
     private const val MAX_SERVER_SUGGESTIONS = 100
+
+    /** How many rows vanilla's own list shows in the chat screen. */
+    private const val VANILLA_ROWS = 10
 
     /** How far down the list can be scrolled: a full lobby's worth of names. */
     private const val DEPTH = 100

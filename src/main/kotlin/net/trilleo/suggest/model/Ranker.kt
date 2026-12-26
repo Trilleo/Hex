@@ -165,7 +165,7 @@ object Ranker {
             val match = match(key, query)
             if (match <= 0.0) return
             if (refused(key, query)) return
-            if (stat != null && foreign(key, stat, query)) return
+            if (stat != null && foreign(key, stat, query.server)) return
 
             var worth = match * MATCH_SHORTLIST_WEIGHT + seed
             if (stat != null) {
@@ -221,10 +221,10 @@ object Ranker {
      * `/warp dungeon_hub` is no use in singleplayer. A line with no server on record, from a moment when Hex could not
      * tell, is given the benefit of the doubt.
      */
-    private fun foreign(key: String, stat: KeyStat, query: Query): Boolean {
-        if (query.server == ContextSnapshot.UNKNOWN || stat.pinned) return false
+    internal fun foreign(key: String, stat: KeyStat, server: String): Boolean {
+        if (server == ContextSnapshot.UNKNOWN || stat.pinned) return false
         val servers = stat.ctx[ContextSnapshot.SERVER] ?: return false
-        if (servers.isEmpty() || query.server in servers || ContextSnapshot.UNKNOWN in servers) return false
+        if (servers.isEmpty() || server in servers || ContextSnapshot.UNKNOWN in servers) return false
         return !available(key.substringBefore(' '))
     }
 

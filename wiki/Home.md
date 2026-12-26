@@ -41,6 +41,7 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Share to chat](Share-to-Chat)             | Send your coords, island, server or held item to any channel in a click |
 | [Notebook](Notebook)                       | Markdown notes with folders, tags and search, kept between sessions     |
 | [Command suggestions](Command-Suggestions) | Learns the commands you use and completes them, ranked by context       |
+| [Chat corrections](Chat-Corrections)       | Spots typos in commands and messages; one key puts the fix in           |
 | [trilleo.net sync](Trilleo-Sync)           | Uploads your attribute levels and Hunting Box to trilleo.net            |
 | [Auto-update](Updating)                    | Hex downloads new releases itself and applies them on exit              |
 | [Privacy mode](Privacy-Mode)               | One switch that cuts Hex off from every external service                |
@@ -74,4 +75,6 @@ endorsed by Hypixel.
 Hex is in **early development** — features land regularly, and
 the [changelog](https://github.com/Trilleo/Hex/blob/master/CHANGELOG.md)
 is the record of what changed when. The mod is released into the public domain under
-[CC0 1.0](https://github.com/Trilleo/Hex/blob/master/LICENSE).
+[CC0 1.0](https://github.com/Trilleo/Hex/blob/master/LICENSE). The word list behind
+[Chat corrections](Chat-Corrections) comes from SCOWL and keeps
+[its own licence](https://github.com/Trilleo/Hex/blob/master/src/main/resources/assets/hex/suggest/words.LICENSE.txt).

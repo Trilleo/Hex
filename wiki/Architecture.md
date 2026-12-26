@@ -251,6 +251,7 @@ Roughly: `Camera`/`ClientInput`/`KeyboardInput`/`MouseHandler` for the freecam (
 the [sensitivity hold](Mouse-Sensitivity)), `FirstPersonHandsAndItemsRenderer` for the hand,
 `ItemStack`/`ItemModelResolver` for item customization, `ClientCommonPacketListenerImpl` to count the server's ticks,
 `ChatScreen` + `CommandSuggestions` (with an accessor) + `ClientSuggestionProvider` for command suggestions,
+`EditBox` (with an accessor) for [chat corrections](Chat-Corrections),
 `ChatComponent`'s two drawing graphics accesses for animated [chroma](Chroma-Text) in [chat highlights](Chat-Highlight), `OptionsScreen` for the **□** button, and accessors
 where vanilla state is otherwise private.
 
