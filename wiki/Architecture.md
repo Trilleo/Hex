@@ -185,6 +185,31 @@ All of them are reset on disconnect, so an item, island or date from one server 
 `SkyblockLocation.server` also holds the server id `/locraw` reported, with a `serverEpoch` that changes on every
 answer, so a reader can tell a fresh id from the last server's.
 
+## Live Skyblock data
+
+`net.trilleo.repo` keeps what is true of Skyblock itself, such as its warps, islands and items, current from the
+[NotEnoughUpdates and SkyHanni repositories](Live-Skyblock-Data). **Read a list like that from here instead of writing
+one down**; if it has to work without a download, ship a small one and lay the live one over it.
+
+| Class          | Job                                                                                             |
+|----------------|-------------------------------------------------------------------------------------------------|
+| `RepoSource`   | The two repositories, which of their files Hex wants, and how much of each it keeps             |
+| `RepoFetcher`  | Asks GitHub for the newest commit, then fetches the changed files or the whole archive          |
+| `RepoStore`    | One zip for each source under `config/hex/repo/`                                                |
+| `RepoParser`   | Turns the files into a `SkyblockData`. A file it can't read costs that one list, never the rest |
+| `SkyblockRepo` | Owns the thread, and hands out the current data                                                 |
+
+`SkyblockRepo.data` is never null and safe to read from any thread, but empty until the first download, so a feature
+needs an answer for that. One that builds something out of the data registers with `onChange`: the first step runs in
+the background, and what it returns runs on the client thread.
+
+`LiveRepoTest` checks all of this against the real repositories. It downloads about 25 MB, so it only runs on request;
+do that before a release:
+
+```
+HEX_REPO_LIVE=1 ./gradlew test --rerun --tests '*LiveRepoTest*'
+```
+
 ## World cache
 
 `net.trilleo.worldcache` remembers blocks after their chunks unload, for any feature that needs more of the world than

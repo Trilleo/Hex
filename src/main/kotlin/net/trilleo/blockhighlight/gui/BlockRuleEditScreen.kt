@@ -11,6 +11,8 @@ import net.trilleo.blockhighlight.model.BlockRule
 import net.trilleo.color.ColorValue
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfigEntryList
+import net.trilleo.skyblock.IslandList
+import net.trilleo.skyblock.SkyblockNames
 import java.util.*
 
 /**
@@ -99,7 +101,9 @@ class BlockRuleEditScreen(
             "island",
             default = "",
             get = { rule.island },
-            set = { rule.island = it.trim().lowercase(Locale.ROOT); touch() },
+            set = { rule.island = IslandList.normalize(it); touch() },
+            suggestions = { SkyblockNames.islands(BlockHighlightConfig.settings.rules.map { it.island }) },
+            several = true,
         )
         color(
             "color",

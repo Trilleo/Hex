@@ -555,12 +555,15 @@ class ConfigEntryList(
          */
         private fun accept() {
             val pick = matches.getOrNull(selected) ?: return
-            if (pick == field.value) move(1) else apply(pick)
+            if (taking(pick) == field.value) move(1) else apply(pick)
         }
+
+        /** What the field holds once [pick] is taken. */
+        private fun taking(pick: String): String = if (entry.several) Suggestions.pickInList(field.value, pick) else pick
 
         private fun apply(pick: String) {
             // Assigning the value fires the responder, which is what writes it through to the setting.
-            field.value = pick
+            field.value = taking(pick)
             field.moveCursorToEnd(false)
             // Force a re-rank next frame: the shortlist for the new text is a different one.
             rankedFor = null
@@ -581,7 +584,8 @@ class ConfigEntryList(
             val typed = field.value
             if (typed == rankedFor) return
             rankedFor = typed
-            matches = Suggestions.rank(entry.suggestions(), typed)
+            val candidates = entry.suggestions()
+            matches = if (entry.several) Suggestions.rankInList(candidates, typed) else Suggestions.rank(candidates, typed)
             selected = 0
         }
 

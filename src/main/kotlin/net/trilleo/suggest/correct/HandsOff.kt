@@ -17,6 +17,9 @@ class HandsOff(builtIn: Collection<String> = emptyList()) {
     /** Newest last, so that a long session forgets what it saw first. */
     private val seen = LinkedHashSet<String>()
 
+    /** What Skyblock's items, mobs and places are called, lower-cased, as far as the live repositories know. */
+    private var names: Set<String> = emptySet()
+
     /** The players who are around or known, lower-cased. */
     private var people: Set<String> = emptySet()
 
@@ -32,6 +35,13 @@ class HandsOff(builtIn: Collection<String> = emptyList()) {
         revision++
     }
 
+    /** Replaces the words Skyblock's own names are made of. See [Corrector.unusual]. */
+    fun know(words: Set<String>) {
+        if (words == names) return
+        names = words
+        revision++
+    }
+
     /** Whether there is a player called [word] around, or one the player deals with. */
     fun isPlayer(word: String): Boolean = word.lowercase(Locale.ROOT) in people
 
@@ -41,11 +51,7 @@ class HandsOff(builtIn: Collection<String> = emptyList()) {
      * are spelled right already and are perfectly good answers.
      */
     internal fun learn(text: String, dictionary: WordList) {
-        WORD.findAll(text).forEach { found ->
-            val word = found.value.lowercase(Locale.ROOT).trim('\'').removeSuffix("'s")
-            if (word.length < SHORTEST || word in fixed || dictionary.level(word) != null) return@forEach
-            if (seen.add(word)) revision++
-        }
+        unusual(text, dictionary).filter { it !in fixed && it !in names }.forEach { if (seen.add(it)) revision++ }
         while (seen.size > MOST) seen.remove(seen.first())
     }
 
@@ -55,20 +61,25 @@ class HandsOff(builtIn: Collection<String> = emptyList()) {
         return listed(folded) || listed(folded.removeSuffix("'s")) || folded.length > SHORTEST && listed(folded.removeSuffix("s"))
     }
 
-    private fun listed(word: String): Boolean = word in fixed || word in seen || word in people
+    private fun listed(word: String): Boolean = word in fixed || word in seen || word in names || word in people
 
     /** Everything on the list, lower-cased. */
-    fun all(): Sequence<String> = fixed.asSequence() + seen.asSequence() + people.asSequence()
+    fun all(): Sequence<String> = fixed.asSequence() + seen.asSequence() + names.asSequence() + people.asSequence()
 
     /** The players' names alone, lower-cased. */
     fun players(): Collection<String> = people
 
-    private companion object {
-        val WORD = Regex("[A-Za-z][A-Za-z']*")
+    internal companion object {
+        private val WORD = Regex("[A-Za-z][A-Za-z']*")
 
         /** Lore is full of roman numerals and units, which would stand in the way of half the short words there are. */
-        const val SHORTEST = 4
+        private const val SHORTEST = 4
 
-        const val MOST = 4000
+        private const val MOST = 4000
+
+        /** The words of [text] that the [dictionary] does not have, lower-cased. */
+        fun unusual(text: String, dictionary: WordList): Sequence<String> = WORD.findAll(text)
+            .map { it.value.lowercase(Locale.ROOT).trim('\'').removeSuffix("'s") }
+            .filter { it.length >= SHORTEST && dictionary.level(it) == null }
     }
 }

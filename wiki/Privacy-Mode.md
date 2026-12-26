@@ -18,6 +18,7 @@ friend cannot quietly bring network access back.
 | Feature                           | While privacy mode is on                                                                 |
 |-----------------------------------|------------------------------------------------------------------------------------------|
 | [Auto-update](Updating)           | No check on startup and no downloads. `/hexa update` says privacy mode stopped it.       |
+| [Live Skyblock data](Live-Skyblock-Data) | No downloads. What was downloaded before is still used. `/hexa repo update` says privacy mode stopped it. |
 | [trilleo.net sync](Trilleo-Sync)  | Hex reads nothing and uploads nothing. Linking and `/hexa sync now` say why they stopped. |
 
 Anything sync had already read but not yet uploaded waits; once privacy mode is off, `/hexa sync now` sends it.

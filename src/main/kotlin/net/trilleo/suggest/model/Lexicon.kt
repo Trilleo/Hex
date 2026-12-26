@@ -48,6 +48,9 @@ interface Lexicon {
     /** Everything known to come straight after a command's name, and the ways people get it wrong. */
     fun arguments(name: String): Collection<Argument> = emptyList()
 
+    /** Further lines that fit [typed] so far, out of lists too long to have in [lines]: every item, say. */
+    fun completions(typed: String): Collection<String> = emptyList()
+
     /** Whether the command goes somewhere, so that everything after its name is the name of one place. */
     fun travels(name: String): Boolean = false
 

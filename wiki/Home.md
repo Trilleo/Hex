@@ -42,6 +42,7 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Notebook](Notebook)                       | Markdown notes with folders, tags and search, kept between sessions     |
 | [Command suggestions](Command-Suggestions) | Learns the commands you use and completes them, ranked by context       |
 | [Chat corrections](Chat-Corrections)       | Spots typos in commands and messages; one key puts the fix in           |
+| [Live Skyblock data](Live-Skyblock-Data)   | Current warps, items, islands and mobs, without waiting for a mod update |
 | [trilleo.net sync](Trilleo-Sync)           | Uploads your attribute levels and Hunting Box to trilleo.net            |
 | [Auto-update](Updating)                    | Hex downloads new releases itself and applies them on exit              |
 | [Privacy mode](Privacy-Mode)               | One switch that cuts Hex off from every external service                |

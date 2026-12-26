@@ -32,13 +32,13 @@ trapped chests, barrels, ender chests, hoppers).
 | Setting                | What it does                                                                                 |
 |------------------------|----------------------------------------------------------------------------------------------|
 | **Blocks (n)…**        | Opens the block picker — the same one [Block highlight](Block-Highlight) uses. Search, click to add or remove |
-| **Island**             | The island the rule works on, as the scoreboard shows it. Blank means everywhere             |
+| **Island**             | The islands the rule works on, separated by commas. Blank means everywhere. Tab completes    |
 | **Only while holding** | Item IDs, separated by commas. The rule only protects while your main hand holds one of them. Blank means whatever you hold |
 
-**Only while holding** takes Skyblock item IDs like `MELON_DICER`, and Minecraft IDs like
-`minecraft:diamond_hoe` for vanilla items. The **Add held item** button in the rule editor adds whatever is in your hand,
-so you never have to type an ID. Use it to protect stems only while farming with your melon tool and leave them
-breakable otherwise.
+**Only while holding** takes Skyblock item IDs like `MELON_DICER`, and Minecraft IDs like `minecraft:diamond_hoe` for
+vanilla items. The **Add held item** button in the rule editor adds whatever is in your hand, so you never have to type
+an ID; if you do, it completes as you type. Use it to protect stems only while farming with your melon tool and leave
+them breakable otherwise.
 
 The editor's **Add this block** adds the block under your crosshair to the rule without leaving the screen.
 
@@ -53,6 +53,9 @@ Some blocks count as one kind, so lock-on does not get in the way of mining a mi
 - each gemstone's stained glass and its pane
 - each ore and its deepslate form (and its storage block)
 - the other mining blocks from [Block highlight](Block-Highlight)'s presets — Titanium, Glacite, Umber, Tungsten
+
+With [live Skyblock data](Live-Skyblock-Data) this goes by the island you are on: grey wool is Mithril in the Dwarven
+Mines and Hard Stone in the Crystal Hollows, where it mines together with stone.
 
 Every other block is its own kind. Lock-on works with Minecraft's **Toggle** attack mode too: it releases when you
 toggle attack off.

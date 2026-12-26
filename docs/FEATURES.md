@@ -374,9 +374,10 @@ matches one of two ways:
 - **UUID** — one specific item, so a second Hyperion is unaffected. Only unique (non-stackable) items have one.
 
 The quickest way to add something is to hold it and press **Add held item**, which picks the right kind for you and
-fills in the item's name. Faster still, bind **Toggle Swing For Held Item** under Options → Controls → **Hex**: pressing
-it adds whatever you are holding, or removes it if it is already listed, and says which in chat. `/hexa hand toggle`
-does the same thing without a keybind.
+fills in the item's name. You can also type an ID: with [live Skyblock data](#live-skyblock-data) the rest of it appears
+in grey, **Tab** takes it, and the item's name shows beside it. Faster still, bind **Toggle Swing For Held Item** under
+Options → Controls → **Hex**: pressing it adds whatever you are holding, or removes it if it is already listed, and says
+which in chat. `/hexa hand toggle` does the same thing without a keybind.
 
 The list has its own switch and works whether or not the Hand tab's master switch is on, so you can keep it running with
 the rest of the hand settings off. It needs Skyblock's own item data, so it does nothing for vanilla items or on other
@@ -538,6 +539,8 @@ has three parts.
 - **Entering** / **Leaving a region** — you walk into or out of an area you drew yourself. See [Regions](#regions).
 - **Joining a world** — you log in.
 - **Holding an item** — you put a particular Skyblock item in your main hand.
+
+Islands, item IDs and regions complete as you type, here and in the conditions.
 
 **When it speaks up.** *Remind me after* is the gap between the trigger and the reminder firing — write `0` to fire
 straight away, or something like `45s`, `20m`, `2h30m`, `4d`. Turn on **Repeat** for a reminder that starts itself again
@@ -721,6 +724,9 @@ everything matching drops down; **Tab** takes the highlighted one, and **↑** /
 empty and the list is every entity the game knows, so you can browse the whole set without knowing a name to start from.
 The list is read from the game's own registry, so anything another mod adds is in it too.
 
+A name completes the same way, from the mobs, bosses and NPCs in the [live Skyblock data](#live-skyblock-data): type
+`jaw` for `Lord Jawbus`. It only helps with spelling, and any other text works too. **Island** completes as well.
+
 **On Hypixel, a mob's name is not on the mob.** It floats on a separate invisible marker a head above it. Hex follows
 that link, so a name rule lights up the *mob* rather than the marker — which is what you want, since an invisible marker
 has nothing to draw an outline around. A hologram that labels nothing still matches on its own name, so signs and
@@ -794,9 +800,11 @@ Highlights** under Options → Controls → **Hex**.
 - **Look at a block** and press **Add this** in the list, run `/hexa blocks add`, or bind **Highlight Block You Look
   At**. Hex makes a rule for that block, named after it and set to the island you are on, and opens it. If a rule
   already has that block, that rule opens instead.
-- **Presets…** offers ready-made rules: Mithril, Titanium, Glacite, Umber, Tungsten and treasure chests for mining,
-  the twelve gemstones, and the vanilla ores. Clicking one copies it into your rules, where you can change it like any
-  other. `/hexa blocks preset mithril` does the same from chat.
+- **Presets…** offers ready-made rules: Mithril, Titanium, Glacite, Umber, Tungsten and treasure chests for mining, the
+  twelve gemstones, and the vanilla ores. Clicking one copies it into your rules, where you can change it like any
+  other. `/hexa blocks preset mithril` does the same from chat. [Live Skyblock data](#live-skyblock-data) adds every
+  other material you can mine, such as Hard Stone, Sulphur and the pure ores, and keeps their blocks and islands
+  current.
 - **Add empty** makes a blank rule for you to fill in.
 
 ### Choosing blocks
@@ -807,7 +815,7 @@ Inside the rule editor, **Add this block** adds whatever your crosshair is on wi
 
 ### Settings per rule
 
-- **Island** — the island the rule works on, as the scoreboard shows it. Blank means everywhere.
+- **Island** — the islands the rule works on, separated by commas. Blank means everywhere. Tab completes the names.
 - **Outline colour** — the box colour, or Chroma for one that flows through the rainbow.
 - **Range** — how far away a block is still outlined.
 - **See through walls (X-ray)** — off by default. See below.
@@ -856,17 +864,18 @@ Block Protection** under Options → Controls → **Hex**.
 ### Settings per rule
 
 - **Blocks** — opens the same block picker as block highlight: search, click to add or remove.
-- **Island** — the island the rule works on, as the scoreboard shows it. Blank means everywhere.
+- **Island** — the islands the rule works on, separated by commas. Blank means everywhere. Tab completes the names.
 - **Only while holding** — item IDs separated by commas; the rule only protects while your main hand holds one of
   them. Skyblock IDs (`MELON_DICER`) or Minecraft IDs (`minecraft:diamond_hoe`). Blank protects whatever you hold.
   **Add held item** in the editor fills in what is in your hand.
 
 ### Lock-on mining
 
-With **Lock-on mining** on, the first block you start breaking after pressing attack decides what that press may
-break: every block of another kind is refused until you let go. Mithril's six blocks, a gemstone's glass and pane, and
-an ore with its deepslate form each count as one kind, so a mixed vein still mines normally. It works with the
-**Toggle** attack mode too.
+With **Lock-on mining** on, the first block you start breaking after pressing attack decides what that press may break:
+every block of another kind is refused until you let go. Mithril's six blocks, a gemstone's glass and pane, and an ore
+with its deepslate form each count as one kind, so a mixed vein still mines normally. It works with the **Toggle**
+attack mode too. With [live Skyblock data](#live-skyblock-data) it goes by the island you are on: grey wool is Mithril
+in the Dwarven Mines and Hard Stone in the Crystal Hollows.
 
 ### Tab settings
 
@@ -1007,7 +1016,8 @@ server's own broadcasts. A line only counts as a channel's when somebody is actu
 hi` is guild chat while `Guild > Steve joined.` belongs to no channel.
 
 **Islands** restricts a rule to one or several islands, comma-separated — `hub, dwarven mines` — or anywhere when left
-blank. A list rather than the single island an entity highlight takes, because chat follows the player around.
+blank. The names complete as you type. A list rather than the single island an entity highlight takes, because chat
+follows the player around.
 
 **Paint** covers either the words that matched or the whole message. On top of the **Colour** — chosen through the
 [colour picker](#colour-picker), where **Chroma** flows the text through the rainbow — come **Bold**, **Italic**,
@@ -1236,6 +1246,12 @@ names. Hex reads the real names out of the list's **Players** widget, and adds t
 have turned that widget off. Names read this way aren't saved. Hex only remembers a player once you use their name in a
 command, and not at all with **Learn player names** off.
 
+### Warps, items and contacts
+
+With [live Skyblock data](#live-skyblock-data), Hex also completes things you have never typed before: new `/warp`
+places, items in `/gfs` and `/viewrecipe` after the first two letters, and contacts in `/call`. It also knows from the
+data what the item in your hand is for, so a new drill counts as mining once it is in there.
+
 ### What it pays attention to
 
 Where you are (island and the patch of ground you are on), what is in your hand and what kind of thing it is, your
@@ -1364,10 +1380,11 @@ game.
 
 ### What it corrects
 
-- **Commands**: a mistyped command (`/wrap hub`), a warp or subcommand that doesn't exist (`/warp dungoen_hub`), a place by
-  its name instead of its warp (`/warp crystal hollows`), a missing space (`/warphub`), and a missing or mistyped slash
-  (`warp hub`, `.warp hub`). It goes by the Skyblock commands Hex ships with, the ones the server and your mods announce,
-  and the ones it has learned from you. On other servers than Hypixel, the shipped ones don't count.
+- **Commands**: a mistyped command (`/wrap hub`), a warp or subcommand that doesn't exist (`/warp dungoen_hub`), a place
+  by its name instead of its warp (`/warp crystal hollows`), a missing space (`/warphub`), and a missing or mistyped
+  slash (`warp hub`, `.warp hub`). It goes by the Skyblock commands Hex ships with, the ones the server and your mods
+  announce, and the ones it has learned from you. New warps come from the [live Skyblock data](#live-skyblock-data). On
+  other servers than Hypixel, the shipped and live ones don't count.
 - **Spelling**: `teh` and `becuase`, in ordinary chat and in the text of `/pc`, `/gc`, `/msg` and the like.
 - **Wrong words**: `should of`, `your welcome`, `better then mine`, `a easy boss`, a word typed twice.
 
@@ -1376,7 +1393,7 @@ game.
 - **Player names**, spelled right or not, in messages and in commands. Hex never guesses which player you meant.
 - **Skyblock words**, and misspelled ones too. Items, mobs, places and the community's abbreviations are built in, and Hex
   picks up the names and lore of what you carry and wear, the scoreboard, the player list and the server's announcements
-  until you close the game.
+  until you close the game. Every item, mob and place in the [live Skyblock data](#live-skyblock-data) counts too.
 - **Casual typing**: `im`, `dont`, `u`, `lol`, `nooooo`, no capitals.
 - **Other languages.** Only English is corrected, and a message mostly made of words Hex doesn't know is left alone.
 
@@ -1395,6 +1412,43 @@ In the **Command Suggestions** tab of `/hexa config`. With **Enabled** off there
 
 The English dictionary is [SCOWL](http://wordlist.aspell.net) by Kevin Atkinson. It is part of the mod, so nothing is
 downloaded.
+
+## Live Skyblock data
+
+Skyblock gets new warps, islands, items and mobs all the time. Hex downloads current lists of them from the data
+repositories of [NotEnoughUpdates](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) and
+[SkyHanni](https://github.com/SkyHanniStudios/SkyHanni-REPO), so its features know about an update without waiting for a
+new version of the mod. It is on by default, and you don't need either mod installed.
+
+**What uses it.** [Command suggestions](#command-suggestions) and [chat corrections](#chat-corrections) get new warps,
+items and contacts. [Block highlight](#block-highlight) presets and [lock-on mining](#lock-on-mining) get every material
+you can mine and where it is found. Fields that take an island, a Skyblock item ID or a mob's name complete it for you.
+Rules you already made are never changed.
+
+**Looking up an item.** `/hexa repo item <name>` finds an item's Skyblock ID by name, ID or initials such as `aotv`.
+Click the ID to copy it, or **Wiki** to open its page.
+
+**Updating.** Hex looks for newer data shortly after the game starts and every three hours while you play, in the
+background, and uses it without a restart. The first download is about 24 MB. After that it usually fetches only the
+files that changed. `/hexa repo` shows what is loaded, and `/hexa repo update` looks right now.
+
+**Settings**, in the **Skyblock Data** tab of `/hexa config`:
+
+- **Live Skyblock data** — off means Hex only knows what this version shipped with.
+- **Update automatically** — off keeps using what was last downloaded.
+- **Use NotEnoughUpdates** — items, sacks, recipes, shards, contacts, mining materials, mobs and NPCs. This is the large
+  download, about 23 MB the first time.
+- **Use SkyHanni** — the warp list and the current names of the islands.
+- **Update now** — the same as `/hexa repo update`.
+
+They belong to your installation, not to a profile.
+
+**Limitations.**
+
+- The data is only as current as the two projects. A brand-new warp or item can take them a few days.
+- Skyblock's events, the reminder presets and the Water Board solutions have no live source, and still change only with
+  a new version of Hex.
+- Without the data, or without a connection, Hex uses what it downloaded last, or the lists it ships with.
 
 ## trilleo.net sync
 
@@ -1441,8 +1495,9 @@ and Hunting Box counts changed. Hover over it to see each one.
 - Hex learns the profile's ID from the `Profile ID:` line Hypixel sends when you join Skyblock. A menu read before that
   line arrives waits for it. If another mod hides that chat line before Hex sees it, syncing cannot work.
 - Nothing is read until you have linked an account.
-- Syphon levels are matched to their shards with trilleo.net's shard list; if the site cannot be reached they are
-  skipped. A syphon message another mod hides from chat is never seen.
+- Syphon levels are matched to their shards with trilleo.net's shard list, or with the [live Skyblock
+  data](#live-skyblock-data) when the site's list cannot be read. A shard in neither is skipped. A syphon message
+  another mod hides from chat is never seen.
 - A trilleo.net account holds up to 10 profiles. Hex tells you if you hit that limit; delete a profile on the site to
   make room.
 - These settings, and the link itself, belong to your installation: profiles never switch them, and **Copy to
@@ -1469,6 +1524,8 @@ While it is on:
 
 - **Auto-update** does not check on startup and downloads nothing. `/hexa update` and **Check for updates now** say that
   privacy mode stopped them.
+- **Live Skyblock data** downloads nothing. What was downloaded before is still used, and `/hexa repo update` says that
+  privacy mode stopped it.
 - **trilleo.net sync** reads nothing and uploads nothing. `/hexa sync link` and `/hexa sync now` say why. Reads that
   were waiting to upload are kept, and `/hexa sync now` sends them once privacy mode is off. Unlinking still forgets the
   token on this computer but cannot revoke it on the site.

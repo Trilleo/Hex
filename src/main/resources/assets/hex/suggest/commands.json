@@ -17,9 +17,14 @@
     "places   — the same for a command that takes you somewhere: every name of one place together, the one to offer",
     "           first. islands is given only where the warp is the way ONTO an island, so that being there already",
     "           counts against it. A warp to a spot within an island has none.",
-    "open     — values that need something after them, so taking one leaves a space to go on typing.",
+    "from     — a list in the live repositories the rest of the values come from: sacks, recipes or contacts. Looked",
+    "           through once two letters of a value are typed, and empty without the repositories.",
+    "open     — values that need something after them, so taking one leaves a space to go on typing. * for all of from.",
     "prior    — 0..1, how strongly to suggest before the player has used it.",
     "bare     — false for commands that are useless without an argument, so they do not head the list alone.",
+    "",
+    "The places of /warp are brought up to date from the live repositories: a new warp needs no entry here. One is still",
+    "worth adding to say which of its names to offer first, and for players without the repositories.",
     "",
     "Only add a value two independent sources agree on, or one you have run yourself. A wrong one is put right by the",
     "server refusing it, but only after a player has been given it once."
@@ -511,8 +516,10 @@
     {
       "name": "viewrecipe",
       "slots": [
+        "enum",
         "text"
       ],
+      "from": "recipes",
       "prior": 0.3,
       "bare": false
     },
@@ -522,7 +529,21 @@
         "enum",
         "text"
       ],
+      "from": "sacks",
+      "open": [
+        "*"
+      ],
       "prior": 0.5,
+      "bare": false
+    },
+    {
+      "name": "call",
+      "slots": [
+        "enum",
+        "text"
+      ],
+      "from": "contacts",
+      "prior": 0.3,
       "bare": false
     },
     {
@@ -856,6 +877,60 @@
     "line, kind is a RefusalKind by name, commands narrows it to those commands. The known ones are built in."
   ],
   "refusals": [],
+  "_item_comment": [
+    "What the held item is for, which is one of the things suggestions go by.",
+    "",
+    "itemNames      — items carried for something other than what they are, by a part of their id. Asked first.",
+    "itemCategories — by what Hypixel calls such an item at the end of its lore, less the word DUNGEON. Settles it",
+    "                 whenever the live repositories know the item: a category not listed here is no kind at all.",
+    "itemKinds      — by a part of the id, for an item nothing is known about. First match wins."
+  ],
+  "itemNames": {
+    "travel": [
+      "AOTV",
+      "AOTE",
+      "ASPECT_OF_THE_END",
+      "ASPECT_OF_THE_VOID",
+      "WITHER_SKULL",
+      "SKYBLOCK_MENU"
+    ]
+  },
+  "itemCategories": {
+    "mining": [
+      "PICKAXE",
+      "DRILL",
+      "GAUNTLET",
+      "CHISEL"
+    ],
+    "fishing": [
+      "FISHING ROD",
+      "FISHING WEAPON",
+      "FISHING NET"
+    ],
+    "farming": [
+      "FARMING TOOL",
+      "HOE",
+      "WATERING CAN",
+      "VACUUM"
+    ],
+    "foraging": [
+      "AXE"
+    ],
+    "combat": [
+      "SWORD",
+      "LONGSWORD",
+      "SLAYER SWORD"
+    ],
+    "ranged": [
+      "BOW",
+      "SHORTBOW"
+    ],
+    "mining_gear": [
+      "ORE",
+      "DWARVEN METAL",
+      "GEMSTONE"
+    ]
+  },
   "itemKinds": {
     "mining": [
       "PICKAXE",
@@ -892,14 +967,6 @@
       "TERMINATOR",
       "JUJU",
       "ARTISANAL"
-    ],
-    "travel": [
-      "AOTV",
-      "AOTE",
-      "ASPECT_OF_THE_END",
-      "ASPECT_OF_THE_VOID",
-      "WITHER_SKULL",
-      "SKYBLOCK_MENU"
     ],
     "mining_gear": [
       "TITANIUM",

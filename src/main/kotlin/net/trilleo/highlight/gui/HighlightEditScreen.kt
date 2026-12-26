@@ -14,6 +14,7 @@ import net.trilleo.highlight.model.Highlight
 import net.trilleo.highlight.model.HighlightMatch
 import net.trilleo.reminder.model.ActionKind
 import net.trilleo.reminder.model.ReminderAction
+import net.trilleo.skyblock.SkyblockNames
 import net.trilleo.title.gui.TitleEditScreen
 import java.util.*
 
@@ -122,10 +123,11 @@ class HighlightEditScreen(
             get = { highlight.value },
             set = { highlight.value = it; highlight.normalizeValue(); touch() },
             validate = ::validateValue,
-            // Only the type field has a vocabulary. A name fragment is whatever Hypixel decided to call
-            // something, which no registry on this client has ever heard of.
             suggestions = {
-                if (highlight.kind == HighlightMatch.ENTITY_TYPE) EntityTypes.ids() else emptyList()
+                when (highlight.kind) {
+                    HighlightMatch.ENTITY_TYPE -> EntityTypes.ids()
+                    HighlightMatch.NAME_CONTAINS -> SkyblockNames.entities()
+                }
             },
         )
 
@@ -134,6 +136,7 @@ class HighlightEditScreen(
             default = "",
             get = { highlight.island },
             set = { highlight.island = it.trim().lowercase(Locale.ROOT); touch() },
+            suggestions = { SkyblockNames.islands(HighlightConfig.settings.highlights.map { it.island }) },
         )
         color(
             "color",

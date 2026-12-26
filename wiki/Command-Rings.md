@@ -48,7 +48,7 @@ Each ring holds up to 12 slices, arranged clockwise from the top in the order th
 | **Commands (n)…**   | The commands and chat lines to run, each with its own delay — the same editor as [Keybind shortcuts](Keybind-Shortcuts) |
 | **Ring to open**    | For **Open a ring**: the ring this slice opens. Tab completes ring names                             |
 | **Colour**          | The slice's own fill, through the [colour picker](Colour-Picker). **None** uses the ring background  |
-| **Only on islands** | Islands separated by commas, as the scoreboard shows them. The slice is hidden anywhere else         |
+| **Only on islands** | Islands separated by commas. Tab completes them. The slice is hidden anywhere else                   |
 
 A line starting with `/` is sent as a command; anything else is sent as chat. Delays are in ticks (20 ticks = 1
 second), counted from the step before.

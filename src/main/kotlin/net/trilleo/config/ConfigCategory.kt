@@ -156,7 +156,8 @@ class ConfigCategory(
          * Add a free-text field. [validate] returns an error message for a bad value, or null.
          *
          * [suggestions] returns every value the field could hold, unfiltered; supplying it turns the row into
-         * a completing one, with Tab and the arrow keys. Leave it out for free text.
+         * a completing one, with Tab and the arrow keys. Leave it out for free text. Set [several] for a field
+         * that takes a list of them with commas in between.
          */
         fun text(
             key: String,
@@ -165,8 +166,9 @@ class ConfigCategory(
             set: (String) -> Unit,
             validate: (String) -> Component? = { null },
             suggestions: () -> List<String> = { emptyList() },
+            several: Boolean = false,
         ) {
-            entries += TextEntry(label(key), tooltip(key), default, get, set, validate, suggestions)
+            entries += TextEntry(label(key), tooltip(key), default, get, set, validate, suggestions, several)
         }
 
         /**

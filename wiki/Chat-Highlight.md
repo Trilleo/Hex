@@ -38,7 +38,7 @@ A rule with an empty **Text to find** never matches anything, so a half-written 
 | Setting     | Restricts the rule to                                                                     |
 |-------------|-------------------------------------------------------------------------------------------|
 | **Channel** | One chat: public, party, guild, officer, co-op or private. **Any** listens to all of them |
-| **Islands** | One or several islands, comma-separated. Blank means anywhere                             |
+| **Islands** | One or several islands, comma-separated, completed with Tab. Blank means anywhere         |
 
 **Channel** is what lets "my name" highlight in party chat without firing on every guild message. Hex reads the channel
 from the tag Hypixel puts at the front of the line, and it insists on a speaker before it believes one: `Guild > Steve:

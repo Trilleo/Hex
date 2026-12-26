@@ -136,6 +136,16 @@ class CorrectionTest {
     }
 
     @Test
+    fun `skyblock's names are known without having been seen`() {
+        assertFixes("the manticore is close" to "the manicure is close")
+        handsOff.know(corrector.unusual(sequenceOf("Manticore", "Because The Dungeon")))
+        assertUntouched("the manticore is close", "two manticores are close")
+        assertFixes("becuase i can" to "because i can")
+        handsOff.know(emptySet())
+        assertFixes("the manticore is close" to "the manicure is close")
+    }
+
+    @Test
     fun `the player's own words count`() {
         assertEquals("i definitely can", fixed("i definately can"))
         corrector.own = setOf("definately")

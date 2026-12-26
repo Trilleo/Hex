@@ -110,7 +110,8 @@ time it talks to the site, forgets the token and tells you.
   `/hexa sync link` and `/hexa sync now` say why. Unlinking then only forgets the token on this computer — revoke Hex
   from the site's **Apps** page yourself.
 - **Syphon levels need the shard list.** Hex matches the attribute in the syphon message to its shard with
-  trilleo.net's shard list. If the site cannot be reached, those levels are skipped; open `/attributemenu` later.
+  trilleo.net's shard list, or with the [live Skyblock data](Live-Skyblock-Data) when the site's list cannot be read. A
+  shard in neither is skipped; open `/attributemenu` later.
 - **Hiding the syphon message hides it from Hex too.** If another mod removes it from chat before Hex sees it, only the
   menus can update your levels.
 - **Up to 10 profiles per account.** If you hit the limit, Hex tells you; delete a profile on the site to make room.

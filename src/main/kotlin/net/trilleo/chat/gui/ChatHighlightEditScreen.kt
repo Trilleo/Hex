@@ -16,7 +16,7 @@ import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfigEntryList
 import net.trilleo.reminder.model.ActionKind
 import net.trilleo.reminder.model.ReminderAction
-import net.trilleo.skyblock.SkyblockLocation
+import net.trilleo.skyblock.SkyblockNames
 import net.trilleo.title.gui.TitleEditScreen
 import java.util.*
 
@@ -153,9 +153,8 @@ class ChatHighlightEditScreen(
             default = "",
             get = { rule.islands },
             set = { rule.islands = ChatHighlight.normalizeIslands(it); touch() },
-            // The island the player is standing on, plus every island any rule already names. Between them that
-            // is almost always the one being typed, and it saves guessing at the spelling the scoreboard uses.
-            suggestions = ::islandSuggestions,
+            suggestions = { SkyblockNames.islands(ChatHighlightConfig.settings.highlights.map { it.islands }) },
+            several = true,
         )
 
         // ---- how it looks --------------------------------------------------------------------------------
@@ -298,18 +297,6 @@ class ChatHighlightEditScreen(
                 )
             }
         }
-    }
-
-    private fun islandSuggestions(): List<String> {
-        val seen = LinkedHashSet<String>()
-        SkyblockLocation.current?.let(seen::add)
-        ChatHighlightConfig.settings.highlights.forEach { other ->
-            other.islands.splitToSequence(ChatHighlight.ISLAND_SEPARATOR)
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .forEach(seen::add)
-        }
-        return seen.toList()
     }
 
     private fun setAction(kind: ActionKind, on: Boolean) {

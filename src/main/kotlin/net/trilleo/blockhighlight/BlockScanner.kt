@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.chunk.LevelChunk
 import net.trilleo.blockhighlight.model.BlockRule
+import net.trilleo.skyblock.IslandList
 import net.trilleo.skyblock.SkyblockLocation
 import net.trilleo.worldcache.loadedChunk
 import java.util.*
@@ -154,7 +155,7 @@ object BlockScanner {
         if (settings.skyblockOnly && !SkyblockLocation.onSkyblock) return emptyList()
         val island = SkyblockLocation.current
         return settings.rules.filter { rule ->
-            rule.enabled && rule.blocks.isNotEmpty() && (rule.island.isEmpty() || rule.island == island)
+            rule.enabled && rule.blocks.isNotEmpty() && IslandList.allows(rule.island, island)
         }
     }
 

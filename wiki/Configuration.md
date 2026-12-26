@@ -59,6 +59,7 @@ A few lists are deliberately not caught by a tab reset, because they are data ra
 | **Block Highlight**     | The [block rules](Block-Highlight) list, presets, default colour, fill, outline width, box limit, chroma speed |
 | **Chat Highlight**      | The [chat highlight rules](Chat-Highlight) list, default colour, and its [chroma](Chroma-Text) speed and width |
 | **Command Suggestions** | Everything about [command suggestions](Command-Suggestions), and the dashboard                                 |
+| **Skyblock Data**       | [Live Skyblock data](Live-Skyblock-Data): sources and updates — per installation, never part of a profile      |
 | **trilleo.net Sync**    | [trilleo.net sync](Trilleo-Sync): linking and uploads — per installation, never part of a profile              |
 | **Updates**             | The [auto-updater](Updating) — per installation, never part of a profile                                       |
 

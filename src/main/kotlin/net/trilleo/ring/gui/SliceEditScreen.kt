@@ -16,7 +16,7 @@ import net.trilleo.ring.RingState
 import net.trilleo.ring.model.CommandRing
 import net.trilleo.ring.model.RingSlice
 import net.trilleo.ring.model.SliceKind
-import net.trilleo.skyblock.SkyblockLocation
+import net.trilleo.skyblock.SkyblockNames
 import java.util.*
 
 /**
@@ -151,7 +151,8 @@ class SliceEditScreen(
             default = "",
             get = { slice.islands },
             set = { slice.islands = it; slice.islands = slice.islandList().joinToString(", "); RingConfig.markDirty() },
-            suggestions = ::islandSuggestions,
+            suggestions = { SkyblockNames.islands(RingConfig.settings.rings.flatMap { r -> r.slices.map { it.islands } }) },
+            several = true,
         )
     }
 
@@ -174,13 +175,6 @@ class SliceEditScreen(
     }
 
     /** The islands worth offering: where the player is now, then every island another slice already names. */
-    private fun islandSuggestions(): List<String> {
-        val seen = LinkedHashSet<String>()
-        SkyblockLocation.current?.let(seen::add)
-        RingConfig.settings.rings.forEach { r -> r.slices.forEach { s -> seen.addAll(s.islandList()) } }
-        return seen.toList()
-    }
-
     override fun onClose() {
         minecraft.gui.setScreen(parent)
     }

@@ -33,6 +33,8 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `colors.json`         | The [colour picker](Colour-Picker)'s recent colours                                | ❌ per installation              |
 | `update.json`         | [Auto-updater](Updating) settings                                                  | ❌ per installation              |
 | `privacy.json`        | Whether [privacy mode](Privacy-Mode) is on                                         | ❌ per installation              |
+| `repo.json`           | [Live Skyblock data](Live-Skyblock-Data) settings                                  | ❌ per installation              |
+| `repo/`               | The downloaded data, about 3 MB. Safe to delete; Hex downloads it again            | ❌ per installation              |
 | `trilleo-sync.json`   | [trilleo.net sync](Trilleo-Sync) settings                                          | ❌ per installation              |
 | `trilleo-account.json` | Your trilleo.net link token — **keep it private**, never share this file           | ❌ never                         |
 | `reminder_state.json` | Every reminder's live countdown                                                    | ❌ per installation              |

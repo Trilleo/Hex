@@ -1,5 +1,6 @@
 package net.trilleo.sync
 
+import net.trilleo.repo.SkyblockRepo
 import org.slf4j.LoggerFactory
 
 /**
@@ -9,8 +10,9 @@ import org.slf4j.LoggerFactory
  * so guessing `SHARD_<NAME>` alone would upload some shards under IDs the site does not know. The site's
  * list carries each shard's `name` and the `attribute` it grants, so both spellings map to the right ID.
  *
- * Fetched lazily on [SyncThread] the first time a sync needs it, and kept for the session. If the fetch fails
- * the sync goes ahead on [ShardText.fallbackId] — the site skips any ID it does not recognise and says so,
+ * Fetched lazily on [SyncThread] the first time a sync needs it, and kept for the session. A shard the list does not
+ * have, or a list that could not be fetched, is looked up in the live Skyblock data ([SkyblockRepo]) instead. Failing
+ * that too, the sync goes ahead on [ShardText.fallbackId] — the site skips any ID it does not recognise and says so,
  * which is better than holding back everything the player read — and the list is tried again later.
  */
 internal object ShardCatalog {
@@ -26,7 +28,8 @@ internal object ShardCatalog {
     fun resolve(name: String): String {
         ensureLoaded()
         val key = ShardText.nameKey(name)
-        return byName[key] ?: byAttribute[key] ?: ShardText.fallbackId(name)
+        val live = SkyblockRepo.data.shards
+        return byName[key] ?: byAttribute[key] ?: live.byName(name) ?: live.byAttribute(name) ?: ShardText.fallbackId(name)
     }
 
     /**
@@ -38,7 +41,7 @@ internal object ShardCatalog {
      */
     fun attributeId(attribute: String): String? {
         ensureLoaded()
-        return byAttribute[ShardText.nameKey(attribute)]
+        return byAttribute[ShardText.nameKey(attribute)] ?: SkyblockRepo.data.shards.byAttribute(attribute)
     }
 
     private fun ensureLoaded() {

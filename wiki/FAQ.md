@@ -14,11 +14,15 @@ your item exactly as it was.
 
 ### Does Hex send my data anywhere?
 
-Hex makes network requests in two cases:
+Hex makes network requests in three cases:
 
 - to **GitHub**, to check for and download a new release ([auto-update](Updating)), which you can turn off;
+- to **GitHub**, to download current lists of warps, items and islands ([live Skyblock data](Live-Skyblock-Data)), which
+  you can turn off as well;
 - to **trilleo.net**, but only after you link an account there. It then uploads your attribute levels and Hunting Box
   for each profile ([trilleo.net sync](Trilleo-Sync)).
+
+The first two only download. [Privacy mode](Privacy-Mode) stops all three at once.
 
 Everything else, including everything [command suggestions](Command-Suggestions) learns, stays in `config/hex/` on your
 machine.

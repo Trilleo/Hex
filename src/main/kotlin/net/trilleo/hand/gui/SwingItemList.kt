@@ -5,7 +5,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.*
 import net.minecraft.client.gui.narration.NarratableEntry
 import net.minecraft.network.chat.Component
+import net.trilleo.config.gui.CompletingEditBox
 import net.trilleo.hand.SwingItemsConfig
+import net.trilleo.repo.SkyblockRepo
+import net.trilleo.skyblock.SkyblockNames
 import net.trilleo.skyblock.item.ItemRule
 import net.trilleo.skyblock.item.ItemRuleKind
 
@@ -99,10 +102,9 @@ class SwingItemList(
             .tooltip(Tooltip.create(Component.translatable("hex.swing_items.kind.tooltip")))
             .build()
 
-        private val field: EditBox = EditBox(
-            Minecraft.getInstance().font, 0, 0, 100, WIDGET_HEIGHT,
-            Component.translatable("hex.swing_items.value.hint"),
-        ).apply {
+        private val field: EditBox = CompletingEditBox(
+            Minecraft.getInstance().font, 100, WIDGET_HEIGHT, Component.translatable("hex.swing_items.value.hint"),
+        ) { if (rule.kind == ItemRuleKind.SKYBLOCK_ID) SkyblockNames.itemIds() else emptyList() }.apply {
             value = rule.value
             setMaxLength(VALUE_MAX_LENGTH)
             // Fold as we go rather than only on the next load, so a hand-typed `hyperion` matches straight
@@ -148,8 +150,10 @@ class SwingItemList(
             draw(field, extractor, mouseX, mouseY, delta)
             x += fieldWidth + GAP
 
-            if (rule.label.isNotEmpty()) {
-                val text = truncate(rule.label, LABEL_WIDTH)
+            // A captured rule remembers what the item was called. A typed one is looked up.
+            val label = rule.label.ifEmpty { SkyblockRepo.data.items[rule.value]?.name.orEmpty() }
+            if (label.isNotEmpty()) {
+                val text = truncate(label, LABEL_WIDTH)
                 extractor.text(font, text, x, contentYMiddle - font.lineHeight / 2, LABEL_COLOR)
             }
 

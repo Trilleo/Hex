@@ -60,11 +60,16 @@ Hex runs entirely on your client — it never needs to be installed on a server.
   text is never recorded.
 - **Chat corrections** — spots typos and wrong words in commands and messages as you type, and one key puts the fix in.
   Leaves player names and Skyblock words alone.
+- **Live Skyblock data** — keeps warps, items, islands and mobs current from the
+  [NotEnoughUpdates](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) and
+  [SkyHanni](https://github.com/SkyHanniStudios/SkyHanni-REPO) data repositories, so new Skyblock content shows up
+  without a mod update.
 - **trilleo.net sync** — uploads your attribute levels and Hunting Box to your
   [trilleo.net](https://www.trilleo.net) account, per profile, as you syphon shards or after you close the menu.
 - **Auto-update** — Hex downloads new [releases](https://github.com/Trilleo/Hex/releases) itself and applies them on
   exit. See [Updating](#updating).
-- **Privacy mode** — one switch that cuts Hex off from every external service: no update checks, no sync.
+- **Privacy mode** — one switch that cuts Hex off from every external service: no update checks, no data
+  downloads, no sync.
 - **Languages** — English and 简体中文, following Minecraft's own language setting.
 
 *Hex is in early development — more features will land over time. See [Features](docs/FEATURES.md) for what each one

@@ -2,6 +2,8 @@ package net.trilleo.suggest.model
 
 import com.google.gson.reflect.TypeToken
 import net.trilleo.config.JsonConfig
+import net.trilleo.repo.SkyblockData
+import net.trilleo.repo.SkyblockRepo
 import net.trilleo.skyblock.SkyblockEvents
 import net.trilleo.suggest.context.ChatCues
 import net.trilleo.suggest.context.ContextSnapshot
@@ -24,7 +26,9 @@ import java.util.*
  *   positions are left to what the player actually types, because the useful values there are personal
  *   (which players you message, which items you look up) rather than universal.
  * @property places the same, for a command that takes you somewhere.
- * @property open which of [values] need something after them.
+ * @property from where the rest of its values come from: a list too long, or too often out of date, to be written down
+ *   here. See [CatalogList].
+ * @property open which of [values] need something after them. `"*"` for every value out of [from].
  * @property prior how strongly to suggest this before the player has ever used it, from 0 to 1.
  * @property bare whether the command on its own is a thing anyone runs. False for the likes of `/warp`,
  *   which is never useful without a destination and would otherwise sit at the top of the list doing nothing.
@@ -41,6 +45,7 @@ class CatalogCommand {
     /** Whether a player's name may stand where a subcommand would: `/party Notch` for `/party invite Notch`. */
     var direct: Boolean = false
     var places: MutableList<CatalogPlace> = mutableListOf()
+    var from: String = ""
     var open: MutableList<String> = mutableListOf()
     var prior: Double = 0.5
     var bare: Boolean = true
@@ -52,10 +57,30 @@ class CatalogCommand {
  * @property names the first is the one to offer; the rest are recognised and rank behind it.
  * @property islands the island this is the way onto, under each name Hypixel has given it. Empty for a spot *within*
  *   an island, which is worth warping to from that same island.
+ * @property doubtful whether it may be gone. Set by [LiveCommands], never in the file.
  */
 class CatalogPlace {
     var names: MutableList<String> = mutableListOf()
     var islands: MutableList<String> = mutableListOf()
+
+    @Transient
+    var doubtful: Boolean = false
+}
+
+/** The lists a command can draw its values [CatalogCommand.from], as they stand in the live repositories. */
+enum class CatalogList(val values: (SkyblockData) -> List<String>) {
+    /** Items a sack can hold. */
+    SACKS({ it.sackItems }),
+
+    /** Items that can be crafted. */
+    RECIPES({ it.recipes }),
+
+    /** People on the Abiphone. */
+    CONTACTS({ it.contacts });
+
+    companion object {
+        fun of(name: String): CatalogList? = entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
+    }
 }
 
 /** A slot layout for a command *and its first argument*, for subcommands that change the shape. */
@@ -94,8 +119,15 @@ class CatalogFile {
     var same: MutableList<MutableList<String>> = mutableListOf()
     var refusals: MutableList<CatalogRefusal> = mutableListOf()
 
+    /** Items carried for something other than what they are, as `kind -> parts of the Skyblock id`. Asked first. */
+    var itemNames: MutableMap<String, MutableList<String>> = mutableMapOf()
+
+    /** Broad item classes, as `kind -> what Hypixel calls such an item at the end of its lore`. */
+    var itemCategories: MutableMap<String, MutableList<String>> = mutableMapOf()
+
     /**
-     * Broad item classes, as `kind -> substrings matched against the uppercase Skyblock id`.
+     * The same from the id alone, as `kind -> substrings matched against the uppercase Skyblock id`, for an item
+     * whose category is not known: one newer than the repository, or any at all without it.
      *
      * Substrings rather than a list of ids, because Skyblock has hundreds of pickaxes and will have more next
      * month. `"PICKAXE"` and `"DRILL"` between them cover every mining tool that exists or will exist, in two
@@ -149,22 +181,33 @@ object CommandCatalog {
 
     val size: Int get() = lexicon.lines.size
 
+    /** Reads the catalogue, installs it, and does so again whenever there is newer Skyblock data to go with it. */
+    fun load() {
+        SkyblockRepo.onChange { data -> prepare(data) ?: {} }
+        prepare(SkyblockRepo.data)?.invoke()
+    }
+
     /**
-     * Reads the catalogue and installs it into everything that consumes it.
+     * Reads the catalogue and brings it up to date with [data]. Returns what installs it into everything that consumes
+     * it, which has to happen on the client thread, or null when there is no catalogue.
      *
      * A failure here is logged and otherwise ignored. The player's own model is the part that matters and it
      * lives in a different file entirely; a broken catalogue costs cold-start suggestions and nothing else.
      */
-    fun load() {
+    private fun prepare(data: SkyblockData): (() -> Unit)? {
         val file = runCatching { read() }
             .onFailure { LOGGER.error("Failed to read the bundled command catalogue", it) }
             .getOrNull()
         if (file == null) {
             LOGGER.warn("No bundled command catalogue found; suggestions will start from scratch")
-            return
+            return null
         }
+        LiveCommands.merge(file, data)
+        val catalogue = Catalogue(file, data)
+        return { install(file, catalogue) }
+    }
 
-        val catalogue = Catalogue(file)
+    private fun install(file: CatalogFile, catalogue: Catalogue) {
         lexicon = catalogue
         automatic = file.automatic.mapTo(HashSet(), ::fold)
 
@@ -202,7 +245,7 @@ object CommandCatalog {
  *
  * Built once, reads nothing, and depends on no part of the game, so the shipped file itself can be tested.
  */
-class Catalogue(file: CatalogFile) : Lexicon {
+class Catalogue(file: CatalogFile, private val data: SkyblockData = SkyblockData.EMPTY) : Lexicon {
 
     override val lines: Map<String, String>
     override val commands: Set<String> get() = families.keys
@@ -224,8 +267,13 @@ class Catalogue(file: CatalogFile) : Lexicon {
     private val following = HashMap<String, List<Argument>>()
     private val travelling = HashSet<String>()
 
+    /** The commands whose values come out of a list. See [completions]. */
+    private val listed = HashMap<String, Listed>()
+
     /** `substring -> kind`, scanned linearly; a handful of entries, checked once per context snapshot. */
-    private val itemKinds: List<Pair<String, String>>
+    private val itemNames = kinds(file.itemNames)
+    private val itemCategories: Map<String, String> = kinds(file.itemCategories).toMap()
+    private val itemKinds = kinds(file.itemKinds)
 
     init {
         val spelled = LinkedHashMap<String, String>()
@@ -254,7 +302,7 @@ class Catalogue(file: CatalogFile) : Lexicon {
                     val first = place.names.firstOrNull()?.let(CommandCatalog::fold) ?: return@forEach
                     place.names.forEachIndexed { i, raw ->
                         val line = "$called ${CommandCatalog.fold(raw)}"
-                        offer(line, prior * if (i == 0) EXPANSION else OTHER_NAME)
+                        offer(line, prior * if (i == 0 && !place.doubtful) EXPANSION else OTHER_NAME)
                         canonical[line] = "$name $first"
                         if (place.islands.isNotEmpty()) {
                             arrivals[line] = place.islands.mapTo(HashSet()) { it.trim().lowercase(Locale.ROOT) }
@@ -262,6 +310,9 @@ class Catalogue(file: CatalogFile) : Lexicon {
                     }
                 }
                 command.open.forEach { open += "$called ${CommandCatalog.fold(it)}" }
+                CatalogList.of(command.from)?.values?.invoke(data)?.takeIf { it.isNotEmpty() }?.let { values ->
+                    listed[called] = Listed(values.associateBy { it.lowercase(Locale.ROOT) }, EVERYTHING in command.open)
+                }
                 following[called] = following(command)
                 if (command.places.isNotEmpty()) travelling += called
             }
@@ -290,11 +341,39 @@ class Catalogue(file: CatalogFile) : Lexicon {
         file.cues.forEach { cue ->
             if (cue.answers.isNotEmpty()) answers[cue.tag] = cue.answers.map(CommandCatalog::fold)
         }
-        itemKinds = file.itemKinds.flatMap { (kind, patterns) ->
-            patterns.mapNotNull { pattern ->
-                pattern.trim().uppercase(Locale.ROOT).takeIf { it.isNotEmpty() }?.let { it to kind }
-            }
+    }
+
+    private fun kinds(byKind: Map<String, List<String>>): List<Pair<String, String>> = byKind.flatMap { (kind, patterns) ->
+        patterns.mapNotNull { pattern ->
+            pattern.trim().uppercase(Locale.ROOT).takeIf { it.isNotEmpty() }?.let { it to kind }
         }
+    }
+
+    /**
+     * Values out of a list, by how they are typed.
+     *
+     * @property more whether the command wants something after one.
+     */
+    private class Listed(val values: Map<String, String>, val more: Boolean)
+
+    /**
+     * Prefixes first, then a word further in, then anything that has it anywhere: `/gfs coal` is after `COAL` and only
+     * then `ENCHANTED_COAL`.
+     */
+    override fun completions(typed: String): Collection<String> {
+        val name = typed.substringBefore(' ').lowercase(Locale.ROOT)
+        val list = listed[name] ?: return emptyList()
+        val asked = typed.substringAfter(' ', "").trimStart().lowercase(Locale.ROOT)
+        if (asked.length < WORTH_LOOKING || ' ' in asked) return emptyList()
+        return list.values.entries.filter { asked in it.key }
+            .sortedWith(
+                compareBy(
+                    { (form, _) -> if (form.startsWith(asked)) 0 else if ("_$asked" in form) 1 else 2 },
+                    { (form, _) -> form.length },
+                    { (form, _) -> form },
+                ),
+            )
+            .take(MOST_LISTED).map { "$name ${it.value}" }
     }
 
     override fun prior(key: String): Double = priors[key] ?: 0.0
@@ -311,7 +390,11 @@ class Catalogue(file: CatalogFile) : Lexicon {
 
     override fun leadsTo(key: String, island: String): Boolean = arrivals[key]?.contains(island) == true
 
-    override fun open(key: String): Boolean = key in open
+    override fun open(key: String): Boolean {
+        if (key in open) return true
+        val list = listed[key.substringBefore(' ')] ?: return false
+        return list.more && key.substringAfter(' ', "") in list.values
+    }
 
     /**
      * Unknown counts as yes: before the server has been identified there is nothing to rule the commands out. So does
@@ -361,9 +444,17 @@ class Catalogue(file: CatalogFile) : Lexicon {
         return slots[name]
     }
 
-    /** The broad class of a Skyblock item id, or null. First match wins, so order in the file matters. */
+    /**
+     * The broad class of a Skyblock item id, or null.
+     *
+     * What Hypixel says an item is settles it, down to its being none of these. A Golden Dragon is a pet, whatever
+     * its id has in common with a rod. Only an item nothing is known about is judged by its id.
+     */
     fun kindOf(id: String): String? {
         val folded = id.uppercase(Locale.ROOT)
+        itemNames.firstOrNull { folded.contains(it.first) }?.let { return it.second }
+        val category = data.items[folded]?.category.orEmpty()
+        if (category.isNotEmpty()) return itemCategories[category]
         return itemKinds.firstOrNull { folded.contains(it.first) }?.second
     }
 
@@ -394,6 +485,15 @@ class Catalogue(file: CatalogFile) : Lexicon {
 
         /** What each step down a command's list of values costs. Only enough to settle a tie in the listed order. */
         const val IN_ORDER = 0.01
+
+        /** In [CatalogCommand.open]: every value out of the command's list. */
+        const val EVERYTHING = "*"
+
+        /** Letters of a value before its list is looked through. One letter is in most of a few thousand items. */
+        const val WORTH_LOOKING = 2
+
+        /** Values out of a list to pass on. More than are ever on screen, so that habit can still reorder them. */
+        const val MOST_LISTED = 40
 
         /** The shortest name of an island that says which one. "The" does not. */
         const val TELLING = 4

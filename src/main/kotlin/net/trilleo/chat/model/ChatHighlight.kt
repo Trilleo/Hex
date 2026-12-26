@@ -3,6 +3,7 @@ package net.trilleo.chat.model
 import com.google.gson.annotations.SerializedName
 import net.minecraft.network.chat.Component
 import net.trilleo.reminder.model.ReminderAction
+import net.trilleo.skyblock.IslandList
 import java.util.*
 
 /**
@@ -189,7 +190,7 @@ class ChatHighlight {
     fun matchesIsland(island: String?): Boolean {
         if (islands.isEmpty()) return true
         if (island == null) return false
-        return islands.splitToSequence(ISLAND_SEPARATOR).any { it.trim() == island }
+        return IslandList.allows(islands, island)
     }
 
     /** Whether this rule listens on [channel], which is null for a line that names no sender at all. */
@@ -236,7 +237,7 @@ class ChatHighlight {
 
     companion object {
         /** What [islands] is split on. A comma, because no Hypixel island name contains one. */
-        const val ISLAND_SEPARATOR: Char = ','
+        const val ISLAND_SEPARATOR: Char = IslandList.SEPARATOR
 
         /**
          * Puts a raw [islands] value into its stored form: lowercase, trimmed, comma-separated, with no blank and
@@ -246,12 +247,7 @@ class ChatHighlight {
          * apart: a value typed by hand and a value loaded from a file end up byte-identical, which is what lets
          * [matchesIsland] be a plain `==` per entry instead of re-trimming and re-folding on every chat line.
          */
-        fun normalizeIslands(raw: String): String =
-            raw.split(ISLAND_SEPARATOR)
-                .map { it.trim().lowercase(Locale.ROOT) }
-                .filter { it.isNotEmpty() }
-                .distinct()
-                .joinToString("$ISLAND_SEPARATOR ")
+        fun normalizeIslands(raw: String): String = IslandList.normalize(raw)
 
         const val DEFAULT_COOLDOWN_SECONDS: Double = 10.0
 

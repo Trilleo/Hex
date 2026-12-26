@@ -38,7 +38,7 @@ correction, Hex won't offer that correction again until you restart the game.
 
 It knows the Skyblock commands Hex ships with, the ones the server and your mods announce, and the ones
 [Command suggestions](Command-Suggestions) has learned from you. On other servers than Hypixel, only what that server
-announces and what you have used there counts.
+announces and what you have used there counts. New warps come from the [live Skyblock data](Live-Skyblock-Data).
 
 ### Messages
 
@@ -54,9 +54,10 @@ This covers ordinary chat and the text in `/pc`, `/gc`, `/msg` and the like.
 
 - **Player names**, spelled right or not, in messages and in commands such as `/msg` or `/party invite`. Hex never guesses
   which player you meant.
-- **Skyblock words.** Items, mobs, places and the community's abbreviations are built in. Hex also picks up the names and
-  lore of what you carry and wear, the scoreboard, the player list and the server's own announcements, until you close
-  the game. A misspelled item name is left as it is, too.
+- **Skyblock words.** Items, mobs, places and the community's abbreviations are built in. Hex also picks up the names
+  and lore of what you carry and wear, the scoreboard, the player list and the server's own announcements, until you
+  close the game, and knows every item, mob and place in the [live Skyblock data](Live-Skyblock-Data). A misspelled item
+  name is left as it is, too.
 - **Casual typing**: `im`, `dont`, `u`, `lol`, `nooooo`, no capitals, no full stops.
 - **Other languages.** Only English is corrected. A message mostly made of words Hex doesn't know is left alone.
 

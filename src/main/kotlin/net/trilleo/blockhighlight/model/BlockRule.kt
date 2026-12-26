@@ -1,5 +1,6 @@
 package net.trilleo.blockhighlight.model
 
+import net.trilleo.skyblock.IslandList
 import java.util.*
 
 /**
@@ -27,7 +28,7 @@ class BlockRule {
      */
     var blocks: MutableList<String> = mutableListOf()
 
-    /** The Skyblock island this rule applies on, lowercased, or `""` for "anywhere". */
+    /** The Skyblock islands this rule applies on, or `""` for "anywhere". See [IslandList]. */
     var island: String = ""
 
     /** `"#RRGGBB"`, `"chroma"`, or `""` for the tab's default. See [net.trilleo.color.ColorValue]. */

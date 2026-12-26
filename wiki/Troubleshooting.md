@@ -82,6 +82,16 @@ Countdowns are **real time** and keep running while you are logged out. Anything
 - **Suggest known commands** off starts you from a clean slate with no shipped defaults.
 - Turn the feature off and chat behaves exactly as vanilla, server tab-completion included.
 
+## New warps or items are not suggested
+
+Run `/hexa repo`. It lists each source of [live Skyblock data](Live-Skyblock-Data), its version and when it was last
+checked.
+
+- **Not downloaded yet**: run `/hexa repo update`, which says what went wrong if it can't.
+- **Privacy mode is on**: nothing is downloaded until you turn it off.
+- **GitHub is refusing requests**: it allows a limited number an hour from one address. Hex tries again by itself.
+- **Up to date, but the item is missing**: the projects that collect the data haven't added it yet.
+
 ## Chat corrections are wrong or missing
 
 - **A right word is underlined?** `/hexa suggest words add <word>` stops that for good. Raising **Correction threshold**

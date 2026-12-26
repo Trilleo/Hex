@@ -188,7 +188,10 @@ object Ranker {
         // searching, not something to suggest.
         query.meant?.takeIf { it in lexicon.lines }?.let { consider(it, 0.0) }
         People.completions(query.typed, query.now, query.asking).forEach { consider(it, 0.0) }
-        if (query.catalogued) lexicon.lines.values.forEach { consider(it, CATALOGUE_SHORTLIST_SEED) }
+        if (query.catalogued) {
+            lexicon.lines.values.forEach { consider(it, CATALOGUE_SHORTLIST_SEED) }
+            lexicon.completions(query.typed).forEach { consider(it, CATALOGUE_SHORTLIST_SEED) }
+        }
         extra.forEach { consider(it, 0.0) }
 
         if (scored.size <= SHORTLIST) return scored.mapValues { it.value.first }

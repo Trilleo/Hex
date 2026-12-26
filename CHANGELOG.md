@@ -4,6 +4,17 @@
 
 ### New Features
 
+#### Live Skyblock Data
+
++ Hex now keeps its Skyblock knowledge current by itself, from the data repositories of NotEnoughUpdates and SkyHanni.
+  New warps, islands, items and mobs show up in its features without a mod update.
+    + On by default, on the new **Skyblock Data** tab of `/hexa config`. The first download is about 24 MB, and later
+      ones are usually well under 1 MB. Privacy mode stops it, and Hex then uses what it already has.
+    + Rules you already made are never changed.
++ Added `/hexa repo item <name>`, which finds an item's Skyblock ID and wiki page by name, ID or initials such as
+  `aotv`.
++ Added `/hexa repo`, which shows what is loaded, and `/hexa repo update`, which looks for newer data right away.
+
 #### Chat Corrections
 
 + Added **chat corrections**: Hex underlines typos and mistakes in the chat box and shows the corrected line. Press
@@ -12,8 +23,9 @@
     + **Commands**: mistyped commands, warps and subcommands, missing spaces, and a missing or mistyped slash. `/wrap hub`,
       `/warp crystal hollows`, `/warphub` and `.warp hub` are all put right.
     + **Messages**: misspelled words, and wrong ones such as `should of`, `your welcome` and `better then mine`.
-    + Player names are never touched, and neither are Skyblock words, misspelled or not. Hex also learns the words on the
-      items you carry. Casual typing and other languages are left alone.
+    + Player names are never touched, and neither are Skyblock words, misspelled or not. Hex knows the names of all
+      items, mobs and places from the live Skyblock data, and learns the words on the items you carry. Casual typing and
+      other languages are left alone.
     + Settings are on the **Command Suggestions** tab: what to correct, the key, and how sure Hex has to be.
     + `/hexa suggest words add <word>` adds a word of your own that is never corrected.
 
@@ -49,8 +61,24 @@
 
 ### Improvements
 
+#### Block Highlight
+
++ Added presets for Hard Stone, Sulphur, Ender nodes and the pure ores. Presets for materials added to Skyblock later
+  appear by themselves.
++ A rule can now work on several islands, separated by commas.
+
+#### Block Protection
+
++ A rule can now work on several islands, separated by commas.
++ Lock-on mining now goes by the island you are on: grey wool is Mithril in the Dwarven Mines, and Hard Stone in the
+  Crystal Hollows.
+
 #### Command Suggestions
 
++ New `/warp` places are suggested as soon as they are in the live data.
++ Added completion for items in `/gfs` and `/viewrecipe`, and for contacts in `/call`.
++ Hex now knows what almost every Skyblock item is for, so suggestions fit what you are holding more often. Axes count
+  as their own kind.
 + Rebuilt how suggestions are learned and ranked for Skyblock.
     + Where you are, what you carry, the time and events, what you were just doing and what chat said are now weighed
       separately, so Hex can learn which of them your commands really depend on.
@@ -70,9 +98,19 @@
 
 #### Config Menu
 
++ Fields for an island now complete the names of all Skyblock's islands, not only the ones you have used.
++ Skyblock item IDs complete as you type in reminders, block protection and the per-item swing list, which also shows
+  the item's name.
++ Entity highlight completes the names of mobs and NPCs.
++ Completion lists now put matches at the start of a word above matches in the middle of one.
 + A shortcut on the backtick key now says **Backtick** instead of a mark too small to see.
 
 ### Fixes
+
+#### Block Highlight
+
++ Fixed presets missing islands. Onyx, Aquamarine, Citrine, Peridot and Opal were set to the Crystal Hollows, where they
+  aren't found, and no mining or gemstone preset worked in mineshafts. Add a preset again to get the corrected version.
 
 #### Command Suggestions
 
@@ -92,6 +130,17 @@
 + Fixed forgotten commands still affecting the ranking, and blocked ones being able to come back.
 
 ### Technical Details
+
+#### Live Skyblock Data
+
++ Added `net.trilleo.repo`. `SkyblockRepo.data` holds the current data for any feature to read, and `onChange` tells one
+  when it is replaced. The lists that ship with Hex stay as the baseline that live data is laid over.
++ Updates compare commits through GitHub's API and fetch only the files that changed, falling back to the whole archive.
+  Only the parts Hex uses are kept, about 3 MB, in `config/hex/repo/`.
++ Each file is read on its own, so a change of format upstream costs one list rather than all of them. A warp list that
+  shares less than half its names with the bundled one is ignored.
++ Added `LiveRepoTest`, which checks all of it against the real repositories. It only runs with `HEX_REPO_LIVE=1`.
++ The trilleo.net sync falls back to the live shard list when the site's own can't be read.
 
 #### Chat Corrections
 

@@ -17,6 +17,7 @@ import net.trilleo.reminder.model.ActionKind
 import net.trilleo.reminder.model.Reminder
 import net.trilleo.reminder.model.ReminderAction
 import net.trilleo.reminder.model.TriggerKind
+import net.trilleo.skyblock.SkyblockNames
 import net.trilleo.title.gui.TitleEditScreen
 import net.trilleo.util.Duration
 import java.util.*
@@ -129,6 +130,7 @@ class ReminderEditScreen(
                 get = { reminder.trigger.value },
                 set = { reminder.trigger.value = it; touch() },
                 validate = { value -> validateTriggerValue(value) },
+                suggestions = ::triggerSuggestions,
             )
         }
 
@@ -240,6 +242,17 @@ class ReminderEditScreen(
         TriggerKind.HELD_ITEM -> "trigger_item"
         TriggerKind.REGION_ENTER, TriggerKind.REGION_LEAVE -> "trigger_region"
         TriggerKind.TIMER, TriggerKind.WORLD_JOIN -> "trigger_value"
+    }
+
+    private fun triggerSuggestions(): List<String> {
+        val used = ReminderConfig.settings.reminders.map { it.trigger }
+            .filter { it.kind == reminder.trigger.kind && it !== reminder.trigger && it.value.isNotBlank() }.map { it.value }
+        return when (reminder.trigger.kind) {
+            TriggerKind.ISLAND_ENTER, TriggerKind.ISLAND_LEAVE -> SkyblockNames.islands(used)
+            TriggerKind.HELD_ITEM -> SkyblockNames.itemIds(used)
+            TriggerKind.REGION_ENTER, TriggerKind.REGION_LEAVE -> RegionConfig.settings.regions.map { it.name }
+            else -> emptyList()
+        }
     }
 
     private fun validateTriggerValue(value: String): Component? {

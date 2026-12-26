@@ -6,9 +6,12 @@ import net.minecraft.client.gui.components.*
 import net.minecraft.client.gui.narration.NarratableEntry
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
+import net.trilleo.config.gui.CompletingEditBox
+import net.trilleo.region.RegionConfig
 import net.trilleo.reminder.ReminderConfig
 import net.trilleo.reminder.model.Condition
 import net.trilleo.reminder.model.ConditionKind
+import net.trilleo.skyblock.SkyblockNames
 import java.util.*
 
 /**
@@ -152,9 +155,9 @@ class ReminderConditionsScreen(
                 screen.changed()
             }.bounds(0, 0, KIND_WIDTH, WIDGET_HEIGHT).build()
 
-            private val field: EditBox = EditBox(
-                Minecraft.getInstance().font, 0, 0, 100, WIDGET_HEIGHT,
-                Component.translatable("hex.reminders.conditions.value.hint"),
+            private val field: EditBox = CompletingEditBox(
+                Minecraft.getInstance().font, 100, WIDGET_HEIGHT,
+                Component.translatable("hex.reminders.conditions.value.hint"), ::suggestions,
             ).apply {
                 value = condition.value
                 setMaxLength(VALUE_MAX_LENGTH)
@@ -171,6 +174,13 @@ class ReminderConditionsScreen(
             }.bounds(0, 0, DELETE_WIDTH, WIDGET_HEIGHT).build()
 
             override val widgets: List<AbstractWidget> = listOf(kindButton, field, deleteButton)
+
+            private fun suggestions(): List<String> = when (condition.kind) {
+                ConditionKind.ON_ISLAND, ConditionKind.NOT_ON_ISLAND -> SkyblockNames.islands()
+                ConditionKind.IN_REGION, ConditionKind.NOT_IN_REGION -> RegionConfig.settings.regions.map { it.name }
+                ConditionKind.HOLDING_ITEM -> SkyblockNames.itemIds()
+                ConditionKind.ON_SKYBLOCK -> emptyList()
+            }
 
             /** Matches the normalizer's folding, so a value typed here works without waiting for a reload. */
             private fun foldValue() {

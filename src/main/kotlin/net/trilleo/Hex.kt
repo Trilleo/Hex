@@ -19,6 +19,7 @@ import net.trilleo.privacy.PrivacyFeature
 import net.trilleo.puzzle.PuzzleFeature
 import net.trilleo.region.RegionFeature
 import net.trilleo.reminder.ReminderFeature
+import net.trilleo.repo.RepoFeature
 import net.trilleo.ring.RingFeature
 import net.trilleo.scatha.ScathaFeature
 import net.trilleo.sensitivity.SensitivityFeature
@@ -50,6 +51,9 @@ object Hex : ClientModInitializer {
         // First of all: privacy mode is read by every feature that talks to the network, and the updater starts
         // its check from its own onInit, so `privacy.json` has to be loaded before anything else initialises.
         Features.register(PrivacyFeature)
+        // Ahead of every feature that uses live Skyblock data. It reads the stored copy on its own thread, so most of
+        // them still start without it and take it in when it arrives.
+        Features.register(RepoFeature)
         Features.register(KeybindsFeature)
         // Beside the shortcuts it shares a command runner with.
         Features.register(RingFeature)

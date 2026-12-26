@@ -38,9 +38,9 @@ A fragment rather than the whole name, because Hypixel decorates names with leve
 change from one mob to the next while the middle of the name stays put. A typo in an entity id is reported in the
 editor, rather than leaving you with a rule that quietly catches nothing.
 
-### Completing an entity id
+### Completing as you type
 
-The entity id field completes as you type, the way the chat box completes a command.
+Both fields complete as you type, the way the chat box completes a command.
 
 | Key           | Does                                                     |
 |---------------|----------------------------------------------------------|
@@ -54,6 +54,9 @@ namespace — but `spider` still finds `minecraft:cave_spider`, because a match 
 **Leave the field empty and the list is every entity the game knows**, so the whole set is browsable with the arrow keys
 without knowing a name to start from. It is read from the game's own registry rather than written down, so it can never
 drift from what a rule can actually match, and anything another mod registers is in it.
+
+A **name** completes from the mobs, bosses and NPCs in the [live Skyblock data](Live-Skyblock-Data): type `jaw` for
+`Lord Jawbus`. It is only a help with spelling, and any other text works too. **Island** completes the same way.
 
 ### Names on Hypixel
 

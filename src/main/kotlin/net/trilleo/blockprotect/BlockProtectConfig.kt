@@ -5,6 +5,7 @@ import net.trilleo.blockprotect.model.ProtectRule
 import net.trilleo.config.ConfigHandle
 import net.trilleo.config.ConfigRegistry
 import net.trilleo.config.JsonConfig
+import net.trilleo.skyblock.IslandList
 import java.util.*
 
 /**
@@ -110,7 +111,7 @@ object BlockProtectConfig {
             seenIds.add(rule.id)
         }
 
-        rule.island = rule.island.trim().lowercase(Locale.ROOT)
+        rule.island = IslandList.normalize(rule.island)
         rule.name = rule.name.trim().lowercase(Locale.ROOT).ifBlank { "protected" }
         if (!seenNames.add(rule.name)) {
             var n = 2

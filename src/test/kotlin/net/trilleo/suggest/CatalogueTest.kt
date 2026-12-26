@@ -3,6 +3,7 @@ package net.trilleo.suggest
 import net.trilleo.suggest.context.ChatCues
 import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.context.Servers
+import net.trilleo.suggest.model.CatalogList
 import net.trilleo.suggest.model.Catalogue
 import net.trilleo.suggest.model.CommandCatalog
 import net.trilleo.suggest.model.Lexicon
@@ -23,7 +24,7 @@ class CatalogueTest {
         file.commands.forEach { command ->
             val values = command.values.map { it.lowercase() } + command.places.flatMap { it.names }
             assertEquals(values.size, values.toSet().size, command.name)
-            assertTrue(command.open.all { it in values }, "${command.name} opens something it does not list")
+            assertTrue(command.open.all { it in values || it == "*" && command.from.isNotEmpty() }, "${command.name} opens something it does not list")
         }
     }
 
@@ -36,6 +37,7 @@ class CatalogueTest {
             assertTrue(line.substringBefore(' ') in catalogue.commands, "nothing called $line")
         }
         file.same.flatten().forEach { assertTrue(catalogue.knows(it), "$it is not a line anyone would be offered") }
+        file.commands.filter { it.from.isNotEmpty() }.forEach { assertNotNull(CatalogList.of(it.from), it.from) }
     }
 
     @Test
@@ -93,7 +95,8 @@ class CatalogueTest {
     @Test
     fun `every code a player can be shown has a name`() {
         val names = javaClass.getResourceAsStream("/assets/hex/lang/en_us.json")!!.reader().readText()
-        val wanted = file.itemKinds.keys.map { "kind.$it" } +
+        val kinds = file.itemNames.keys + file.itemCategories.keys + file.itemKinds.keys
+        val wanted = kinds.map { "kind.$it" } +
                 (file.cues.map { it.tag } + ChatCues.builtinTags).map { "cue.$it" } +
                 ContextSnapshot.ALL.map { "context.$it" } + Weights.IDS.map { "signal.$it" } +
                 RefusalKind.entries.filter { it.hideMs > 0 }.map { "refusal.${it.name.lowercase()}" }

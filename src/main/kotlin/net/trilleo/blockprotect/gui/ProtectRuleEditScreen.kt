@@ -12,7 +12,8 @@ import net.trilleo.blockprotect.BlockProtectFeature
 import net.trilleo.blockprotect.model.ProtectRule
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfigEntryList
-import java.util.*
+import net.trilleo.skyblock.IslandList
+import net.trilleo.skyblock.SkyblockNames
 
 /**
  * Edits one protection rule on a throwaway [ConfigCategory], the pattern
@@ -103,13 +104,17 @@ class ProtectRuleEditScreen(
             "island",
             default = "",
             get = { rule.island },
-            set = { rule.island = it.trim().lowercase(Locale.ROOT); touch() },
+            set = { rule.island = IslandList.normalize(it); touch() },
+            suggestions = { SkyblockNames.islands(BlockProtectConfig.settings.rules.map { it.island }) },
+            several = true,
         )
         text(
             "held_items",
             default = "",
             get = { rule.heldItems.joinToString(", ") },
             set = { rule.heldItems = ProtectRule.parseHeld(it); touch() },
+            suggestions = SkyblockNames::itemIds,
+            several = true,
         )
     }
 

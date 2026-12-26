@@ -6,6 +6,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.input.KeyEvent
 import net.trilleo.config.KeyCombo
+import net.trilleo.repo.SkyblockData
+import net.trilleo.repo.SkyblockRepo
 import net.trilleo.suggest.context.CommandTree
 import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.context.Surroundings
@@ -232,8 +234,15 @@ object FixSession {
             try {
                 val file = Vocabulary.file()
                 val loaded = Corrector(Vocabulary.words(), file.typos, HandsOff(file.special + file.slang))
+                val takeNames = { data: SkyblockData ->
+                    val names = loaded.unusual(data.names());
+                    { loaded.handsOff.know(names) }
+                }
+                SkyblockRepo.onChange(takeNames)
+                val known = takeNames(SkyblockRepo.data)
                 Minecraft.getInstance().execute {
                     guarded {
+                        known()
                         lookAround(loaded)
                         corrector = loaded
                     }

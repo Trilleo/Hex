@@ -67,6 +67,17 @@ names. Hex reads the real names out of the list's **Players** widget, and adds t
 have turned that widget off. Names read this way aren't saved. Hex only remembers a player once you use their name in a
 command, and not at all with **Learn player names** off.
 
+## Warps, items and contacts
+
+With [live Skyblock data](Live-Skyblock-Data), Hex also completes things you have never typed before:
+
+- **Warps**: a new `/warp` place is offered once it is in the data, without waiting for a new version of Hex.
+- **Items** in `/gfs` and `/viewrecipe`, after the first two letters. `/gfs` offers what fits in a sack, `/viewrecipe`
+  what can be crafted.
+- **Contacts** in `/call`.
+
+It also knows from the data what the item in your hand is for, so a new drill counts as mining once it is in there.
+
 ## What it pays attention to
 
 Where you are (island, and the patch of ground you are on), what is in your hand and what kind of thing it is, your

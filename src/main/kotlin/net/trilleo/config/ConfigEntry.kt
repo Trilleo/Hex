@@ -88,6 +88,8 @@ class SliderEntry(
  * ranking against what has been typed is [Suggestions]' job, not each call site's, so a field backed by a
  * registry is one lambda returning that registry's ids. A field with no fixed vocabulary returns nothing and
  * behaves exactly as it did before completion existed.
+ *
+ * [several] marks a field that holds a list with commas in it, where completion is about the value being typed.
  */
 class TextEntry(
     override val label: Component,
@@ -97,6 +99,7 @@ class TextEntry(
     val set: (String) -> Unit,
     val validate: (String) -> Component? = { null },
     val suggestions: () -> List<String> = { emptyList() },
+    val several: Boolean = false,
 ) : ConfigEntry
 
 /**

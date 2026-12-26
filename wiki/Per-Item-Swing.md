@@ -29,6 +29,9 @@ Three ways, easiest first:
 
 Only **unique (non-stackable)** items have a UUID, since that is what Hypixel assigns them to.
 
+You can also press **Add empty** and type an ID. With [live Skyblock data](Live-Skyblock-Data), the rest of it appears
+in grey; **Tab** takes it, and the item's name shows beside it so you can tell it is the right one.
+
 Item IDs are always written in **English capitals** as Hypixel defines them — they are not translated. See
 [Languages](Languages).
 

@@ -41,13 +41,16 @@ have — shows under **Selected** as *unknown block*, so you can click it away.
 
 | Group     | Presets                                                                                       |
 |-----------|-----------------------------------------------------------------------------------------------|
-| Mining    | Mithril, Titanium, Glacite, Umber, Tungsten (Dwarven Mines), Treasure chests (Crystal Hollows) |
+| Mining    | Mithril, Titanium, Glacite, Umber, Tungsten, Treasure chests                                  |
 | Gemstones | Ruby, Amber, Sapphire, Jade, Amethyst, Topaz, Jasper, Opal, Onyx, Aquamarine, Citrine, Peridot |
 | Ores      | Diamond, Emerald, Gold, Iron, Lapis lazuli, Redstone, Coal, Ancient debris                    |
 
+[Live Skyblock data](Live-Skyblock-Data) adds a preset for every other material you can mine, such as Hard Stone,
+Sulphur and the pure ores, and keeps the blocks and islands of all of them current.
+
 Hover a preset to see its blocks. A ✔ marks one you have already added. Gemstone presets cover both the stained glass
 and the glass pane of their colour. A preset is only a starting point — once added it is your rule, and nothing about it
-is tied to the preset any more.
+is tied to the preset any more, updates included.
 
 ## Rule settings
 
@@ -56,7 +59,7 @@ is tied to the preset any more.
 | **Enabled**                   | Switch the rule on or off; the list's ✔ / ✖ button does the same                    |
 | **Name**                      | How the rule is shown in the list and in chat                                       |
 | **Blocks (n)…**               | Opens the block picker                                                              |
-| **Island**                    | The island the rule works on, as the scoreboard shows it. Blank = everywhere        |
+| **Island**                    | The islands the rule works on, separated by commas. Blank = everywhere. Tab completes |
 | **Outline colour**            | The box colour, or Chroma for one that flows through the rainbow                    |
 | **Range**                     | How far away a block is still outlined, 8 to 192 blocks                             |
 | **See through walls (X-ray)** | Off by default — see below                                                          |

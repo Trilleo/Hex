@@ -9,11 +9,11 @@ import java.util.*
  * Deliberately free of any GUI type, like the rest of this package: it says which candidates are worth
  * offering and in what order, not how they are drawn.
  *
- * **Three tiers, in the order a player expects to see them.** The values this is built for are namespaced ids
+ * **Four tiers, in the order a player expects to see them.** The values this is built for are namespaced ids
  * such as `minecraft:zombie`, and nobody types the namespace — they type `zomb`. So a match on the part after
- * the colon comes first, a match on the whole id second, and a match anywhere inside it last. Without the
- * third tier, looking for `cave_spider` by typing `spider` would find nothing at all, which reads as a field
- * that has no completion rather than one that disagrees about where the word starts.
+ * the colon comes first and a match on the whole id second. After those come matches further in: at the start of
+ * a word, which is how `cave_spider` is found by typing `spider` and `Lord Jawbus` by typing `jaw`, and last of
+ * all in the middle of one, as in `Banker Broadjaw`.
  */
 object Suggestions {
 
@@ -35,19 +35,42 @@ object Suggestions {
 
         val pathPrefix = ArrayList<String>()
         val idPrefix = ArrayList<String>()
+        val wordStart = ArrayList<String>()
         val anywhere = ArrayList<String>()
 
         candidates.forEach { candidate ->
             // A candidate lands in exactly one tier — the first that accepts it — so the concatenation below
             // cannot repeat one.
             when {
-                candidate.substringAfter(':').startsWith(needle) -> pathPrefix
-                candidate.startsWith(needle) -> idPrefix
-                candidate.contains(needle) -> anywhere
+                candidate.startsWith(needle, candidate.indexOf(':') + 1, ignoreCase = true) -> pathPrefix
+                candidate.startsWith(needle, ignoreCase = true) -> idPrefix
+                startsWord(candidate, needle) -> wordStart
+                candidate.contains(needle, ignoreCase = true) -> anywhere
                 else -> null
             }?.add(candidate)
         }
 
-        return (pathPrefix + idPrefix + anywhere).take(limit)
+        return (pathPrefix + idPrefix + wordStart + anywhere).take(limit)
     }
+
+    private fun startsWord(candidate: String, needle: String): Boolean {
+        var at = candidate.indexOf(needle, ignoreCase = true)
+        while (at > 0 && candidate[at - 1].isLetterOrDigit()) at = candidate.indexOf(needle, at + 1, ignoreCase = true)
+        return at >= 0
+    }
+
+    /** The same for a field holding several values with commas between them, for the one being typed. */
+    fun rankInList(candidates: List<String>, typed: String, limit: Int = LIMIT): List<String> {
+        val before = typed.substringBeforeLast(SEPARATOR, "").split(SEPARATOR).map { it.trim().lowercase(Locale.ROOT) }
+        val left = if (before.all { it.isEmpty() }) candidates else candidates.filter { it.lowercase(Locale.ROOT) !in before }
+        return rank(left, typed.substringAfterLast(SEPARATOR), limit)
+    }
+
+    /** What such a field holds once [pick] has been taken for the value being typed. */
+    fun pickInList(typed: String, pick: String): String {
+        val before = typed.substringBeforeLast(SEPARATOR, "").trimEnd()
+        return if (before.isEmpty()) pick else "$before$SEPARATOR $pick"
+    }
+
+    private const val SEPARATOR = ','
 }

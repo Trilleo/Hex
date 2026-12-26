@@ -1,5 +1,6 @@
 package net.trilleo.blockprotect.model
 
+import net.trilleo.skyblock.IslandList
 import java.util.*
 
 /**
@@ -20,7 +21,7 @@ class ProtectRule {
     /** The protected block ids, e.g. `minecraft:melon_stem`, lowercased, de-duplicated and sorted. */
     var blocks: MutableList<String> = mutableListOf()
 
-    /** The Skyblock island this rule applies on, lowercased, or `""` for "anywhere". */
+    /** The Skyblock islands this rule applies on, or `""` for "anywhere". See [IslandList]. */
     var island: String = ""
 
     /**
@@ -34,7 +35,7 @@ class ProtectRule {
     /** Whether this rule protects block [blockId] on [island] while the hand holds [held]. */
     fun protects(blockId: String, island: String?, held: HeldIdentity): Boolean {
         if (!enabled || blockId !in blocks) return false
-        if (this.island.isNotEmpty() && this.island != island) return false
+        if (!IslandList.allows(this.island, island)) return false
         if (heldItems.isEmpty()) return true
         return heldItems.any { it == held.skyblockId || it == held.itemId }
     }

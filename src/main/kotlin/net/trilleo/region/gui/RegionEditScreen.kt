@@ -17,6 +17,7 @@ import net.trilleo.reminder.ReminderConfig
 import net.trilleo.reminder.gui.ReminderEditScreen
 import net.trilleo.reminder.gui.RemindersScreen
 import net.trilleo.reminder.model.*
+import net.trilleo.skyblock.SkyblockNames
 import net.trilleo.title.gui.TitleEditScreen
 import java.util.*
 
@@ -119,6 +120,7 @@ class RegionEditScreen(
             default = "",
             get = { region.island },
             set = { region.island = it.trim().lowercase(Locale.ROOT); touch() },
+            suggestions = { SkyblockNames.islands(RegionConfig.settings.regions.map { it.island }) },
         )
         enum(
             "shape",

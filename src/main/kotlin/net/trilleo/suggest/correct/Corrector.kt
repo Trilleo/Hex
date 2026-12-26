@@ -56,6 +56,9 @@ class Corrector(private val words: WordList, typos: Map<String, String>, val han
     /** Takes in words from something the game wrote; see [HandsOff.learn]. */
     fun learn(text: String) = handsOff.learn(text, words)
 
+    /** The words among [names] that no dictionary has, for [HandsOff.know]. Safe from any thread. */
+    fun unusual(names: Sequence<String>): Set<String> = names.flatMapTo(HashSet()) { HandsOff.unusual(it, words) }
+
     private fun unwanted(line: String, edit: Edit): Boolean =
         memo(line, edit) in declined || line.substring(edit.start, edit.end).lowercase(Locale.ROOT) in own
 

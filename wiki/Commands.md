@@ -29,6 +29,7 @@ Run `/hexa` on its own to see the mod version and which subcommands exist. Runni
 | `/hexa share`       | Open the [share to chat](Share-to-Chat) panel |
 | `/hexa note …`      | [Notebook](Notebook)                          |
 | `/hexa suggest …`   | [Command suggestions](Command-Suggestions)    |
+| `/hexa repo …`      | [Live Skyblock data](Live-Skyblock-Data)      |
 | `/hexa sync …`      | [trilleo.net sync](Trilleo-Sync)              |
 | `/hexa update`      | Check for a [mod update](Updating) now        |
 
@@ -271,6 +272,16 @@ then by prefix — so `/hexa note open mining` finds "Mining routes":
 
 `/hexa suggest clear` without `confirm` refuses and tells you what it would have done — it is not undoable. See
 [Command suggestions](Command-Suggestions) and, for `words`, [Chat corrections](Chat-Corrections).
+
+## Live Skyblock data
+
+```
+/hexa repo               — what is loaded, and when it was last checked
+/hexa repo update        — look for newer data now
+/hexa repo item <name>   — an item's Skyblock ID and wiki page (Tab completes the name)
+```
+
+`item` also takes an ID or initials, such as `aotv`. See [Live Skyblock data](Live-Skyblock-Data).
 
 ## trilleo.net sync
 
