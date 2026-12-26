@@ -536,21 +536,29 @@
         "text"
       ],
       "prior": 0.75,
+      "direct": true,
       "values": [
-        "accept",
         "invite",
-        "leave",
         "list",
-        "kick",
         "warp",
-        "disband",
+        "leave",
+        "accept",
+        "kick",
         "transfer",
         "promote",
+        "disband",
         "demote",
+        "kickoffline",
+        "chat",
         "mute",
         "settings",
         "private",
-        "chat"
+        "help"
+      ],
+      "words": [
+        "answer",
+        "poll",
+        "stream"
       ],
       "open": [
         "accept",
@@ -658,10 +666,21 @@
       ]
     },
     {
+      "name": "boop",
+      "slots": [
+        "player",
+        "text"
+      ],
+      "prior": 0.2,
+      "bare": false
+    },
+    {
       "name": "msg",
       "aliases": [
         "w",
-        "tell"
+        "tell",
+        "t",
+        "whisper"
       ],
       "slots": [
         "player",

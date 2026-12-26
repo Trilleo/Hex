@@ -18,6 +18,10 @@ object People {
     /** Someone, as spelled, and how much they matter right now on a log scale. */
     class Person(val name: String, val weight: Double)
 
+    /** The names of the other players here. Installed once there is a game to ask. */
+    @Volatile
+    var online: () -> Collection<String> = { emptyList() }
+
     private var builtFor: Int = -1
     private var known: Map<String, Person> = emptyMap()
 
@@ -50,18 +54,38 @@ object People {
     }
 
     /**
-     * What [typed] could become with a known name in it: `msg Fo` with everyone whose name starts with *Fo*.
+     * What [typed] could become with a name in it: `msg Fo` with everyone whose name starts with *Fo*, both the players
+     * known from other commands and the ones who are here.
      *
-     * Empty unless the word being typed is one the command wants a player in.
+     * Empty unless the word being typed is one the command wants a player in. A message mentions players too, but not
+     * in every word, so there it takes the player [asking] for it.
      */
-    fun completions(typed: String, now: Long): List<String> {
-        val tokens = typed.split(' ')
-        if (tokens.size < 2) return emptyList()
-        val firstArg = tokens[1].takeIf { tokens.size > 2 }
-        if (CommandParser.slotAt(tokens[0], firstArg, tokens.size - 2) != SlotKind.PLAYER) return emptyList()
+    fun completions(typed: String, now: Long, asking: Boolean = false): List<String> {
+        when (slotBeingTyped(typed)) {
+            SlotKind.PLAYER -> Unit
+            SlotKind.TEXT -> if (!asking) return emptyList()
+            else -> return emptyList()
+        }
         val before = typed.substringBeforeLast(' ')
-        return all(now).values
-            .filter { it.name.startsWith(tokens.last(), ignoreCase = true) }
-            .map { "$before ${it.name}" }
+        val start = typed.substringAfterLast(' ')
+        val names = TreeSet(String.CASE_INSENSITIVE_ORDER)
+        all(now).values.mapTo(names) { it.name }
+        names += runCatching(online).getOrDefault(emptyList())
+        return names.filter { it.startsWith(start, ignoreCase = true) }.map { "$before $it" }
+    }
+
+    /** What the last word of [typed] is, or null while it is still the command itself or nothing is known about it. */
+    fun slotBeingTyped(typed: String): SlotKind? {
+        val tokens = typed.split(' ')
+        if (tokens.size < 2) return null
+        return CommandParser.slotAt(tokens[0], tokens[1], tokens.size - 2)
+    }
+
+    /** Whether [line] has a player's name where the last word of [typed] goes. */
+    fun answers(typed: String, line: String): Boolean {
+        val at = typed.count { it == ' ' }
+        val tokens = line.split(' ')
+        if (at < 1 || tokens.size <= at) return false
+        return CommandParser.slotAt(tokens[0], tokens[1], at - 1) == SlotKind.PLAYER
     }
 }

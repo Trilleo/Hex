@@ -22,6 +22,9 @@ alphabetically.
 Each row carries a small note on the right — *here*, *next*, *often*, *holding* — saying in one word why it made the
 list. A line too long for the chat box is shortened with an ellipsis; what gets typed in is always the whole thing.
 
+There is often more than fits: keep pressing **↓**, or use the mouse wheel over the list, and it scrolls. A dotted edge
+means there is more in that direction.
+
 ### Chat history
 
 With a list open, **↓** goes down it and **↑** comes back up. Press **↑** on the first
@@ -48,6 +51,21 @@ Type **`/`** on its own and it offers what you are most likely to want *right no
 That is a real prediction, not a most-used list: it changes with where you are standing, what you are holding, what you
 last ran, and what chat said in the last few seconds. A party invite thirty seconds ago moves `/party accept` to the
 top; the same slash in the Dwarven Mines while holding a drill offers something else entirely.
+
+## Player names
+
+Hex completes the names of the players in your lobby, together with anyone you often party with, visit or message:
+
+- **In commands that take a player**, such as `/visit`, `/msg` and `/party invite`, they are in the list as you type.
+- **After `/party `**, which can be followed by a subcommand or a name, the list shows some of both. Type the first letter
+  to narrow it down, or scroll to see everyone.
+- **In a message**, press **Tab**: in ordinary chat, and in `/pc`, `/gc`, `/msg` and the like. Press it again to take the
+  highlighted name.
+
+Skyblock's player list is built from made-up entries, which is why Minecraft's own Tab offers `!A-a` there instead of
+names. Hex reads the real names out of the list's **Players** widget, and adds the players it can see around you if you
+have turned that widget off. Names read this way aren't saved. Hex only remembers a player once you use their name in a
+command, and not at all with **Learn player names** off.
 
 ## What it pays attention to
 

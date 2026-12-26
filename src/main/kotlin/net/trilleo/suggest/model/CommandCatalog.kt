@@ -34,6 +34,12 @@ class CatalogCommand {
     var aliases: MutableList<String> = mutableListOf()
     var slots: MutableList<String> = mutableListOf()
     var values: MutableList<String> = mutableListOf()
+
+    /** Further words the command knows that are not worth offering, listed only so they are not taken for a name. */
+    var words: MutableList<String> = mutableListOf()
+
+    /** Whether a player's name may stand where a subcommand would: `/party Notch` for `/party invite Notch`. */
+    var direct: Boolean = false
     var places: MutableList<CatalogPlace> = mutableListOf()
     var open: MutableList<String> = mutableListOf()
     var prior: Double = 0.5
@@ -208,6 +214,9 @@ class Catalogue(file: CatalogFile) : Lexicon {
     private val families = HashMap<String, List<String>>()
     private val arrivals = HashMap<String, Set<String>>()
     private val open = HashSet<String>()
+
+    /** The subcommands of each command that also takes a name in their place. */
+    private val direct = HashMap<String, Set<String>>()
     private val servers = file.servers.mapTo(HashSet(), Servers::canonical)
     private val answers = HashMap<String, List<String>>()
 
@@ -227,13 +236,15 @@ class Catalogue(file: CatalogFile) : Lexicon {
             val names = listOf(name) + command.aliases.map(CommandCatalog::fold).filter { it.isNotEmpty() }
             val prior = command.prior.takeIf { it.isFinite() }?.coerceIn(0.0, 1.0) ?: 0.5
             val kinds = command.slots.mapNotNull(::slotKind)
+            val words = (command.values + command.words).mapTo(HashSet(), CommandCatalog::fold)
             names.forEach { called ->
+                if (command.direct) direct[called] = words
                 if (kinds.isNotEmpty()) slots[called] = kinds
                 families[called] = names
                 canonical[called] = name
                 if (command.bare) offer(called, prior) else open += called
-                command.values.map { it.trim() }.filter { it.isNotEmpty() }.forEach { value ->
-                    offer("$called $value", prior * EXPANSION)
+                command.values.map { it.trim() }.filter { it.isNotEmpty() }.forEachIndexed { i, value ->
+                    offer("$called $value", prior * EXPANSION * (1.0 - IN_ORDER * i))
                 }
                 command.places.forEach { place ->
                     val first = place.names.firstOrNull()?.let(CommandCatalog::fold) ?: return@forEach
@@ -306,8 +317,14 @@ class Catalogue(file: CatalogFile) : Lexicon {
 
     override fun answers(cue: String): Collection<String> = answers[cue].orEmpty()
 
-    fun slotsFor(name: String, firstArg: String?): List<SlotKind>? =
-        (if (firstArg != null) slots["$name $firstArg"] else null) ?: slots[name]
+    fun slotsFor(name: String, firstArg: String?): List<SlotKind>? {
+        if (firstArg != null) {
+            slots["$name $firstArg"]?.let { return it }
+            // Not one of its subcommands, so it is somebody, or the beginning of either.
+            if (direct[name]?.contains(firstArg) == false) return DIRECT
+        }
+        return slots[name]
+    }
 
     /** The broad class of a Skyblock item id, or null. First match wins, so order in the file matters. */
     fun kindOf(id: String): String? {
@@ -339,5 +356,11 @@ class Catalogue(file: CatalogFile) : Lexicon {
 
         /** The same for a place's second and further names. Enough to be found when typed, never to lead. */
         const val OTHER_NAME = 0.2
+
+        /** What each step down a command's list of values costs. Only enough to settle a tie in the listed order. */
+        const val IN_ORDER = 0.01
+
+        /** `/party Notch`, and nothing after the name is known to be safe. */
+        val DIRECT = listOf(SlotKind.PLAYER, SlotKind.TEXT)
     }
 }

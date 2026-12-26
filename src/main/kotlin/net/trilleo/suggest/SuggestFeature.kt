@@ -14,6 +14,7 @@ import net.trilleo.feature.Feature
 import net.trilleo.suggest.context.CommandTree
 import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.context.ContextSources
+import net.trilleo.suggest.context.OnlinePlayers
 import net.trilleo.suggest.context.SessionMemory
 import net.trilleo.suggest.model.*
 import net.trilleo.suggest.outcome.RefusalKind
@@ -51,6 +52,9 @@ object SuggestFeature : Feature {
 
         CommandParser.literals = CommandTree::literals
         Ranker.available = CommandTree::knows
+        People.online = {
+            if (SuggestConfig.active) OnlinePlayers.others(Minecraft.getInstance()) else emptyList()
+        }
 
         // Recording needs no mixin: fabric-message-api fires this for every command the player executes,
         // client commands included, with the leading slash already stripped.
@@ -84,6 +88,12 @@ object SuggestFeature : Feature {
     override fun onChatReceive(message: Component): Boolean {
         guard("chat") { SuggestRecorder.heard(message) }
         return true
+    }
+
+    /** What vanilla should complete player names with, given the ones it [found] by itself. */
+    fun playerNames(found: Collection<String>): Collection<String> {
+        if (!SuggestConfig.active) return found
+        return runCatching { OnlinePlayers.names(Minecraft.getInstance()) }.getOrDefault(found)
     }
 
     override fun onShutdown() {

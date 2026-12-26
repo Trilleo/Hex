@@ -144,7 +144,9 @@ object SuggestRecorder : CommandLedger.Sink {
         }
         mistake = Mistake(parsed, line, kind, server, now)
 
-        if (!SuggestConfig.didYouMean || kind == RefusalKind.LOCKED || kind == RefusalKind.NO_PLAYER) return
+        if (!SuggestConfig.didYouMean || kind == RefusalKind.LOCKED) return
+        // Nobody by that name leaves nothing to propose, except where the name was really a subcommand: `/party lsit`.
+        if (kind == RefusalKind.NO_PLAYER && (whole == null || !lexicon.knows(whole))) return
         if (whole != null && !parsed.truncated) propose(spelled(whole), spelled(whole))
         else if (name != null) {
             // The whole line goes back into the box, but only the part that is not message text is printed: chat is

@@ -30,6 +30,7 @@
   <command>` keeps one out.
 + Commands offered in chat are now suggested first: a party invite with a button puts that exact `/party accept` at the
   top for a minute.
++ Added player names to **Tab** inside `/pc`, `/msg` and other chat commands, for mentioning someone in a message.
 + Three new settings on the **Command Suggestions** tab, all on by default: **↑ opens history**, **Match history to the
   line** and **Did you mean…**.
 
@@ -45,6 +46,8 @@
     + `/bz` and `/bazaar`, or `/is` and `/warp home`, count as the same thing and no longer take up two rows.
     + Players you party with, visit or message are recognised across all of those commands.
     + Your routine now survives changing islands, and is forgotten after ten minutes instead of never.
++ The suggestion list can now be scrolled past its last row with the arrow keys or the mouse wheel. A dotted edge shows
+  there is more.
 + Rechecked the built-in Skyblock commands: added missing warps and removed ones Hypixel refuses. They are only
   suggested on Hypixel now, no longer in singleplayer or on other servers.
 + What Hex learned before this version is carried over, including pins and blocks. Likely typos in it are set aside, and
@@ -57,6 +60,10 @@
 #### Command Suggestions
 
 + Fixed the suggestion list blocking chat history: **↑** and **↓** now go through everything you sent, as in vanilla.
++ Fixed player names not coming up for **Tab** in chat and in commands like `/party`, `/visit` and `/msg`.
+    + `/party` now lists players next to its subcommands, which used to push them all out of the list.
+    + Names on Skyblock come from the real players in your lobby, not the `!A-a` entries its player list is made of.
+    + Names are offered even for commands Hypixel itself doesn't complete.
 + Fixed wrong commands being learned and suggested. Unknown commands, typos and wrong arguments such as a `/warp` that
   doesn't exist are recognised by the server's answer and left out.
 + Fixed Hex's own `/locraw` being counted as a command you typed.
@@ -86,6 +93,8 @@
   them. `Refusals` reads the answers; player chat is told apart with `ChatChannels`.
 + `ChatScreenMixin` brackets vanilla's `moveInHistory`, so a recalled line no longer counts as typing. The new
   `CommandSuggestionsMixin` hides vanilla's usage hint while Hex's list covers it.
++ `OnlinePlayers` reads names from the player list's text, its account names and the players in sight. The new
+  `ClientSuggestionProviderMixin` hands them to vanilla's own completion as well.
 + `suggest/model.json` is now version 2, with weights stored by name. `ModelMigration` upgrades version 1 files.
 + `suggest/commands.json` also describes servers, aliases, equivalent commands, islands and refusal messages.
 + Added unit tests for the suggestion system, which had none.

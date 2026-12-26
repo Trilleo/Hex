@@ -12,6 +12,7 @@
     "ClientCommonPacketListenerMixin",
     "ClientLevelMixin",
     "ClientInputMixin",
+    "ClientSuggestionProviderMixin",
     "CommandSuggestionsAccessor",
     "CommandSuggestionsMixin",
     "EntityRenderDispatcherMixin",

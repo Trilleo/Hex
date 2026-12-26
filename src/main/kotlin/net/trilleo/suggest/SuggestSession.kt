@@ -15,12 +15,15 @@ import net.trilleo.suggest.SuggestSession.restoreVanilla
 import net.trilleo.suggest.SuggestSession.suppressVanilla
 import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.context.ContextSources
+import net.trilleo.suggest.context.OnlinePlayers
 import net.trilleo.suggest.input.ArrowAction
 import net.trilleo.suggest.input.HistoryWalk
 import net.trilleo.suggest.input.ListKeys
 import net.trilleo.suggest.model.Candidate
 import net.trilleo.suggest.model.ModelStore
+import net.trilleo.suggest.model.People
 import net.trilleo.suggest.model.Ranker
+import net.trilleo.suggest.model.SlotKind
 import net.trilleo.suggest.outcome.Lesson
 import net.trilleo.suggest.ui.GhostText
 import net.trilleo.suggest.ui.OverlayRow
@@ -99,9 +102,18 @@ object SuggestSession {
     /** True while an accepted suggestion is being written, for the same reason. */
     private var accepting: Boolean = false
 
+    /** Everything on offer, best first, of which the list shows a few at a time. */
     private var ranked: List<Candidate> = emptyList()
+
+    /** The part of [ranked] the player has seen, ready to draw. Grows as they scroll, so most of it costs nothing. */
     private var rows: List<OverlayRow> = emptyList()
     private var selected: Int = 0
+
+    /** The topmost row on screen. */
+    private var first: Int = 0
+
+    /** Set while the player has asked, with Tab, for the names that could go into a message. See [askForNames]. */
+    private var asking: Boolean = false
     private var typed: String = ""
 
     /**
@@ -158,6 +170,7 @@ object SuggestSession {
         mode = if (recalled) Mode.BROWSING else Mode.LIVE
         modeBeforeHistory = Mode.LIVE
         walk = null
+        asking = false
         selected = 0
         pointed = false
         pointerX = Int.MIN_VALUE
@@ -209,6 +222,7 @@ object SuggestSession {
                 walk = null
             }
         }
+        asking = false
         selected = 0
         pointed = false
         refresh()
@@ -316,7 +330,7 @@ object SuggestSession {
             mode = Mode.LIVE
             walk = null
             refresh()
-            return visible()
+            return visible() || askForNames()
         }
         if (visible()) {
             // Consumed either way. Vanilla's own Tab handler rebuilds its suggestion list without consulting the flag
@@ -329,7 +343,23 @@ object SuggestSession {
             return true
         }
         // Reachable with the popup off as well, where a completion can be showing on its own.
-        return tabAccepts() && GhostText.showing() != null && acceptGhost()
+        if (tabAccepts() && GhostText.showing() != null) return acceptGhost()
+        return askForNames()
+    }
+
+    /**
+     * Lists the players a message could mention, for Tab in the middle of `/pc` or `/msg Notch`.
+     *
+     * Vanilla does this for an ordinary message and only there, since to it a command's message is the server's to
+     * complete. Only when asked: a list opening at every word of a message would be in the way of writing it.
+     */
+    private fun askForNames(): Boolean {
+        val value = input?.value ?: return false
+        if (!value.startsWith("/") || People.slotBeingTyped(value.substring(1)) != SlotKind.TEXT) return false
+        asking = true
+        refresh()
+        asking = visible()
+        return asking
     }
 
     /** Returns true when Hex consumed the click. */
@@ -349,7 +379,7 @@ object SuggestSession {
 
     private fun rowAt(x: Double, y: Double): Int {
         val box = input ?: return -1
-        return if (visible()) SuggestOverlay.rowAt(box, rows, x, y) else -1
+        return if (visible()) SuggestOverlay.rowAt(box, rows, first, height(), x, y) else -1
     }
 
     // ---- drawing ---------------------------------------------------------------------------------------
@@ -359,7 +389,7 @@ object SuggestSession {
         adoptServerSuggestions()
         val box = input ?: return@guarded
         follow(mouseX, mouseY)
-        if (visible()) SuggestOverlay.draw(extractor, box, rows, selected)
+        if (visible()) SuggestOverlay.draw(extractor, box, rows, first, height(), selected, more = ranked.size > first + height())
     }
 
     /**
@@ -383,6 +413,9 @@ object SuggestSession {
     // ---- the model behind the list ---------------------------------------------------------------------
 
     private fun visible(): Boolean = mode == Mode.LIVE && rows.isNotEmpty()
+
+    /** How many rows are on screen at once. */
+    private fun height(): Int = SuggestConfig.settings.rows.coerceAtMost(ranked.size)
 
     /**
      * Recomputes the candidate list for whatever is in the box.
@@ -410,7 +443,8 @@ object SuggestSession {
         }
         val held = if (pointed) ranked.getOrNull(selected)?.key else null
         val now = System.currentTimeMillis()
-        ranked = Ranker.rank(typed, context, serverSuggestions(), SuggestConfig.settings.rows, now)
+        val size = SuggestConfig.settings.rows
+        ranked = Ranker.rank(typed, context, serverSuggestions(), DEPTH, now, window = size, asking = asking)
         if (ranked.isEmpty()) return standAside()
 
         selected = ranked.indexOfFirst { it.key == held }.coerceAtLeast(0)
@@ -419,9 +453,11 @@ object SuggestSession {
         // A list whose only entry is the line already in the box offers nothing, and takes the arrow keys to do it.
         val finished = ranked.size == 1 && ranked[0].text.equals(typed.trim(), ignoreCase = true)
         if (listed) {
-            rows = if (finished) emptyList() else SuggestOverlay.rows(ranked, typed, context, now, box.innerWidth)
+            rows = emptyList()
+            if (!finished) reveal()
             suppressVanilla()
-            if (!finished) remember(ranked)
+            // What is in a message is not a lesson about commands, and not something to hold on to.
+            if (!finished && !asking) remember(ranked.take(size))
         } else {
             rows = emptyList()
             restoreVanilla()
@@ -431,8 +467,19 @@ object SuggestSession {
             // Vanilla writes its own completion into the box while its list is up, and only one of the two can be there.
             !completed || vanilla?.isVisible == true -> GhostText.release(box, vanilla?.isVisible == true)
             pointed -> GhostText.show(box, typed, ranked[selected])
-            else -> GhostText.apply(box, typed, ranked, Ranker.confidence(ranked))
+            else -> GhostText.apply(box, typed, ranked, Ranker.confidence(ranked.take(size)))
         }
+    }
+
+    /** Moves the window so that the highlight is in it, and prepares whatever rows that brings into view. */
+    private fun reveal() {
+        val size = height()
+        if (rows.isEmpty()) first = 0
+        first = first.coerceIn((selected - size + 1).coerceAtLeast(0), selected)
+        val seen = maxOf(rows.size, first + size)
+        if (seen == rows.size) return
+        val box = input ?: return
+        rows = SuggestOverlay.rows(ranked.take(seen), typed, context, System.currentTimeMillis(), box.innerWidth)
     }
 
     private fun remember(shown: List<Candidate>) {
@@ -512,6 +559,7 @@ object SuggestSession {
         val head = value.substring(0, start)
 
         return suggestions.list.asSequence()
+            .filterNot { OnlinePlayers.isFiller(it.text) }
             .take(MAX_SERVER_SUGGESTIONS)
             .map { (head + it.text).removePrefix("/").trim() }
             .filter { it.isNotEmpty() }
@@ -526,12 +574,13 @@ object SuggestSession {
     private fun move(delta: Int) {
         if (rows.isEmpty()) return
         // Wraps, so holding Down cycles rather than sticking at the bottom.
-        select(((selected + delta) % rows.size + rows.size) % rows.size)
+        select(((selected + delta) % ranked.size + ranked.size) % ranked.size)
     }
 
     private fun select(row: Int) {
         selected = row
         pointed = true
+        reveal()
         // The inline completion follows the highlight. Leaving it on the leader while the highlight is three
         // rows down puts two different answers on screen at once, and makes the accept key take the one that
         // is not highlighted.
@@ -552,7 +601,8 @@ object SuggestSession {
     private fun accept(index: Int): Boolean {
         val box = input ?: return false
         val candidate = ranked.getOrNull(index) ?: return false
-        val shown = ranked
+        // Only what was on screen was passed over. With the list switched off, that is the completion alone.
+        val lesson = if (asking) null else Lesson(ranked.take(maxOf(rows.size, index + 1)), candidate)
         val unfinished = Ranker.lexicon.open(candidate.key)
 
         GhostText.clear(box)
@@ -565,7 +615,7 @@ object SuggestSession {
         } finally {
             accepting = false
         }
-        taken = Lesson(shown, candidate)
+        taken = lesson
         return true
     }
 
@@ -629,7 +679,10 @@ object SuggestSession {
     }
 
     /** Bounds a pathological server reply, which would otherwise dominate the shortlist. */
-    private const val MAX_SERVER_SUGGESTIONS = 50
+    private const val MAX_SERVER_SUGGESTIONS = 100
+
+    /** How far down the list can be scrolled: a full lobby's worth of names. */
+    private const val DEPTH = 100
 
     /** More lists than anyone reads while writing one command. */
     private const val TRAIL = 32

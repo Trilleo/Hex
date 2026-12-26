@@ -4,6 +4,7 @@ import net.trilleo.suggest.SuggestConfig
 import net.trilleo.suggest.context.ChatOffers
 import net.trilleo.suggest.context.ContextSnapshot
 import net.trilleo.suggest.model.Ranker.SHORTLIST
+import net.trilleo.suggest.outcome.RefusalKind
 import java.util.*
 import kotlin.math.ln
 
@@ -76,13 +77,18 @@ object Ranker {
     var available: (name: String) -> Boolean = { false }
 
     /** Everything about one ranking that does not change from candidate to candidate. */
-    private class Query(val typed: String, val context: ContextSnapshot, val now: Long) {
+    private class Query(val typed: String, val context: ContextSnapshot, val now: Long, val asking: Boolean = false) {
         val server: String = context[ContextSnapshot.SERVER]
         val catalogued: Boolean = SuggestConfig.cataloguePriors && lexicon.appliesTo(context)
         val offers: Map<String, Pair<String, Double>> = ChatOffers.current(now)
         val answers: Set<String> =
             if (lexicon.appliesTo(context)) lexicon.answers(context[ContextSnapshot.CUE]).toHashSet() else emptySet()
         val people: Map<String, People.Person> = People.all(now)
+
+        /** Who is here, lower-cased. Only asked about a name that once belonged to nobody, so rarely at all. */
+        val here: Set<String> by lazy {
+            runCatching(People.online).getOrDefault(emptyList()).mapTo(HashSet()) { it.lowercase(Locale.ROOT) }
+        }
 
         /** What the player meant, when what they typed is known to be wrong. */
         val meant: String? = typed.trim().lowercase(Locale.ROOT).takeIf { it.isNotEmpty() }
@@ -96,6 +102,8 @@ object Ranker {
      *   is the "what would I want next" surface rather than a completion.
      * @param extra candidate lines from outside the model — vanilla's own suggestions, folded in so the
      *   server's command tree is re-ranked rather than replaced.
+     * @param window how many of them are on screen at once, for keeping one kind from filling the first screen.
+     * @param asking whether the player has asked for names where none would be offered unasked.
      */
     fun rank(
         typed: String,
@@ -103,18 +111,38 @@ object Ranker {
         extra: Collection<String> = emptyList(),
         limit: Int,
         now: Long = System.currentTimeMillis(),
+        window: Int = limit,
+        asking: Boolean = false,
     ): List<Candidate> {
         if (limit <= 0) return emptyList()
-        val query = Query(typed, context, now)
+        val query = Query(typed, context, now, asking)
 
         // Two names for one command are one suggestion. The better-ranked name is the one the player uses.
         val seen = HashSet<String>()
-        return retrieve(query, extra)
+        val ranked = retrieve(query, extra)
             .map { (key, text) -> score(key, text, query) }
             // By name between equals, so a server's whole command list comes out in an order that can be read.
             .sortedWith(compareByDescending<Candidate> { it.score }.thenBy { it.key })
             .filter { seen.add(lexicon.canonical(it.key)) }
-            .take(limit)
+        return shareWindow(ranked, typed, window).take(limit)
+    }
+
+    /**
+     * Keeps names in sight where a word could be a subcommand or a player.
+     *
+     * `/party ` can go either way, and its subcommands always win: they are known, and the players around are strangers.
+     * They would fill the first screen by themselves, and a player looking for a name would conclude there are none. So
+     * the last places of it are kept for the best names. Everything stays in its order otherwise.
+     */
+    private fun shareWindow(ranked: List<Candidate>, typed: String, window: Int): List<Candidate> {
+        if (window < SHARED_FROM || ranked.size <= window || ' ' !in typed) return ranked
+        val names = ranked.filter { People.answers(typed, it.key) }
+        val wanted = minOf(names.size, window / 2)
+        if (wanted == ranked.size || ranked.take(window).count { it in names } >= wanted) return ranked
+
+        val kept = names.take(wanted).toHashSet()
+        val lead = ranked.filter { it !in names }.take(window - wanted).toHashSet() + kept
+        return ranked.filter { it in lead } + ranked.filter { it !in lead }
     }
 
     /**
@@ -136,7 +164,7 @@ object Ranker {
             if (stat?.blocked == true) return
             val match = match(key, query)
             if (match <= 0.0) return
-            if (SuggestModel.refusal(key, query.server, query.now) != null) return
+            if (refused(key, query)) return
             if (stat != null && foreign(key, stat, query)) return
 
             var worth = match * MATCH_SHORTLIST_WEIGHT + seed
@@ -159,7 +187,7 @@ object Ranker {
         // Only a line known from somewhere else. A corrected command name with the rest of the line as typed is a way of
         // searching, not something to suggest.
         query.meant?.takeIf { it in lexicon.lines }?.let { consider(it, 0.0) }
-        People.completions(query.typed, query.now).forEach { consider(it, 0.0) }
+        People.completions(query.typed, query.now, query.asking).forEach { consider(it, 0.0) }
         if (query.catalogued) lexicon.lines.values.forEach { consider(it, CATALOGUE_SHORTLIST_SEED) }
         extra.forEach { consider(it, 0.0) }
 
@@ -168,6 +196,16 @@ object Ranker {
             .sortedWith(compareByDescending<Map.Entry<String, Pair<String, Double>>> { it.value.second }.thenBy { it.key })
             .take(SHORTLIST)
             .associate { it.key to it.value.first }
+    }
+
+    /**
+     * Whether [key] is known to be wrong here.
+     *
+     * The server saying there is no such player is a statement about that moment, and seeing them disproves it.
+     */
+    private fun refused(key: String, query: Query): Boolean {
+        val refusal = SuggestModel.refusal(key, query.server, query.now) ?: return false
+        return refusal.kind != RefusalKind.NO_PLAYER.name || People.nameIn(key)?.lowercase(Locale.ROOT) !in query.here
     }
 
     /** How well [key] matches, counting what the player is known to have meant as nearly as good as what they typed. */
@@ -300,7 +338,10 @@ object Ranker {
      * Many more than get shown, because the expensive pass exists precisely to reorder — a candidate that the crude
      * blend ranks thirtieth and the full model ranks first is the case this whole design is for.
      */
-    private const val SHORTLIST = 48
+    private const val SHORTLIST = 128
+
+    /** Below this many rows there is no sharing them out. */
+    private const val SHARED_FROM = 3
 
     /** Mirrors [Weights.DEFAULTS]'s emphasis on the match, for the same reason. */
     private const val MATCH_SHORTLIST_WEIGHT = 5.0

@@ -198,20 +198,38 @@ object SuggestOverlay {
      * Anchored to the input box rather than to the screen so it follows the chat line wherever the GUI scale
      * puts it, and aligned on `getScreenX(0)` — the screen position of the first character — which is the
      * same anchor vanilla uses, so the two popups occupy the identical column.
+     *
+     * @param rows every row seen so far. All of them count towards the width, so scrolling back up never makes the popup
+     *   jump narrower.
+     * @param first the topmost row on screen.
+     * @param size how many rows are on screen.
+     * @param more whether there is anything below them.
      */
-    fun draw(extractor: GuiGraphicsExtractor, input: EditBox, rows: List<OverlayRow>, selected: Int) {
+    fun draw(
+        extractor: GuiGraphicsExtractor,
+        input: EditBox,
+        rows: List<OverlayRow>,
+        first: Int,
+        size: Int,
+        selected: Int,
+        more: Boolean,
+    ) {
         if (rows.isEmpty()) return
         val font = Minecraft.getInstance().font
 
         val contentWidth = rows.maxOf { it.width }
         val left = leftOf(input, contentWidth)
-        val height = rows.size * LINE_HEIGHT
+        val right = left + contentWidth + PADDING * 2
+        val height = size * LINE_HEIGHT
         val top = input.y - height - PADDING
 
-        extractor.fill(left, top, left + contentWidth + PADDING * 2, top + height, BACKGROUND)
+        extractor.fill(left, top, right, top + height, BACKGROUND)
+        if (first > 0) dots(extractor, left, right, top - 1)
+        if (more) dots(extractor, left, right, top + height)
 
-        rows.forEachIndexed { index, row ->
-            val y = top + index * LINE_HEIGHT + 2
+        for (index in first until minOf(first + size, rows.size)) {
+            val row = rows[index]
+            val y = top + (index - first) * LINE_HEIGHT + 2
             val chosen = index == selected
             val x = left + PADDING
 
@@ -241,6 +259,12 @@ object SuggestOverlay {
         }
     }
 
+    /** Vanilla's own mark for a list that goes on past its edge. */
+    private fun dots(extractor: GuiGraphicsExtractor, left: Int, right: Int, y: Int) {
+        extractor.fill(left, y, right, y + 1, BACKGROUND)
+        for (x in left until right step 2) extractor.fill(x, y, x + 1, y + 1, TEXT_TYPED)
+    }
+
     /**
      * Where the popup's left edge goes.
      *
@@ -256,17 +280,17 @@ object SuggestOverlay {
         return (start - PADDING).coerceAtMost(rightmost).coerceAtLeast(0)
     }
 
-    /** Which row [mouseY] is over, or -1. Used for click-to-accept. */
-    fun rowAt(input: EditBox, rows: List<OverlayRow>, mouseX: Double, mouseY: Double): Int {
+    /** Which of [rows] the pointer is over, or -1. Used for click-to-accept. See [draw] for [first] and [size]. */
+    fun rowAt(input: EditBox, rows: List<OverlayRow>, first: Int, size: Int, mouseX: Double, mouseY: Double): Int {
         if (rows.isEmpty()) return -1
         val contentWidth = rows.maxOf { it.width }
         val left = leftOf(input, contentWidth)
-        val height = rows.size * LINE_HEIGHT
+        val height = size * LINE_HEIGHT
         val top = input.y - height - PADDING
 
         if (mouseX < left || mouseX > left + contentWidth + PADDING * 2) return -1
         if (mouseY < top || mouseY >= top + height) return -1
-        return ((mouseY - top) / LINE_HEIGHT).toInt().coerceIn(0, rows.size - 1)
+        return first + ((mouseY - top) / LINE_HEIGHT).toInt().coerceIn(0, size - 1)
     }
 
     /** Below this a contribution is not what put the candidate in the list, and naming it would mislead. */
