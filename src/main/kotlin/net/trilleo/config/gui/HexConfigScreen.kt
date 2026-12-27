@@ -15,16 +15,17 @@ import kotlin.math.sign
 /**
  * Hex's settings menu, opened with `/hexa config` or the config keybind.
  *
- * Laid out as a header (title and search), a sidebar of category tabs, a scrolling list of settings, and a
- * footer. Categories come from [Features.categories] plus the Profiles tab, so a feature adds a whole tab
- * just by overriding [net.trilleo.feature.Feature.settingsCategory] with no changes here.
+ * Laid out as a header (title and search), a [ConfigSidebar] of category tabs, a scrolling list of settings, and
+ * a footer. Categories come from [Features.categories] and are listed under their [net.trilleo.config.ConfigGroup],
+ * so a feature adds a whole tab just by overriding [net.trilleo.feature.Feature.settingsCategory] with no changes
+ * here.
  *
  * Settings apply as you change them — there is no Save button, and closing the screen keeps what you did.
  * Writes are still batched: setters mark their config dirty and [ConfigRegistry] flushes about a second
  * later, with a hard flush here on close so nothing is lost.
  *
  * Typing in the search box switches the list from "the selected tab" to "matching settings from every tab",
- * grouped under category captions. The sidebar dims while a search is active to make that mode obvious.
+ * under a caption for each. No tab is marked as selected while a search is active, to make that mode obvious.
  */
 class HexConfigScreen(private val parent: Screen?, private var openAt: String? = null) :
     Screen(Component.translatable("hex.config.title")) {
@@ -36,10 +37,10 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
     private lateinit var list: ConfigEntryList
     private lateinit var search: EditBox
     private lateinit var resetTabButton: Button
-    private val tabButtons = mutableListOf<Button>()
+    private val sidebar = ConfigSidebar(::select)
 
-    /** Index of the topmost tab shown in the sidebar. Kept across rebuilds, so returning here does not jump. */
-    private var firstTab = 0
+    /** Whether [init] has run before. It runs again on every resize and on the way back from another screen. */
+    private var opened = false
 
     override fun init() {
         categories = Features.categories()
@@ -47,9 +48,8 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
         openAt?.let { id -> selected = categories.indexOfFirst { it.id == id } }
         openAt = null
         selected = selected.coerceIn(0, (categories.size - 1).coerceAtLeast(0))
-        tabButtons.clear()
 
-        val listX = SIDEBAR_WIDTH
+        val listX = ConfigSidebar.WIDTH
         list = ConfigEntryList(minecraft, width - listX, height - HEADER_HEIGHT - FOOTER_HEIGHT, HEADER_HEIGHT, this)
         list.setX(listX)
         addWidget(list)
@@ -61,29 +61,14 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
             setResponder { text ->
                 // Re-filter as you type; the list rebuilds rather than hiding rows so the scrollbar stays honest.
                 query = text
+                refreshTabs()
                 refreshList()
             }
         }
         addRenderableWidget(search)
 
-        categories.forEachIndexed { index, category ->
-            val button = Button.builder(category.title) {
-                selected = index
-                // Selecting a tab is an explicit "show me this", so it clears any active search.
-                if (query.isNotEmpty()) {
-                    query = ""
-                    search.value = ""
-                }
-                refreshTabs()
-                refreshList()
-            }.bounds(
-                MARGIN,
-                HEADER_HEIGHT + MARGIN + index * (TAB_HEIGHT + TAB_GAP),
-                SIDEBAR_WIDTH - MARGIN * 2,
-                TAB_HEIGHT,
-            ).build()
-            tabButtons += button
-            addRenderableWidget(button)
+        sidebar.build(categories, HEADER_HEIGHT + SIDEBAR_PADDING, height - FOOTER_HEIGHT - SIDEBAR_PADDING) {
+            addRenderableWidget(it)
         }
 
         val footerY = height - FOOTER_HEIGHT + (FOOTER_HEIGHT - 20) / 2
@@ -110,49 +95,28 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
             .build()
         addRenderableWidget(resetTabButton)
 
-        revealSelectedTab()
+        categories.getOrNull(selected)?.let { if (opened) sidebar.reveal(it) else sidebar.open(it) }
+        opened = true
         refreshTabs()
         refreshList()
     }
 
-    /** How many tabs fit in the sidebar at this window size. */
-    private fun tabCapacity(): Int {
-        val room = height - FOOTER_HEIGHT - (HEADER_HEIGHT + MARGIN)
-        return ((room + TAB_GAP) / (TAB_HEIGHT + TAB_GAP)).coerceAtLeast(1)
-    }
-
-    private fun maxFirstTab(): Int = (tabButtons.size - tabCapacity()).coerceAtLeast(0)
-
-    /** Scrolls just far enough that the selected tab is in view. */
-    private fun revealSelectedTab() {
-        if (selected < firstTab) firstTab = selected
-        if (selected >= firstTab + tabCapacity()) firstTab = selected - tabCapacity() + 1
-        layoutTabs()
-    }
-
-    /**
-     * Places the tabs that fit and hides the rest.
-     *
-     * Moves by whole tabs, so none is ever cut off by the footer. Hiding the others matters beyond tidiness:
-     * since Minecraft 26.3 a label drawn entirely outside the window crashes the game.
-     */
-    private fun layoutTabs() {
-        firstTab = firstTab.coerceIn(0, maxFirstTab())
-        val last = firstTab + tabCapacity()
-        tabButtons.forEachIndexed { index, button ->
-            button.visible = index in firstTab until last
-            button.y = HEADER_HEIGHT + MARGIN + (index - firstTab) * (TAB_HEIGHT + TAB_GAP)
+    private fun select(category: ConfigCategory) {
+        selected = categories.indexOf(category)
+        // Selecting a tab is an explicit "show me this", so it clears any active search.
+        if (query.isNotEmpty()) {
+            query = ""
+            search.value = ""
         }
+        refreshTabs()
+        refreshList()
     }
 
     /** The wheel over the sidebar scrolls the tabs; anywhere else it belongs to the settings list. */
     override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
-        val overSidebar = mouseX < SIDEBAR_WIDTH && mouseY >= HEADER_HEIGHT && mouseY < height - FOOTER_HEIGHT
+        val overSidebar = mouseX < ConfigSidebar.WIDTH && mouseY >= HEADER_HEIGHT && mouseY < height - FOOTER_HEIGHT
         if (!overSidebar) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)
-        if (scrollY != 0.0) {
-            firstTab -= sign(scrollY).toInt()
-            layoutTabs()
-        }
+        if (scrollY != 0.0) sidebar.scroll(-sign(scrollY).toInt())
         return true
     }
 
@@ -188,14 +152,11 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
         rebuildWidgets()
     }
 
-    /** The active tab reads as selected by being non-interactive, matching the rest of the game's menus. */
+    /** Marks the tab whose settings are showing, which is none of them while a search spans every tab. */
     private fun refreshTabs() {
-        tabButtons.forEachIndexed { index, button ->
-            button.active = query.isNotEmpty() || index != selected
-        }
-        if (::resetTabButton.isInitialized) {
-            resetTabButton.visible = query.isEmpty() && categories.getOrNull(selected)?.reset != null
-        }
+        val showing = if (query.isBlank()) categories.getOrNull(selected) else null
+        sidebar.refresh(showing)
+        resetTabButton.visible = showing?.reset != null
     }
 
     private fun refreshList() {
@@ -204,7 +165,8 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
         } else {
             ConfigEntryList.filter(categories, query)
         }
-        list.show(groups)
+        // Captioned even when only one tab matches: the caption is what says where the setting lives.
+        list.show(groups, captions = query.isNotBlank())
     }
 
     /**
@@ -218,24 +180,14 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
         super.extractBackground(extractor, mouseX, mouseY, delta)
 
         extractor.fill(0, 0, width, HEADER_HEIGHT, PANEL_COLOR)
-        extractor.fill(0, HEADER_HEIGHT, SIDEBAR_WIDTH, height - FOOTER_HEIGHT, SIDEBAR_COLOR)
+        extractor.fill(0, HEADER_HEIGHT, ConfigSidebar.WIDTH, height - FOOTER_HEIGHT, SIDEBAR_COLOR)
         extractor.fill(0, height - FOOTER_HEIGHT, width, height, PANEL_COLOR)
         extractor.horizontalLine(0, width, HEADER_HEIGHT - 1, DIVIDER_COLOR)
         extractor.horizontalLine(0, width, height - FOOTER_HEIGHT, DIVIDER_COLOR)
-        extractor.verticalLine(SIDEBAR_WIDTH - 1, HEADER_HEIGHT, height - FOOTER_HEIGHT, DIVIDER_COLOR)
+        extractor.verticalLine(ConfigSidebar.WIDTH - 1, HEADER_HEIGHT, height - FOOTER_HEIGHT, DIVIDER_COLOR)
 
         extractor.text(font, title, MARGIN, MARGIN + 8, TITLE_COLOR)
-        drawTabScrollbar(extractor)
-    }
-
-    /** A thin bar on the sidebar's edge, the only sign that there are more tabs than are shown. */
-    private fun drawTabScrollbar(extractor: GuiGraphicsExtractor) {
-        val hidden = maxFirstTab()
-        if (hidden == 0) return
-        val track = height - FOOTER_HEIGHT - HEADER_HEIGHT
-        val thumb = (track * tabCapacity() / tabButtons.size).coerceAtLeast(SCROLLBAR_MIN)
-        val top = HEADER_HEIGHT + (track - thumb) * firstTab / hidden
-        extractor.fill(SIDEBAR_WIDTH - 1 - SCROLLBAR_WIDTH, top, SIDEBAR_WIDTH - 1, top + thumb, SCROLLBAR_COLOR)
+        sidebar.drawScrollbar(extractor, HEADER_HEIGHT, height - FOOTER_HEIGHT)
     }
 
     override fun extractRenderState(extractor: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
@@ -248,7 +200,7 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
             extractor.centeredText(
                 font,
                 Component.translatable("hex.config.no_results", query),
-                SIDEBAR_WIDTH + (width - SIDEBAR_WIDTH) / 2,
+                ConfigSidebar.WIDTH + (width - ConfigSidebar.WIDTH) / 2,
                 height / 2,
                 MUTED_COLOR,
             )
@@ -265,14 +217,12 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
     }
 
     private companion object {
-        const val SIDEBAR_WIDTH = 110
         const val HEADER_HEIGHT = 32
         const val FOOTER_HEIGHT = 32
         const val MARGIN = 6
-        const val TAB_HEIGHT = 20
-        const val TAB_GAP = 2
-        const val SCROLLBAR_WIDTH = 2
-        const val SCROLLBAR_MIN = 12
+
+        /** Above and below the sidebar's rows. */
+        const val SIDEBAR_PADDING = 4
         const val SEARCH_WIDTH = 140
         const val PROFILES_WIDTH = 80
         const val RESET_TAB_WIDTH = 80
@@ -286,7 +236,6 @@ class HexConfigScreen(private val parent: Screen?, private var openAt: String? =
         const val PANEL_COLOR = 0xC0101010.toInt()
         const val SIDEBAR_COLOR = 0x80000000.toInt()
         const val DIVIDER_COLOR = 0x60FFFFFF
-        const val SCROLLBAR_COLOR = 0xFFC0C0C0.toInt()
         const val TITLE_COLOR = 0xFFFFFFFF.toInt()
         const val MUTED_COLOR = 0xFF9A9A9A.toInt()
     }

@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft
 import net.trilleo.Hex
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.keybind.gui.KeybindScreen
 
@@ -60,7 +61,7 @@ object KeybindsFeature : Feature {
      * with in-place key capture, which no config-menu row type expresses — so the settings menu offers the
      * door and the editor stays its own screen.
      */
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("keybinds") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("keybinds", ConfigGroup.CONTROLS) {
         action("open_screen") { screen -> Minecraft.getInstance().gui.setScreen(KeybindScreen(screen)) }
         // Resetting here removes every custom shortcut, which is drastic but is what "reset this tab" has to
         // mean when the tab's only content is the shortcut list.

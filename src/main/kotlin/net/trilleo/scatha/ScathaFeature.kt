@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft
 import net.trilleo.Hex
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.util.Chroma
 import net.trilleo.worldcache.WorldCache
@@ -64,7 +65,7 @@ object ScathaFeature : Feature {
 
     private val defaults = ScathaSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("scatha") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("scatha", ConfigGroup.ACTIVITIES) {
         val s = { ScathaConfig.settings }
         toggle("enabled", defaults.enabled, get = { s().enabled }, set = { s().enabled = it; ScathaConfig.save() })
         enum("axis", defaults.axis, get = { s().axis }, set = { s().axis = it; ScathaConfig.markDirty() })

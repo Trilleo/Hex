@@ -26,6 +26,13 @@
 
 ### Improvements
 
+#### Config Menu
+
++ The tabs on the left are sorted into seven groups — **General**, **Controls**, **Items**, **World**, **Dungeons &
+  Mining**, **Chat** and **Alerts & Notes** — in place of one long list. Click a group to see its tabs; one is open at a
+  time.
++ Search results say which group and tab a setting is on, also when only one tab matches.
+
 #### Item Finder
 
 + Typing in the search no longer makes the game stutter, even with thousands of items in your storage.
@@ -74,6 +81,11 @@
 + Fixed the first download being given up after 20 seconds on Java 26 and later.
 
 ### Technical Details
+
+#### Config Menu
+
++ Added `ConfigGroup`. A feature names the group its tab belongs to in `ConfigCategory.build`.
++ The sidebar is now `ConfigSidebar`, apart from `HexConfigScreen`.
 
 #### Pickers
 

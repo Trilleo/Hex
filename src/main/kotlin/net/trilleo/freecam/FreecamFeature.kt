@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.trilleo.Hex
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 
 /**
@@ -63,7 +64,7 @@ object FreecamFeature : Feature {
     /** Default values for the settings rows; a renderer offers "reset" against these. */
     private val defaults = FreecamSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("freecam") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("freecam", ConfigGroup.CONTROLS) {
         toggle(
             "enabled",
             default = defaults.enabled,

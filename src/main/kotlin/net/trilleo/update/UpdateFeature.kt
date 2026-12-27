@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.privacy.HexNet
 import net.trilleo.util.Notify
@@ -70,7 +71,7 @@ object UpdateFeature : Feature {
     /** Default values for the settings rows; a renderer offers "reset" against these. */
     private val defaults = UpdateSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("updates") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("updates", ConfigGroup.GENERAL) {
         toggle(
             "enabled",
             default = defaults.enabled,

@@ -17,6 +17,7 @@ import net.trilleo.blockhighlight.gui.BlockRulesScreen
 import net.trilleo.blockhighlight.model.BlockRule
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.sound.SoundPlayer
 import net.trilleo.sound.SoundSlot
@@ -196,7 +197,7 @@ object BlockHighlightFeature : Feature {
 
     private val defaults = BlockHighlightSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("block_highlights") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("block_highlights", ConfigGroup.WORLD) {
         toggle(
             "enabled",
             default = true,

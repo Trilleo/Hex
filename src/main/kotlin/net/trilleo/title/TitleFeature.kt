@@ -3,6 +3,7 @@ package net.trilleo.title
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.title.model.TitleSpec
 import net.trilleo.util.Chroma
@@ -29,7 +30,7 @@ object TitleFeature : Feature {
         TitleConfig.load()
     }
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("titles") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("titles", ConfigGroup.ALERTS) {
         toggle(
             "enabled",
             default = true,

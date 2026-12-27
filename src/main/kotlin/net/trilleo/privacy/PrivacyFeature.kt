@@ -1,6 +1,7 @@
 package net.trilleo.privacy
 
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 
 /**
@@ -16,7 +17,7 @@ object PrivacyFeature : Feature {
 
     private val defaults = PrivacySettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("privacy") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("privacy", ConfigGroup.GENERAL) {
         toggle(
             "offline",
             default = defaults.offline,

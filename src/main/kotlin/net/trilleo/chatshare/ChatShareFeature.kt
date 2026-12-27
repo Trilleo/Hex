@@ -17,6 +17,7 @@ import net.trilleo.Hex
 import net.trilleo.chatshare.gui.ChatShareScreen
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.mixin.AbstractContainerScreenAccessor
 
@@ -78,7 +79,7 @@ object ChatShareFeature : Feature {
         )
     }
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("chat_share") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("chat_share", ConfigGroup.CHAT) {
         toggle(
             "enabled",
             default = true,

@@ -22,6 +22,7 @@ import net.trilleo.blockprotect.gui.ProtectRulesScreen
 import net.trilleo.blockprotect.model.ProtectRule
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.skyblock.SkyblockLocation
 import net.trilleo.skyblock.item.ItemIdentity
@@ -226,7 +227,7 @@ object BlockProtectFeature : Feature {
 
     private val defaults = BlockProtectSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("block_protect") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("block_protect", ConfigGroup.WORLD) {
         toggle(
             "enabled",
             default = true,

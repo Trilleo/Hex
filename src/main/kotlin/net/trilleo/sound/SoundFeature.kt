@@ -4,6 +4,7 @@ import net.minecraft.client.DeltaTracker
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.sound.gui.SoundSequencesScreen
 import net.trilleo.sound.model.SoundSequence
@@ -51,7 +52,7 @@ object SoundFeature : Feature {
         SoundPlayer.stopAll()
     }
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("sounds") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("sounds", ConfigGroup.ALERTS) {
         toggle(
             "enabled",
             default = true,

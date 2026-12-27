@@ -17,6 +17,7 @@ import net.minecraft.world.item.ItemStack
 import net.trilleo.Hex
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.itemcustom.gui.ItemCustomizeListScreen
 import net.trilleo.mixin.AbstractContainerScreenAccessor
@@ -84,7 +85,7 @@ object ItemCustomizeFeature : Feature {
         )
     }
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("item_custom") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("item_custom", ConfigGroup.ITEMS) {
         toggle(
             "enabled",
             default = true,

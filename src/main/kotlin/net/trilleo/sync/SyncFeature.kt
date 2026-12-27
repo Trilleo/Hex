@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.config.gui.ConfirmActionScreen
 import net.trilleo.feature.Feature
 import net.trilleo.privacy.HexNet
@@ -119,7 +120,7 @@ object SyncFeature : Feature {
 
     private val defaults = SyncSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("sync") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("sync", ConfigGroup.GENERAL) {
         val client = Minecraft.getInstance()
         val name = TrilleoAccount.username()
         when {

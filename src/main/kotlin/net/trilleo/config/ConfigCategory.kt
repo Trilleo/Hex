@@ -21,7 +21,7 @@ import java.util.*
  * ```
  * Build one with the [build] DSL rather than the constructor:
  * ```
- * ConfigCategory.build("updates") {
+ * ConfigCategory.build("updates", ConfigGroup.GENERAL) {
  *     toggle("enabled", default = true,
  *            get = { UpdateConfig.settings.enabled },
  *            set = { UpdateConfig.settings.enabled = it; UpdateConfig.save() })
@@ -32,6 +32,8 @@ import java.util.*
  * @param id stable identifier for the category, e.g. `"updates"`; also the translation-key prefix.
  * @param title the tab label shown in the sidebar.
  * @param entries the rows, in display order.
+ * @param group the sidebar heading the tab is listed under. Means nothing for the categories that editor screens
+ *   build for their own forms, which is why it has a default; a feature's tab always names one.
  * @param reset restores this category's settings to stock, or null for a category that owns no single config
  *   (the Keybinds tab, which is only a door to another screen). The menu renders this as one button in a
  *   consistent place rather than each feature hand-rolling a reset row somewhere in its own list.
@@ -40,16 +42,22 @@ class ConfigCategory(
     val id: String,
     val title: Component,
     val entries: List<ConfigEntry>,
+    val group: ConfigGroup,
     val reset: (() -> Unit)? = null,
 ) {
     companion object {
         /** Build a category with the [Builder] DSL. The title comes from `hex.config.category.<id>`. */
-        fun build(id: String, block: Builder.() -> Unit): ConfigCategory {
+        fun build(
+            id: String,
+            group: ConfigGroup = ConfigGroup.GENERAL,
+            block: Builder.() -> Unit,
+        ): ConfigCategory {
             val builder = Builder(id).apply(block)
             return ConfigCategory(
                 id,
                 Component.translatable("hex.config.category.$id"),
                 builder.entries,
+                group,
                 builder.reset,
             )
         }

@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.config.ConfigHandle
 import net.trilleo.config.ConfigRegistry
 import net.trilleo.config.JsonConfig
@@ -115,7 +116,7 @@ object WorldCacheFeature : Feature {
 
     private val defaults = WorldCacheSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("world_cache") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("world_cache", ConfigGroup.WORLD) {
         toggle(
             "persist",
             default = defaults.persist,

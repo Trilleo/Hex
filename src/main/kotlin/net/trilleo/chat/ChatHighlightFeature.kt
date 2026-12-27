@@ -14,6 +14,7 @@ import net.trilleo.chat.gui.ChatHighlightsScreen
 import net.trilleo.chat.model.ChatHighlight
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.util.Chroma
 import java.util.*
@@ -169,7 +170,7 @@ object ChatHighlightFeature : Feature {
 
     private val defaults = ChatHighlightSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("chat_highlights") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("chat_highlights", ConfigGroup.CHAT) {
         toggle(
             "enabled",
             default = true,

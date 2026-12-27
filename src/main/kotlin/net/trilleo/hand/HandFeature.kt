@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft
 import net.trilleo.Hex
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.hand.gui.SwingItemsScreen
 import java.util.*
@@ -77,7 +78,7 @@ object HandFeature : Feature {
         )
     }
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("hand") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("hand", ConfigGroup.ITEMS) {
         toggle(
             "enabled",
             default = defaults.enabled,

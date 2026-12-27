@@ -13,6 +13,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.trilleo.Hex
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.puzzle.water.WaterGuide
 import net.trilleo.puzzle.water.WaterHud
@@ -101,7 +102,7 @@ object PuzzleFeature : Feature {
 
     private val defaults = PuzzleSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("puzzles") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("puzzles", ConfigGroup.ACTIVITIES) {
         val s = { PuzzleConfig.settings }
         toggle("water", defaults.water, get = { s().water }, set = { s().water = it; PuzzleConfig.save() })
         enum(

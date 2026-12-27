@@ -127,17 +127,22 @@ changes for someone who never opens the Profiles screen.
 
 ## The settings menu
 
-`ConfigCategory.build(id) { … }` is a small DSL producing `ConfigEntry` rows — `toggle`, `slider`, `text`, `color`,
+`ConfigCategory.build(id, group) { … }` is a small DSL producing `ConfigEntry` rows — `toggle`, `slider`, `text`, `color`,
 `action`, plus cycle/enum and keybind entries. Labels are **translation keys derived from the ids**, so call sites never
 repeat a prefix:
 
 ```
+hex.config.group.<id>             a sidebar group's name
 hex.config.category.<id>          the tab title
 hex.config.<id>.<key>             an entry's label
 hex.config.<id>.<key>.tooltip     its tooltip, if the lang file defines one
 ```
 
 A tooltip exists exactly when the language file defines one — adding help text is a lang-file edit with no code change.
+
+`ConfigGroup` is the list of sidebar groups, in the order they are shown. A tab names the one it belongs to, and
+`gui.ConfigSidebar` lists it there, in registration order. Only one group is open at a time, which keeps the sidebar short
+as features are added.
 
 The GUI itself is **in-house**: no Cloth Config, no Mod Menu backend. `ModMenuIntegration` is a soft integration only,
 compiled against a `compileOnly` dependency and loaded lazily by Fabric, so nothing resolves those types unless Mod Menu

@@ -130,7 +130,7 @@ the top shows you the *look*; this button is how you judge the *timing*.
 
 ## The Titles tab
 
-`/hexa config` → **Titles** holds what is true of every title at once.
+`/hexa config` → **Alerts & Notes** → **Titles** holds what is true of every title at once.
 
 | Setting                                          | Effect                                                                          |
 |--------------------------------------------------|---------------------------------------------------------------------------------|

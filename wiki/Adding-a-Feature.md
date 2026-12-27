@@ -28,7 +28,7 @@ object MyFeature : Feature {
         hex.then(Commands.literal("mything").executes { … })
     }
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("mything") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("mything", ConfigGroup.WORLD) {
         toggle(
             "enabled", default = true,
             get = { MyConfig.settings.enabled },
@@ -49,6 +49,9 @@ Features.register(MyFeature)
 
 Guidelines:
 
+- **Put the tab in the `ConfigGroup` a player would look in.** That is the heading it is listed under in the config
+  menu's sidebar. Add a new group only when none of them fits: the list is short because there are few of them. Add the
+  tab to the tables in [Configuration](Configuration) as well.
 - **Ship keybinds unbound** (`InputConstants.UNKNOWN.value`) and in `Hex.KEY_CATEGORY`.
 - **Ask for a colour with `color(...)`, never a hand-rolled control.** That row is the whole
   [colour picker](Colour-Picker) — the palettes, the shared recent colours, hex and RGB entry, chroma — so a new feature

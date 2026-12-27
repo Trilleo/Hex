@@ -18,12 +18,11 @@ title screen it is the only way in, since the command needs a chat box and the k
 
 ## How the menu is laid out
 
-- **Tabs down the side**, one per feature: Keybinds, Freecam, Hand, Item Customization, Sounds, Titles, Reminders,
-  Regions, Entity Highlight, Block Highlight, Command Suggestions, trilleo.net Sync, Updates. Each feature contributes its own tab, so the
-  sidebar reflects what the mod actually has. When they do not all fit, scroll the wheel over the tabs to reach the
-  rest.
+- **Groups down the side**, holding one tab per feature. Click a group to see its tabs. One group is open at a time, so
+  the list stays short; click the open one to close it. The group your current tab is in stays lit, even when closed.
+  If the window is too short for the list, scroll the wheel over it to reach the rest.
 - **A search box** filters settings across *all* tabs at once, so you can find a setting without knowing which feature
-  owns it.
+  owns it. Each result says which group and tab it is on, such as **World › Regions**.
 - **A reset button on every row**, restoring that one setting to its default.
 - **A link to the Keybinds screen** for [keybind shortcuts](Keybind-Shortcuts) and [control switches](Control-Switches).
 
@@ -44,24 +43,65 @@ A few lists are deliberately not caught by a tab reset, because they are data ra
 
 ## What each tab covers
 
+### General
+
+| Tab                  | Covers                                                                                                                   |
+|----------------------|--------------------------------------------------------------------------------------------------------------------------|
+| **Privacy**          | [Privacy mode](Privacy-Mode), which cuts Hex off from every external service — per installation, never part of a profile |
+| **Skyblock Data**    | [Live Skyblock data](Live-Skyblock-Data): sources and updates — per installation, never part of a profile                |
+| **trilleo.net Sync** | [trilleo.net sync](Trilleo-Sync): linking and uploads — per installation, never part of a profile                        |
+| **Updates**          | The [auto-updater](Updating) — per installation, never part of a profile                                                 |
+
+### Controls
+
+| Tab               | Covers                                                                                          |
+|-------------------|-------------------------------------------------------------------------------------------------|
+| **Keybinds**      | Master switch for [keybind shortcuts](Keybind-Shortcuts), and the way into their editor         |
+| **Command Rings** | The [ring](Command-Rings) list, size, colours, labels, tap to repeat, sub-ring delay and sounds |
+| **Freecam**       | Movement speed, sensitivity and behaviour of the [freecam](Freecam)                             |
+| **Sensitivity**   | Wheel step and snap-on-press for the [sensitivity hold](Mouse-Sensitivity)                      |
+
+### Items
+
+| Tab                    | Covers                                                                                                        |
+|------------------------|---------------------------------------------------------------------------------------------------------------|
+| **Hand**               | First-person [hand position, scale, rotation and swing](Hand-Display), plus the per-item swing list           |
+| **Item Customization** | The [customized items](Item-Customization) list, the ✎ slot marker, and [chroma](Chroma-Text) speed and width |
+| **Item Finder**        | What the [Item Finder](Item-Finder) remembers, its marker, and forgetting everything it knows                 |
+
+### World
+
+| Tab                  | Covers                                                                                                         |
+|----------------------|----------------------------------------------------------------------------------------------------------------|
+| **Regions**          | [Region](Regions) drawing, names, through-walls, colours and chroma speed, default radius, exit margin         |
+| **Entity Highlight** | The [highlight rules](Entity-Highlight) list, scan interval, default glow colour, chroma speed                 |
+| **Block Highlight**  | The [block rules](Block-Highlight) list, presets, default colour, fill, outline width, box limit, chroma speed |
+| **Block Protection** | The [protected blocks](Block-Protection) list, presets and lock-on mining                                      |
+| **World Cache**      | Whether and for how long the [world cache](World-Cache) remembers lobbies, and clearing it                     |
+
+### Dungeons & Mining
+
+| Tab                 | Covers                                                                                          |
+|---------------------|-------------------------------------------------------------------------------------------------|
+| **Scatha Tunnels**  | [Scatha tunnel](Scatha-Tunnels) direction, length, gemstones, search radius, colours and beacon |
+| **Dungeon Puzzles** | The [Water Board solver](Dungeon-Puzzles): steps shown, colours, sounds, blocking wrong clicks  |
+
+### Chat
+
 | Tab                     | Covers                                                                                                         |
 |-------------------------|----------------------------------------------------------------------------------------------------------------|
-| **Keybinds**            | Master switch for [keybind shortcuts](Keybind-Shortcuts), and the way into their editor                        |
-| **Freecam**             | Movement speed, sensitivity and behaviour of the [freecam](Freecam)                                            |
-| **Sensitivity**         | Wheel step and snap-on-press for the [sensitivity hold](Mouse-Sensitivity)                                     |
-| **Hand**                | First-person [hand position, scale, rotation and swing](Hand-Display), plus the per-item swing list            |
-| **Item Customization**  | The [customized items](Item-Customization) list, the ✎ slot marker, and [chroma](Chroma-Text) speed and width |
-| **Sounds**              | Master switch and volume, the [feedback sounds](Sound-Picker), and the way into [sound sequences](Sound-Sequences) |
-| **Titles**              | Masters, fallback colours and chroma for every alert [title](Titles); the timings a new one starts with        |
-| **Reminders**           | The [reminder](Reminders) panel's position, scale, colours and row count; chroma speed; snooze length          |
-| **Regions**             | [Region](Regions) drawing, names, through-walls, colours and chroma speed, default radius, exit margin         |
-| **Entity Highlight**    | The [highlight rules](Entity-Highlight) list, scan interval, default glow colour, chroma speed                 |
-| **Block Highlight**     | The [block rules](Block-Highlight) list, presets, default colour, fill, outline width, box limit, chroma speed |
-| **Chat Highlight**      | The [chat highlight rules](Chat-Highlight) list, default colour, and its [chroma](Chroma-Text) speed and width |
+| **Share to Chat**       | Master switch for [sharing to chat](Share-to-Chat), its inventory button, and the way into the panel           |
 | **Command Suggestions** | Everything about [command suggestions](Command-Suggestions), and the dashboard                                 |
-| **Skyblock Data**       | [Live Skyblock data](Live-Skyblock-Data): sources and updates — per installation, never part of a profile      |
-| **trilleo.net Sync**    | [trilleo.net sync](Trilleo-Sync): linking and uploads — per installation, never part of a profile              |
-| **Updates**             | The [auto-updater](Updating) — per installation, never part of a profile                                       |
+| **Chat Highlight**      | The [chat highlight rules](Chat-Highlight) list, default colour, and its [chroma](Chroma-Text) speed and width |
+
+### Alerts & Notes
+
+| Tab           | Covers                                                                                                             |
+|---------------|--------------------------------------------------------------------------------------------------------------------|
+| **Sounds**    | Master switch and volume, the [feedback sounds](Sound-Picker), and the way into [sound sequences](Sound-Sequences) |
+| **Titles**    | Masters, fallback colours and chroma for every alert [title](Titles); the timings a new one starts with            |
+| **Reminders** | The [reminder](Reminders) panel's position, scale, colours and row count; chroma speed; snooze length              |
+| **Notebook**  | The way into the [notebook](Notebook), sorting, editor layout, previews and line spacing                           |
 
 ## Profiles
 

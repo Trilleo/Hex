@@ -9,9 +9,22 @@ Every feature Hex ships, and how to use it. This is the reference the README's f
 
 A single, categorized menu for the mod's settings. Open it with `/hexa config`, with the small **□** button next to
 **Done** on Minecraft's Options screen, or with a rebindable keybind under Options → Controls → **Hex**. Each feature
-adds its own tab down the side, a search box filters settings across all of them at once, every row has a reset button,
-and a button links straight to the Keybinds screen. Settings apply as you change them, so you can drag a slider and
-watch the result. When the window is too short for every tab, scroll the wheel over them to reach the rest.
+has its own tab, a search box filters settings across all of them at once, every row has a reset button, and a button
+links straight to the Keybinds screen. Settings apply as you change them, so you can drag a slider and watch the result.
+
+The tabs are sorted into groups down the left side:
+
+- **General** — Privacy, Skyblock Data, trilleo.net Sync, Updates
+- **Controls** — Keybinds, Command Rings, Freecam, Sensitivity
+- **Items** — Hand, Item Customization, Item Finder
+- **World** — Regions, Entity Highlight, Block Highlight, Block Protection, World Cache
+- **Dungeons & Mining** — Scatha Tunnels, Dungeon Puzzles
+- **Chat** — Share to Chat, Command Suggestions, Chat Highlight
+- **Alerts & Notes** — Sounds, Titles, Reminders, Notebook
+
+Click a group to see its tabs. One group is open at a time, so the list stays short; click the open one to close it. If
+the window is still too short, scroll the wheel over the list. Search results say which group and tab each setting is
+on, such as **World › Regions**.
 
 The **□** button is on the Options screen wherever you open it from — the pause menu or the title screen. From the title
 screen it is the only way in, since the command needs a chat box and the keybind needs a world.
@@ -546,7 +559,7 @@ they no longer match.
 
 ### The Titles tab
 
-`/hexa config` → **Titles** holds what is true of every title at once.
+`/hexa config` → **Alerts & Notes** → **Titles** holds what is true of every title at once.
 
 - **Enabled** — master switch. With it off, reminders, regions and highlights still fire; they just say nothing in the
   middle of the screen.

@@ -11,6 +11,7 @@ import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.privacy.HexNet
 import net.trilleo.util.Notify
@@ -53,7 +54,7 @@ object RepoFeature : Feature {
 
     private val defaults = RepoSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("repo") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("repo", ConfigGroup.GENERAL) {
         toggle(
             "enabled",
             default = defaults.enabled,

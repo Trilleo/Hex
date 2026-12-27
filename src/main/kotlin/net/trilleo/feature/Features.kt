@@ -61,7 +61,8 @@ object Features {
 
     /**
      * Every enabled feature's settings tab, in registration order — the sidebar of the `/hexa config`
-     * menu. Rebuilt each call so it always reflects the current feature set.
+     * menu, which sorts them under their [ConfigGroup]s. Rebuilt each call so it always reflects the current
+     * feature set.
      */
     fun categories(): List<ConfigCategory> =
         features.filter { it.enabled }.mapNotNull { it.settingsCategory() }

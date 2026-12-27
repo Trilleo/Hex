@@ -8,7 +8,7 @@ than a beep.
 
 ## Getting there
 
-- **Config menu → Sounds → Sound sequences**, or
+- **Config menu → Alerts & Notes → Sounds → Sound sequences**, or
 - the **Sequences…** button in the [sound picker](Sound-Picker), which comes straight back afterwards.
 
 **Add** builds one from scratch and opens it. **Presets** offers five ready-made ones. Each row in the library shows

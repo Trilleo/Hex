@@ -62,20 +62,23 @@ class ConfigEntryList(
     /**
      * Replaces the visible rows.
      *
-     * [groups] is a category-title to entries mapping; a title is only drawn when there is more than one
-     * group, which is what makes search results readable across tabs without adding noise to a single tab.
+     * [groups] is a category-title to entries mapping. The titles are only drawn with [captions], which is what
+     * makes search results readable across tabs without adding noise to a single tab.
      *
      * Set [preserveScroll] when the rows are being rebuilt underneath a player who is part-way through
      * editing them — a screen whose entry list changes shape in response to one of its own controls, such as
      * a trigger kind that swaps which fields apply. Switching tabs or running a search should leave it off:
      * there, the top of the new list is exactly where the player expects to land.
      */
-    fun show(groups: List<Pair<Component, List<ConfigEntry>>>, preserveScroll: Boolean = false) {
+    fun show(
+        groups: List<Pair<Component, List<ConfigEntry>>>,
+        preserveScroll: Boolean = false,
+        captions: Boolean = groups.size > 1,
+    ) {
         val scroll = scrollAmount()
         clearEntries()
-        val showHeadings = groups.size > 1
         for ((title, entries) in groups) {
-            if (showHeadings && entries.isNotEmpty()) addEntry(HeadingRow(title))
+            if (captions && entries.isNotEmpty()) addEntry(HeadingRow(title))
             entries.forEach { addEntry(rowFor(it)) }
         }
         visibleEntries = groups.sumOf { it.second.size }
@@ -990,9 +993,18 @@ class ConfigEntryList(
                     entry.tooltip?.string?.lowercase(Locale.ROOT)?.contains(needle) == true
         }
 
-        /** Categories reduced to just the entries matching [query], dropping any left empty. */
+        /**
+         * Categories reduced to just the entries matching [query], dropping any left empty.
+         *
+         * Each is captioned with its group as well as its own name, because the tab may well be in a group that is
+         * closed, and a player who found a setting this way should know where to find it again.
+         */
         fun filter(categories: List<ConfigCategory>, query: String): List<Pair<Component, List<ConfigEntry>>> =
-            categories.map { it.title to it.entries.filter { entry -> matches(entry, query) } }
+            categories.sortedBy { it.group }
+                .map { captionOf(it) to it.entries.filter { entry -> matches(entry, query) } }
                 .filter { it.second.isNotEmpty() }
+
+        private fun captionOf(category: ConfigCategory): Component =
+            category.group.title.copy().append(" › ").append(category.title)
     }
 }

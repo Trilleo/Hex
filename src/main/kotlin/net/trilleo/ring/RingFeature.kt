@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.ring.gui.RingsScreen
 import net.trilleo.ring.model.CommandRing
@@ -153,7 +154,7 @@ object RingFeature : Feature {
 
     private val defaults = RingSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("ring") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("ring", ConfigGroup.CONTROLS) {
         toggle(
             "enabled",
             default = true,

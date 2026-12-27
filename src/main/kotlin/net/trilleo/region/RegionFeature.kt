@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component
 import net.trilleo.Hex
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.region.gui.RegionsScreen
 import net.trilleo.region.model.Region
@@ -286,7 +287,7 @@ object RegionFeature : Feature {
 
     private val defaults = RegionSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("regions") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("regions", ConfigGroup.WORLD) {
         toggle(
             "enabled",
             default = true,

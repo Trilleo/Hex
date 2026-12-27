@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.trilleo.Hex
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.notebook.gui.NoteEditorScreen
 import net.trilleo.notebook.gui.NotebookScreen
@@ -190,7 +191,7 @@ object NotebookFeature : Feature {
         return "$pin${document.meta.title}$folder"
     }
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("notebook") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("notebook", ConfigGroup.ALERTS) {
         toggle(
             "enabled",
             default = true,

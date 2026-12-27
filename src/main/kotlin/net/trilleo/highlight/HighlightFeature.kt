@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component
 import net.trilleo.Hex
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.feature.Feature
 import net.trilleo.highlight.gui.HighlightsScreen
 import net.trilleo.highlight.model.Highlight
@@ -217,7 +218,7 @@ object HighlightFeature : Feature {
 
     private val defaults = HighlightSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("highlights") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("highlights", ConfigGroup.WORLD) {
         toggle(
             "enabled",
             default = true,

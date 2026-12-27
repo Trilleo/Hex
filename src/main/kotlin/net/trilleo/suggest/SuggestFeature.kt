@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.config.gui.ConfirmActionScreen
 import net.trilleo.feature.Feature
 import net.trilleo.suggest.context.CommandTree
@@ -338,7 +339,7 @@ object SuggestFeature : Feature {
         return 1
     }
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("suggest") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("suggest", ConfigGroup.CHAT) {
         toggle(
             "enabled",
             default = true,

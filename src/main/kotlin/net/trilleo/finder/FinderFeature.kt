@@ -17,6 +17,7 @@ import net.minecraft.world.phys.BlockHitResult
 import net.trilleo.Hex
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
+import net.trilleo.config.ConfigGroup
 import net.trilleo.config.gui.ConfirmActionScreen
 import net.trilleo.feature.Feature
 import net.trilleo.finder.gui.CraftScreen
@@ -329,7 +330,7 @@ object FinderFeature : Feature {
 
     private val defaults = FinderSettings()
 
-    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("item_finder") {
+    override fun settingsCategory(): ConfigCategory = ConfigCategory.build("item_finder", ConfigGroup.ITEMS) {
         fun switch(key: String, default: Boolean, get: () -> Boolean, set: (Boolean) -> Unit) =
             toggle(key, default, get) { set(it); FinderConfig.markDirty() }
 
