@@ -39,6 +39,7 @@
 - [Chat highlight](Chat-Highlight)
 - [Share to chat](Share-to-Chat)
 - [Notebook](Notebook)
+- [Item finder](Item-Finder)
 - [Command suggestions](Command-Suggestions)
 - [Chat corrections](Chat-Corrections)
 - [Live Skyblock data](Live-Skyblock-Data)

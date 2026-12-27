@@ -28,6 +28,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `chat_share.json`     | [Share to chat](Share-to-Chat) settings and the panel's last choices               | ✅                               |
 | `suggest.json`        | [Command suggestions](Command-Suggestions) *settings*, and [Chat corrections](Chat-Corrections) with your own words | ✅                               |
 | `notebook.json`       | [Notebook](Notebook) *display settings* — sort, previews, layout, spacing, opacity | ✅                               |
+| `item_finder.json`    | [Item finder](Item-Finder) *settings*                                              | ✅                               |
 | `vanilla_keys.json`   | Minecraft's own key bindings, when **MC keys** is on                               | ✅                               |
 | `item_custom.json`    | [Item customizations](Item-Customization)                                          | ❌ per installation              |
 | `colors.json`         | The [colour picker](Colour-Picker)'s recent colours                                | ❌ per installation              |
@@ -42,6 +43,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `suggest/model.v1.json` | What an older Hex had learned, kept from before the upgrade. Safe to delete        | ❌ per installation              |
 | `notebook/index.json` | A summary of your [notes](Notebook), so the list opens without reading them all    | ❌ per installation              |
 | `notebook/notes/`     | One `.md` file per note — **the notes themselves**                                 | ❌ per installation              |
+| `item-finder/`        | What the [item finder](Item-Finder) recorded, one file per account and profile     | ❌ per installation              |
 | `world_cache.json`    | [World cache](World-Cache) settings                                                | ❌ per installation              |
 | `world-cache/`        | Saved [lobbies](World-Cache), one file per feature and server, deleted when old    | ❌ per installation              |
 | `update/`             | A downloaded jar waiting to be applied on exit                                     | ❌ transient                     |
@@ -85,7 +87,7 @@ The same split decides what **Copy to clipboard** contains: profiled files only.
 ## Backing up and moving between machines
 
 Copy the whole `config/hex/` directory. That carries everything — profiles, regions, reminders and their countdowns,
-item customizations, your notes, and what suggestions has learned.
+item customizations, your notes, what the item finder recorded, and what suggestions has learned.
 
 Your notes are the one part of that you can also move a piece at a time: `notebook/notes/` is a directory of ordinary
 `.md` files. Copy one across, or drop a Markdown file in from anywhere, and Hex picks it up. See [Notebook](Notebook).

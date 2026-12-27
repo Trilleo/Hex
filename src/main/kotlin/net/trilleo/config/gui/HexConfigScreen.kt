@@ -26,7 +26,8 @@ import kotlin.math.sign
  * Typing in the search box switches the list from "the selected tab" to "matching settings from every tab",
  * grouped under category captions. The sidebar dims while a search is active to make that mode obvious.
  */
-class HexConfigScreen(private val parent: Screen?) : Screen(Component.translatable("hex.config.title")) {
+class HexConfigScreen(private val parent: Screen?, private var openAt: String? = null) :
+    Screen(Component.translatable("hex.config.title")) {
 
     private var categories: List<ConfigCategory> = emptyList()
     private var selected = 0
@@ -42,6 +43,9 @@ class HexConfigScreen(private val parent: Screen?) : Screen(Component.translatab
 
     override fun init() {
         categories = Features.categories()
+        // Only the first time: after that the player's own choice of tab counts.
+        openAt?.let { id -> selected = categories.indexOfFirst { it.id == id } }
+        openAt = null
         selected = selected.coerceIn(0, (categories.size - 1).coerceAtLeast(0))
         tabButtons.clear()
 

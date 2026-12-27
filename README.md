@@ -55,6 +55,8 @@ Hex runs entirely on your client — it never needs to be installed on a server.
   date to all, party, guild, officer, co-op or a private message.
 - **Notebook** — Markdown notes with a formatting toolbar and live preview, folders, tags and full-text search, stored
   as plain `.md` files you can edit, share and drop in from anywhere.
+- **Item finder** — remembers what is in every chest, backpack, sack and bag you open, searches them all at once, and
+  opens the place, marks the chest on your island or takes the item out of your sacks.
 - **Command suggestions** — learns the commands you use and completes them in chat, ranked by where you are, what you
   are holding and what you just ran, and leaves out typos and commands the server refused. All on your machine; message
   text is never recorded.

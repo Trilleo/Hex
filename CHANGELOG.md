@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### New Features
+
+#### Item Finder
+
++ Added the **Item Finder**: Hex remembers what is in every container you open, and one search tells you where an item
+  is. Open it with `/hexa find`, `/hexa find <item>` or the unbound **Search Your Items** key.
+    + Covers chests and other containers on your private island, minions, ender chest, backpacks, sacks, personal vault,
+      wardrobes, worn equipment, accessory bag, quiver, potion and fishing bag, Rift storage, and what you carry. Each
+      kind can be switched off.
+    + **Open** runs the command that opens the place, such as `/ec 3` or `/bp 5`, and marks the slot the item is in.
+    + **Show** marks the chest on your island with an outline, a line and a label. If you are somewhere else, it runs
+      `/warp home` first.
+    + **Take** gets items straight out of your sacks with `/getfromsacks`: click for a stack, Shift-click for as many as
+      fit, right-click to choose how many.
+    + Sack amounts follow the `[Sacks]` chat messages, so a sack only has to be opened once.
+    + Island chests can be given a name with **✎** or `/hexa find label <name>`, and the search finds them by it.
+    + Searches names, IDs, initials such as `aotv`, enchantments and tooltips, and forgives typos.
+    + Everything is kept on your computer, separately for each account and profile. Settings are on the **Item Finder**
+      tab of `/hexa config`.
+
+### Technical Details
+
+#### Item Finder
+
++ Added `net.trilleo.finder`. Menus are read once, when they are closed; nothing is opened, clicked or requested by
+  itself. The logic without Minecraft in it is in `finder.model` and covered by tests.
++ Records are saved to `config/hex/item-finder/<account>/<profile>.json.gz`, outside the config registry, so they are
+  not part of a config profile.
++ Added the hook `Feature.onUseEntity`, which only observes.
++ `HexConfigScreens.create` takes the ID of the tab to open on.
+
 ## Version 1.15.0
 
 ### New Features

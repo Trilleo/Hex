@@ -9,6 +9,7 @@ import net.trilleo.blockprotect.BlockProtectFeature
 import net.trilleo.chat.ChatHighlightFeature
 import net.trilleo.chatshare.ChatShareFeature
 import net.trilleo.feature.Features
+import net.trilleo.finder.FinderFeature
 import net.trilleo.freecam.FreecamFeature
 import net.trilleo.hand.HandFeature
 import net.trilleo.highlight.HighlightFeature
@@ -85,6 +86,8 @@ object Hex : ClientModInitializer {
         Features.register(PuzzleFeature)
         Features.register(ReminderFeature)
         Features.register(NotebookFeature)
+        // Reads the sack messages, so ahead of the chat highlights like the readers above.
+        Features.register(FinderFeature)
         Features.register(SuggestFeature)
         // Last of the chat readers, and that is the whole reason it is here rather than beside HighlightFeature.
         // A chat highlight can hide a line, and Features fans chat out with `all { … }`, which stops at the first

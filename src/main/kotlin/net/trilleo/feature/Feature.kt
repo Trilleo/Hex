@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.level.chunk.LevelChunk
 import net.minecraft.world.phys.BlockHitResult
 import net.trilleo.config.ConfigCategory
@@ -77,6 +78,12 @@ interface Feature {
      * Only for the client's own player and the main hand, so one click is one call.
      */
     fun onUseBlock(client: Minecraft, hit: BlockHitResult): Boolean = true
+
+    /**
+     * The player right-clicked an entity, before anything has happened because of it. Only to observe: the click goes
+     * through whatever a feature makes of it. One click can call this twice, as the game asks an entity twice.
+     */
+    fun onUseEntity(client: Minecraft, entity: Entity) {}
 
     /**
      * An incoming game chat message. Return `false` to swallow it (hide it from the chat), `true` to let

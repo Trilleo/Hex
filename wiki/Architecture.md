@@ -45,6 +45,7 @@ what it needs:
 | `onWorldJoin` / `onWorldLeave`  | Connection lifecycle                                                                    |
 | `onChunkLoad` / `onChunkUnload` | A chunk arrived on or left the client                                                   |
 | `onUseBlock(client, hit)`       | The player right-clicked a block; return `false` to stop the click                      |
+| `onUseEntity(client, entity)`   | The player right-clicked an entity; only to observe                                     |
 | `onChatReceive(message)`        | Return `false` to swallow the message                                                   |
 | `onChatModify(message)`         | Return a replacement for a message every feature has allowed                            |
 | `onShutdown()`                  | Flush unsaved config                                                                    |
@@ -52,7 +53,7 @@ what it needs:
 The two chat hooks are separate because Fabric's two events are: `ALLOW_GAME` can only swallow a message and
 `MODIFY_GAME` can only replace it. They fire in that order, so a swallowed message never reaches `onChatModify`.
 
-Features are Kotlin `object`s, one package each: `attack`, `blockhighlight`, `chat`, `freecam`, `hand`, `highlight`, `itemcustom`,
+Features are Kotlin `object`s, one package each: `attack`, `blockhighlight`, `chat`, `finder`, `freecam`, `hand`, `highlight`, `itemcustom`,
 `keybind`, `notebook`, `puzzle`, `region`, `reminder`, `sensitivity`, `suggest`, `update`.
 
 ## The event hub
@@ -108,11 +109,12 @@ captured in a profile or pasted to a friend. **User-authored content stays out f
 `suggest/model.json` (what commands you type) and the [notebook](Notebook)'s notes are documents, not a loadout, so
 neither is captured by a profile switch or handed over in a clipboard export.
 
-Two stores sit outside the registry entirely and share a discipline worth copying if a third ever needs it: writes are
+Three stores sit outside the registry entirely and share a discipline worth copying if another ever needs it: writes are
 **debounced, dispatched on a single daemon thread, atomic** (`AtomicWrite` — temp sibling plus `ATOMIC_MOVE`, with a
 plain-replace fallback for filesystems that refuse it), and **version-guarded**, so a file written by a newer Hex is
 read around rather than overwritten. `ModelStore` established it; `NotebookStore` follows it, and adds one file per note
-so a single bad write costs one note rather than the notebook.
+so a single bad write costs one note rather than the notebook. The [item finder](Item-Finder)'s `ItemStore` keeps one file per
+account and Skyblock profile, and holds back what is read before Hypixel has said which profile is being played.
 
 `global = true` marks a config that belongs to the **installation** rather than to a loadout — `update.json` and
 `item_custom.json`. Globals are excluded from profile snapshots and clipboard exports. This is not hypothetical

@@ -22,10 +22,10 @@ object HexConfigScreens {
      */
     private var lastParent: Screen? = null
 
-    /** Builds the settings screen, returning to [parent] when it closes. */
-    fun create(parent: Screen?): Screen {
+    /** Builds the settings screen, returning to [parent] when it closes, on the [tab] with that id if one is given. */
+    fun create(parent: Screen?, tab: String? = null): Screen {
         lastParent = parent
-        return HexConfigScreen(parent)
+        return HexConfigScreen(parent, tab)
     }
 
     /**

@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
+import net.fabricmc.fabric.api.event.player.UseEntityCallback
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
@@ -205,6 +206,13 @@ object Features {
             val refused = features.count { it.enabled && !it.onUseBlock(Minecraft.getInstance(), hit) } > 0
             // FAIL is what keeps the click from being sent.
             if (refused) InteractionResult.FAIL else InteractionResult.PASS
+        }
+
+        UseEntityCallback.EVENT.register { player, level, hand, entity, _ ->
+            if (level is ClientLevel && hand == InteractionHand.MAIN_HAND && !player.isSpectator) {
+                features.forEach { if (it.enabled) it.onUseEntity(Minecraft.getInstance(), entity) }
+            }
+            InteractionResult.PASS
         }
 
         ClientReceiveMessageEvents.ALLOW_GAME.register { message, _ ->

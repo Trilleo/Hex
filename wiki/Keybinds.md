@@ -36,6 +36,7 @@ it. Anything you never bind simply does nothing.
 | **Open Chat Highlights**       | Opens the chat highlight rules list             | [Chat highlight](Chat-Highlight)         |
 | **Open Share To Chat**         | Opens the share to chat panel                   | [Share to chat](Share-to-Chat)           |
 | **Open Notebook**              | Opens the notebook                              | [Notebook](Notebook)                     |
+| **Search Your Items**          | Opens the item search                           | [Item finder](Item-Finder)               |
 
 ## Two different things called "keybinds"
 
