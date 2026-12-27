@@ -36,6 +36,7 @@
 - [Block highlight](Block-Highlight)
 - [Block protection](Block-Protection)
 - [Scatha tunnels](Scatha-Tunnels)
+- [Structure finder](Structure-Finder)
 - [World cache](World-Cache)
 - [Dungeon puzzles](Dungeon-Puzzles)
 - [Chat highlight](Chat-Highlight)

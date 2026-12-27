@@ -54,7 +54,7 @@ The two chat hooks are separate because Fabric's two events are: `ALLOW_GAME` ca
 `MODIFY_GAME` can only replace it. They fire in that order, so a swallowed message never reaches `onChatModify`.
 
 Features are Kotlin `object`s, one package each: `attack`, `blockhighlight`, `chat`, `finder`, `freecam`, `hand`, `highlight`, `itemcustom`,
-`keybind`, `notebook`, `puzzle`, `region`, `reminder`, `sensitivity`, `suggest`, `update`.
+`keybind`, `notebook`, `puzzle`, `region`, `reminder`, `sensitivity`, `structure`, `suggest`, `update`.
 
 ## The event hub
 
@@ -271,7 +271,36 @@ Chunks are read within a 2 ms budget per tick and block changes are written thro
 persisting layer is saved, gzipped, to `config/hex/world-cache/<layer>/<server>.bin.gz` when the player leaves and
 every two minutes while it changes. Hypixel reuses server ids, so a loaded file is checked by `LobbyCheck`: every
 section read fresh is compared with its saved copy, and a lobby where open space was filled in or one solid class
-became another is a different lobby, so its records and file are dropped.
+became another is a different lobby, so its records and file are dropped. Until the check has an answer, the saved file
+is left as it is, so the records of two lobbies never end up in one file.
+
+A layer can ask for more:
+
+- `trackChanges = true` keeps a list of the sections that changed, which `view.takeChanged()` hands out. A search can then
+  look at those alone instead of at everything again.
+- `newCheck` gives the lobby check other limits. A layer of rare blocks has little to compare, and most of it differs
+  between two lobbies. It also needs a `maxMined`, because a structure that isn't in this lobby at all looks just like one
+  that was mined out.
+- `alike` names the sections that look the same in every lobby. They are left out of the check.
+
+`view.trusted(key)` says whether a section was seen on this visit or has been vouched for by the lobby check, and
+`view.generation` changes when everything is forgotten at once.
+
+## Structure finder
+
+`net.trilleo.structure` finds the [structures](Structure-Finder) of the Crystal Hollows. Everything that decides anything
+is in `scan`, which has no Minecraft types and is unit tested on worlds built by hand:
+
+- `Palette` sorts block ids into classes. The ground is a single class, so most sections are one byte.
+- `Signatures` holds a `Template` for each known structure. **To add a structure**, add a `StructureKind`, a signature, its
+  two strings (`hex.structures.kind.<id>` and `.about`), and the names of whoever lives there to `NameTags`.
+- `Scanner` looks for templates, jasper, open lava and unknown builds. It only looks at sections that changed, and runs on
+  a worker thread.
+- `Teaching` makes a template out of the blocks around the player.
+- `Ledger` decides what is the same structure, whatever it was found by.
+
+`StructureTracker` feeds them from the world cache, the entities and the sidebar. `Palette.version` is worked out from its
+contents, so a changed palette drops saved lobbies by itself.
 
 ## Puzzle solvers
 

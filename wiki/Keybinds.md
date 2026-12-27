@@ -32,6 +32,8 @@ it. Anything you never bind simply does nothing.
 | **Open Block Protection**      | Opens the protected blocks list                 | [Block protection](Block-Protection)     |
 | **Protect Block You Look At**  | Protects the block under your crosshair         | [Block protection](Block-Protection)     |
 | **Skip Suggested Scatha Tunnel** | Moves on to another suggested tunnel        | [Scatha tunnels](Scatha-Tunnels)         |
+| **Open Structure Finder**      | Opens the map and list of structures found      | [Structure finder](Structure-Finder)     |
+| **Toggle Hollows Map**         | Shows or hides the Crystal Hollows map          | [Structure finder](Structure-Finder)     |
 | **Restart Puzzle Solver**      | Reads the puzzle room again from scratch        | [Dungeon puzzles](Dungeon-Puzzles)       |
 | **Open Chat Highlights**       | Opens the chat highlight rules list             | [Chat highlight](Chat-Highlight)         |
 | **Open Share To Chat**         | Opens the share to chat panel                   | [Share to chat](Share-to-Chat)           |

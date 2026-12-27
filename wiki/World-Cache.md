@@ -1,8 +1,8 @@
 # World cache
 
 Minecraft forgets a chunk as soon as it leaves your render distance. The world cache is Hex's own memory of the blocks
-it has seen, for the features that need more of the world than is loaded. Right now that is
-[Scatha tunnels](Scatha-Tunnels).
+it has seen, for the features that need more of the world than is loaded. Right now those are
+[Scatha tunnels](Scatha-Tunnels) and the [structure finder](Structure-Finder).
 
 You don't switch it on. It records only what a feature that is turned on asks for, at the heights that feature asks
 for, so with none of them on it does nothing at all.
@@ -15,7 +15,8 @@ for, so with none of them on it does nothing at all.
 
 Hex doesn't keep the blocks themselves, only what the feature needs to know about each one: "Hard Stone", "gemstone",
 "open". That's one byte a block, so the whole floor of the Crystal Hollows takes a few megabytes in memory and a
-megabyte or two on disk.
+megabyte or two on disk. The structure finder records the Hollows from top to bottom, but only blocks that aren't part of
+the ground, and stretches of plain ground take next to no room.
 
 ## Coming back to a lobby
 
@@ -25,7 +26,7 @@ there. If you come back to the same server, they're loaded back.
 Hypixel reuses server ids, so the same id can be a completely different lobby a few hours later. Hex doesn't take the id
 on trust. It compares what it loaded with what it sees as chunks arrive. Mining since your last visit is expected, but
 open space that has been filled in, or blocks of one kind that have become another, are not. A lobby that doesn't match
-is forgotten, and its file is deleted.
+is forgotten, and its file is deleted. Parts that are the same in every lobby, like the Crystal Nucleus, aren't counted.
 
 ## Settings
 

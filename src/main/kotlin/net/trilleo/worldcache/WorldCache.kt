@@ -69,8 +69,8 @@ object WorldCache {
         var island: String = ""
 
         /** Sections that came from disk and have not been read fresh yet. */
-        val fromDisk = LongOpenHashSet()
-        var check = LobbyCheck(layer.isOpen)
+        val fromDisk: LongOpenHashSet get() = view.fromDisk
+        var check = layer.newCheck()
         var checked = false
 
         var dirty = false
@@ -230,7 +230,8 @@ object WorldCache {
             }
             val previous = state.store.putSection(cx, sectionY, cz, blocks)
             val key = SectionStore.keyOf(cx, sectionY, cz)
-            if (state.fromDisk.remove(key) && previous != null && !state.checked) {
+            if (previous == null || !previous.contentEquals(state.store.rawSection(key))) state.view.touch(key)
+            if (state.fromDisk.remove(key) && previous != null && !state.checked && !layer.alike(key)) {
                 state.check.compare(previous, state.store.rawSection(key) ?: blocks)
                 judgeLobby(state)
             }
@@ -242,16 +243,24 @@ object WorldCache {
     private fun judgeLobby(state: LayerState) {
         when (state.check.verdict()) {
             null -> return
-            true -> state.checked = true
+            true -> {
+                state.checked = true
+                state.view.sameLobby = true
+            }
+
             false -> {
                 LOGGER.info(
                     "Saved {} records for {} do not match this lobby ({} of {} blocks differ); dropping them",
                     state.layer.id, state.server, state.check.mismatched, state.check.compared,
                 )
                 val stale = state.fromDisk.toLongArray()
-                stale.forEach { state.store.removeSection(it) }
+                stale.forEach {
+                    state.store.removeSection(it)
+                    state.view.touch(it)
+                }
                 state.fromDisk.clear()
                 state.checked = true
+                state.view.sameLobby = false
                 state.changed()
                 state.server?.let { server ->
                     val path = fileFor(state.layer, server)
@@ -280,7 +289,10 @@ object WorldCache {
             if (!layerState.recording) continue
             val layer = layerState.layer
             if ((y shr 4) < layer.minSectionY || (y shr 4) > layer.maxSectionY) continue
-            if (layerState.store.set(pos.x, y, pos.z, layer.classOf(state))) layerState.changed()
+            if (layerState.store.set(pos.x, y, pos.z, layer.classOf(state))) {
+                layerState.view.touch(SectionStore.keyOf(pos.x shr 4, y shr 4, pos.z shr 4))
+                layerState.changed()
+            }
         }
     }
 
@@ -294,21 +306,23 @@ object WorldCache {
         state.recording = false
         state.server = null
         state.island = ""
-        state.fromDisk.clear()
-        state.check = LobbyCheck(state.layer.isOpen)
+        state.check = state.layer.newCheck()
         state.checked = false
         state.dirty = false
-        state.view.revision++
+        state.view.forget()
     }
 
     private fun save(state: LayerState) {
         state.ticksSinceSave = 0
         if (!state.dirty) return
+        // Records nobody has vouched for yet may be another lobby's. Saved together with this one's, they would be
+        // vouched for by them next time, so the file is left as it is until the check has an answer.
+        if (!state.checked && state.fromDisk.isNotEmpty()) return
         state.dirty = false
         val server = state.server ?: return
         if (!state.layer.persist || !persistEnabled() || state.store.sectionCount == 0) return
-        // Sections still only from disk that a check proved wrong are gone by now; the rest are as good as anything
-        // the client read, so they are saved alongside.
+        // Sections still only from disk have passed the check by now, so they are as good as anything the client read
+        // and are saved alongside.
         val file = CacheFile(
             state.layer.id,
             state.layer.version,
@@ -358,8 +372,9 @@ object WorldCache {
                 if (live == null) {
                     state.store.putRaw(key, bytes)
                     state.fromDisk.add(key)
+                    state.view.touch(key)
                     added++
-                } else if (!state.checked) {
+                } else if (!state.checked && !state.layer.alike(key)) {
                     // Already read fresh before the file arrived: that is free evidence for the lobby check.
                     state.check.compare(bytes, live)
                 }

@@ -21,3 +21,16 @@ fun interface BlockGrid {
         const val UNKNOWN: Int = 0
     }
 }
+
+/**
+ * A [BlockGrid] that can also be read a whole section at a time, for a search that has to look at every block of an
+ * area and would spend most of its time on lookups if it asked for them one by one.
+ */
+interface SectionGrid : BlockGrid {
+
+    /**
+     * The section at [key] (see [SectionStore.keyOf]), or null when it was never seen: one byte when every block in it is
+     * of the same class, otherwise 4096 in [SectionStore.indexOf] order. Never modify what this returns.
+     */
+    fun section(key: Long): ByteArray?
+}

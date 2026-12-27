@@ -1,5 +1,6 @@
 package net.trilleo.worldcache
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet
 import net.minecraft.world.level.block.state.BlockState
 import java.util.*
 
@@ -26,6 +27,10 @@ import java.util.*
  * @param isOpen which classes are empty space (air, and anything else a player walks through). Used to tell a
  *   lobby whose blocks were since mined from a different lobby altogether — see [LobbyCheck].
  * @param classify the class of a block state, 1–255. Called once per distinct state and remembered, so it may be slow.
+ * @param trackChanges keep a list of which sections changed, for a reader that works through them one at a time with
+ *   [CacheView.takeChanged]. Only for a layer whose reader does take them; the list grows until it does.
+ * @param newCheck how a saved lobby is told from another one with the same server id. See [LobbyCheck].
+ * @param alike whether the section with this key looks the same in every lobby, and so says nothing about which one it is.
  */
 class CacheLayer(
     val id: String,
@@ -36,6 +41,9 @@ class CacheLayer(
     val active: () -> Boolean,
     val isOpen: (Int) -> Boolean,
     private val classify: (BlockState) -> Int,
+    val trackChanges: Boolean = false,
+    val newCheck: () -> LobbyCheck = { LobbyCheck(isOpen = isOpen) },
+    val alike: (Long) -> Boolean = { false },
 ) {
     init {
         require(id.matches(Regex("[a-z0-9_]+"))) { "layer id must be [a-z0-9_]+: $id" }
@@ -56,18 +64,71 @@ class CacheLayer(
 /**
  * A feature's handle on its layer: the recorded blocks to read, and enough about them to know when to read again.
  */
-class CacheView internal constructor(val layer: CacheLayer, internal val store: SectionStore) : BlockGrid {
+class CacheView internal constructor(val layer: CacheLayer, internal val store: SectionStore) : SectionGrid {
 
     /** Bumped on every change to the records — a block, a section, a load or a clear. Poll it to know when to redo work. */
     @Volatile
     var revision: Long = 0
         internal set
 
+    /** Bumped when every record is forgotten at once, for another lobby or because the player asked. */
+    @Volatile
+    var generation: Int = 0
+        internal set
+
+    /**
+     * Whether what was loaded from disk is of this lobby. Null while there is too little to compare, and when nothing was
+     * loaded at all.
+     */
+    var sameLobby: Boolean? = null
+        internal set
+
+    /** Sections that came from disk and have not been read fresh yet. Client thread only. */
+    internal val fromDisk = LongOpenHashSet()
+
+    private val changed = LongOpenHashSet()
+
     override fun classAt(x: Int, y: Int, z: Int): Int = store.classAt(x, y, z)
+
+    override fun section(key: Long): ByteArray? = store.section(key)
+
+    /** The keys of every section with a record. */
+    fun sectionKeys(): LongArray = store.keys()
+
+    /**
+     * The sections whose records changed since this was last called, for a layer with [CacheLayer.trackChanges]. Client
+     * thread only.
+     */
+    fun takeChanged(): LongArray {
+        if (changed.isEmpty()) return NONE
+        return changed.toLongArray().also { changed.clear() }
+    }
+
+    /**
+     * Whether what is recorded for the section at [key] can be believed: it was seen on this visit, or it was loaded from
+     * disk and the lobby has since proved to be the saved one. Client thread only.
+     */
+    fun trusted(key: Long): Boolean = sameLobby == true || key !in fromDisk
+
+    internal fun touch(key: Long) {
+        if (layer.trackChanges) changed.add(key)
+    }
+
+    internal fun forget() {
+        changed.clear()
+        fromDisk.clear()
+        sameLobby = null
+        generation++
+        revision++
+    }
 
     /** How many 16³ sections are recorded. */
     val sectionCount: Int get() = store.sectionCount
 
     /** Roughly how much memory the records take. */
     val approximateBytes: Long get() = store.approximateBytes
+
+    private companion object {
+        val NONE = LongArray(0)
+    }
 }

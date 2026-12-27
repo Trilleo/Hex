@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Pure Kotlin with no Minecraft types, so it is unit tested directly.
  */
-class SectionStore : BlockGrid {
+class SectionStore : SectionGrid {
 
     private val sections = ConcurrentHashMap<Long, ByteArray>()
 
@@ -77,6 +77,8 @@ class SectionStore : BlockGrid {
 
     /** The stored bytes of the section at [key] — 1 or 4096 of them — or null. Never modify what this returns. */
     fun rawSection(key: Long): ByteArray? = sections[key]
+
+    override fun section(key: Long): ByteArray? = sections[key]
 
     fun removeSection(key: Long): ByteArray? = sections.remove(key)
 

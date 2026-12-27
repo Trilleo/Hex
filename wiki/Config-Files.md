@@ -23,6 +23,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `block_highlights.json` | [Block highlight](Block-Highlight) rules and their settings                      | ✅                               |
 | `block_protection.json` | [Block protection](Block-Protection) rules and lock-on mining                    | ✅                               |
 | `scatha.json`         | [Scatha tunnels](Scatha-Tunnels) settings                                          | ✅                               |
+| `structures.json`     | [Structure finder](Structure-Finder) settings                                      | ✅                               |
 | `puzzles.json`        | [Dungeon puzzles](Dungeon-Puzzles) settings                                        | ✅                               |
 | `chathighlights.json` | [Chat highlight](Chat-Highlight) rules and their settings                          | ✅                               |
 | `chat_share.json`     | [Share to chat](Share-to-Chat) settings and the panel's last choices               | ✅                               |
@@ -30,6 +31,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `notebook.json`       | [Notebook](Notebook) *display settings* — sort, previews, layout, spacing, opacity | ✅                               |
 | `item_finder.json`    | [Item finder](Item-Finder) *settings*                                              | ✅                               |
 | `vanilla_keys.json`   | Minecraft's own key bindings, when **MC keys** is on                               | ✅                               |
+| `taught_structures.json` | The structures you [taught Hex](Structure-Finder#teaching-hex-a-structure)       | ❌ per installation              |
 | `item_custom.json`    | [Item customizations](Item-Customization)                                          | ❌ per installation              |
 | `colors.json`         | The [colour picker](Colour-Picker)'s recent colours                                | ❌ per installation              |
 | `pickers.json`        | What you chose recently in the [item](Item-Picker) and [location picker](Location-Picker), and the areas you have been to | ❌ per installation              |

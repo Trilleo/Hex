@@ -99,13 +99,28 @@ class CacheFile(
  * now open is the lobby carrying on without us, not evidence of a different one. What mining cannot do is the
  * reverse — fill an open space back in — or turn one solid class into another. Those are what is counted.
  *
+ * The defaults suit a layer that records solid ground, where any two lobbies agree on nearly every block. A layer that
+ * records only rare blocks, and calls everything else open, has far less to compare and far more disagreement between
+ * two lobbies, so it asks for a lower [minCompared] and a higher [maxMismatch].
+ *
+ * Such a layer also needs a [maxMined]. In solid ground a block that went away was mined, but where only rare blocks are
+ * recorded, a whole structure that is not there looks just the same as one that was mined out. So when more than that
+ * share is gone, the check waits for more evidence, and says no if there is [PATIENCE] times as much and it still is.
+ *
  * Pure Kotlin, unit tested.
  */
-class LobbyCheck(private val isOpen: (Int) -> Boolean) {
+class LobbyCheck(
+    private val minCompared: Long = MIN_COMPARED,
+    private val maxMismatch: Double = MAX_MISMATCH,
+    private val maxMined: Double = 1.0,
+    private val isOpen: (Int) -> Boolean,
+) {
 
     var compared: Long = 0
         private set
     var mismatched: Long = 0
+        private set
+    var mined: Long = 0
         private set
 
     /** Adds one section's worth of evidence: [saved] as it was on disk, [live] as the world has it now. */
@@ -120,7 +135,7 @@ class LobbyCheck(private val isOpen: (Int) -> Boolean) {
             compared++
             when {
                 wasOpen -> mismatched++ // filled back in: mining never does that
-                isOpenNow -> {} // mined out since the save: expected
+                isOpenNow -> mined++ // mined out since the save: expected, up to a point
                 before != now -> mismatched++
             }
         }
@@ -128,8 +143,10 @@ class LobbyCheck(private val isOpen: (Int) -> Boolean) {
 
     /** Null while there is too little evidence to say; otherwise whether this is the same lobby. */
     fun verdict(): Boolean? {
-        if (compared < MIN_COMPARED) return null
-        return mismatched.toDouble() / compared <= MAX_MISMATCH
+        if (compared < minCompared) return null
+        if (mismatched.toDouble() / compared > maxMismatch) return false
+        if (mined.toDouble() / compared <= maxMined) return true
+        return if (compared >= minCompared * PATIENCE) false else null
     }
 
     companion object {
@@ -138,5 +155,8 @@ class LobbyCheck(private val isOpen: (Int) -> Boolean) {
 
         /** Two lobbies share stone almost everywhere, so even a different layout differs by only a few percent. */
         const val MAX_MISMATCH: Double = 0.01
+
+        /** How many times [minCompared] to look at before giving up on a lobby with too much of it gone. */
+        const val PATIENCE: Int = 8
     }
 }

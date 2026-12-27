@@ -23,6 +23,7 @@ Run `/hexa` on its own to see the mod version and which subcommands exist. Runni
 | `/hexa blocks …`    | [Block highlight](Block-Highlight)            |
 | `/hexa protect …`   | [Block protection](Block-Protection)          |
 | `/hexa scatha …`    | [Scatha tunnels](Scatha-Tunnels)              |
+| `/hexa structures …` | [Structure finder](Structure-Finder)         |
 | `/hexa cache …`     | [World cache](World-Cache)                    |
 | `/hexa puzzle …`    | [Dungeon puzzles](Dungeon-Puzzles)            |
 | `/hexa chat …`      | [Chat highlight](Chat-Highlight)              |
@@ -156,6 +157,19 @@ See [Block highlight](Block-Highlight).
 ```
 
 See [Scatha tunnels](Scatha-Tunnels).
+
+## Structure finder
+
+```
+/hexa structures                  — open the finder: the map of this lobby and everything found in it
+/hexa structures status           — what has been found and what has not, in chat
+/hexa structures guide <number>   — be shown the way to a structure; the [Guide] links in chat do this
+/hexa structures guide            — stop being shown the way
+/hexa structures learn <name>     — learn the structure you are standing in, to find it in other lobbies
+/hexa structures forget <name>    — forget one you taught Hex
+```
+
+See [Structure finder](Structure-Finder).
 
 ## Dungeon puzzles
 

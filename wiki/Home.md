@@ -37,6 +37,7 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Block highlight](Block-Highlight)         | Block types you pick, outlined wherever they are in the loaded world    |
 | [Block protection](Block-Protection)       | Blocks you pick can't be broken by a stray swing; lock-on mining       |
 | [Scatha tunnels](Scatha-Tunnels)           | Fresh Hard Stone for your next scatha tunnel, no gemstones in the way   |
+| [Structure finder](Structure-Finder)       | The structures of the Crystal Hollows, small ones included, and a map   |
 | [World cache](World-Cache)                 | Remembers blocks after they unload, and lobbies you come back to        |
 | [Dungeon puzzles](Dungeon-Puzzles)         | Solves the Water Board, and corrects course until every door is open    |
 | [Chat highlight](Chat-Highlight)           | Words you pick, repainted in chat, optionally announced or hidden       |

@@ -24,6 +24,19 @@
     + **Where I am** chooses the island you are on, or only the area you are in with Shift.
     + Used by reminders, entity, block and chat highlights, block protection, regions, command rings and config profiles.
 
+#### Structure Finder
+
++ Added the **Structure Finder** for the Crystal Hollows. It finds structures by the blocks and NPCs around you, including
+  small ones the scoreboard never names. Turn it on under **Dungeons & Mining** in `/hexa config`; it is off by default.
+    + Finds Key Guardian towers, Boss Corleone, Odawa, Xalx, the Three Bears, King Yolkar, the Dragon's Lair, Fairy Grottos,
+      worm fishing spots and the five large structures. Choose which to show, and the colour of each.
+    + Each find gets a waypoint, a sound and a line in chat, with coordinates to copy and **[Guide]** to be shown the way.
+    + Marks **unknown structures** too: places where something was built that Hex has no name for.
+    + **Teach Hex a structure**: stand in it and use `/hexa structures learn <name>`, and Hex finds it in every lobby.
+    + The **Hollows map** on your screen shows what you have explored, what was found and where you are.
+    + `/hexa structures` opens the finder, with the map, everything found and what is still missing.
+    + It shows structures through walls. Hypixel forbids X-ray, so use it there at your own risk.
+
 ### Improvements
 
 #### Config Menu
@@ -82,8 +95,21 @@
 
 ### Technical Details
 
+#### Structure Finder
+
++ Added `net.trilleo.structure`. Everything that decides anything is in its `scan` package, without Minecraft types.
++ The block arrangements follow those in Stray (CC0) and OdinClient (BSD 3-Clause).
++ Added `structures.json` and `taught_structures.json`. The latter is not part of a profile.
+
+#### World Cache
+
++ A `CacheLayer` can track which sections changed, choose the limits of its `LobbyCheck`, and leave out sections that are
+  the same in every lobby. `CacheView` says which records can be trusted.
++ A saved lobby is no longer written over before it is known to be the same one, so two lobbies cannot get mixed up.
+
 #### Config Menu
 
++ `ConfigCategory.Builder.toggle` and `color` also take a label that is not a translation key of the tab.
 + Added `ConfigGroup`. A feature names the group its tab belongs to in `ConfigCategory.build`.
 + The sidebar is now `ConfigSidebar`, apart from `HexConfigScreen`.
 

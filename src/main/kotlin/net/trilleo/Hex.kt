@@ -25,6 +25,7 @@ import net.trilleo.ring.RingFeature
 import net.trilleo.scatha.ScathaFeature
 import net.trilleo.sensitivity.SensitivityFeature
 import net.trilleo.sound.SoundFeature
+import net.trilleo.structure.StructureFeature
 import net.trilleo.suggest.SuggestFeature
 import net.trilleo.sync.SyncFeature
 import net.trilleo.title.TitleFeature
@@ -83,6 +84,7 @@ object Hex : ClientModInitializer {
         // whether a layer's saved lobbies are loaded, and expired files are cleaned up before anything reads them.
         Features.register(WorldCacheFeature)
         Features.register(ScathaFeature)
+        Features.register(StructureFeature)
         Features.register(PuzzleFeature)
         Features.register(ReminderFeature)
         Features.register(NotebookFeature)

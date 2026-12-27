@@ -49,6 +49,8 @@ Hex runs entirely on your client — it never needs to be installed on a server.
   plus lock-on mining that keeps a held attack on the kind of block it started on.
 - **Scatha tunnels** — in the Crystal Hollows, find fresh Hard Stone for your next scatha tunnel with no gemstones in
   the way, and mark the gemstones ahead of the one you're digging
+- **Structure finder** — finds Crystal Hollows structures by the blocks and NPCs around you, small ones like Key Guardian
+  towers and Corleone included, with waypoints, a map, and a way to teach it your own
 - **World cache** — remembers the blocks Hex has seen after they unload, and keeps a lobby for when you come back
 - **Dungeon puzzles** — solves the Water Board, and keeps giving you new steps until every door is really open, even when
   lag ruins the first try.

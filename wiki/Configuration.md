@@ -84,6 +84,7 @@ A few lists are deliberately not caught by a tab reset, because they are data ra
 | Tab                 | Covers                                                                                          |
 |---------------------|-------------------------------------------------------------------------------------------------|
 | **Scatha Tunnels**  | [Scatha tunnel](Scatha-Tunnels) direction, length, gemstones, search radius, colours and beacon |
+| **Structure Finder** | [Which structures to find](Structure-Finder) in the Crystal Hollows, waypoints, alerts and the map |
 | **Dungeon Puzzles** | The [Water Board solver](Dungeon-Puzzles): steps shown, colours, sounds, blocking wrong clicks  |
 
 ### Chat

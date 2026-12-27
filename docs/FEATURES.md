@@ -18,7 +18,7 @@ The tabs are sorted into groups down the left side:
 - **Controls** — Keybinds, Command Rings, Freecam, Sensitivity
 - **Items** — Hand, Item Customization, Item Finder
 - **World** — Regions, Entity Highlight, Block Highlight, Block Protection, World Cache
-- **Dungeons & Mining** — Scatha Tunnels, Dungeon Puzzles
+- **Dungeons & Mining** — Scatha Tunnels, Structure Finder, Dungeon Puzzles
 - **Chat** — Share to Chat, Command Suggestions, Chat Highlight
 - **Alerts & Notes** — Sounds, Titles, Reminders, Notebook
 
@@ -994,11 +994,76 @@ Chroma.
 - **Everything is drawn through walls, and gemstones are found inside solid rock.** That is X-ray in all but name.
   Hypixel's rules forbid X-ray and can get you banned for it. Use this on Hypixel at your own risk.
 
+## Structure finder
+
+Finds the structures of the Crystal Hollows by the blocks and NPCs around you, including the small ones the scoreboard
+never names, and shows you where they are.
+
+Turn it on from the **Structure Finder** tab of `/hexa config`. It is off by default and does nothing outside the Crystal
+Hollows.
+
+### What it finds
+
+- Key Guardian towers (up to two), Boss Corleone (both shapes), Odawa, Xalx, the Three Bears, King Yolkar, the Dragon's
+  Lair and Fairy Grottos (up to three).
+- The large ones: Jungle Temple, Mines of Divan, Goblin Queen's Den, Lost Precursor City and Khazad-dûm.
+- Worm fishing spots, which are off until you turn them on.
+- **Unknown structures**: places where something was built that Hex has no name for. They are marked but never announced.
+- **Structures you taught Hex** yourself.
+
+**Structures to Show** picks which kinds to show and the colour of each.
+
+### How it works
+
+- While you are in the Hollows, Hex records the blocks it sees (see [World cache](#world-cache)) and looks for
+  arrangements that only one structure has. A structure is found once it is in render distance, even behind rock.
+- The name tag of an NPC or mob who lives there, or the name of the place on the scoreboard, turns a **likely** find into a
+  **confirmed** one.
+- Each new find gets a line in chat and a sound. Click the coordinates to copy them, or **[Guide]** to be shown the way.
+- Every find gets a **waypoint** with its distance, and a **beam** when it is within 160 blocks. Once you have been there it
+  is dimmed, or kept or hidden if you prefer.
+- What you found in a lobby comes back when you do, once Hex is sure that it is the same lobby.
+
+### The finder and the map
+
+`/hexa structures`, or the unbound **Open Structure Finder** key, opens a map of the lobby with a list of what was found
+and what is still missing, along with how much of its part of the Hollows you have seen. From there you can be guided to a
+structure, hide it, or name it.
+
+The **Hollows map** shows the same map on your screen while you play. It is brighter where you have been. Drag it with
+**Move Map**, resize it with **Map size**, and turn it on and off with the unbound **Toggle Hollows Map** key.
+
+### Teaching Hex a structure
+
+Stand in the middle of a structure and press **Learn This** in the finder, or run `/hexa structures learn <name>`. For an
+unknown structure, press **Name** beside it. Hex remembers its most distinctive blocks and finds it in every lobby from then
+on, whichever way round it stands.
+
+Give it the name of a structure Hex already knows to teach it a new look, should Hypixel rebuild one. Remove what you taught
+with **✕** in the finder or `/hexa structures forget <name>`.
+
+`/hexa structures status` lists everything in chat.
+
+### Settings
+
+**Structures to Show**, **Unknown structures** and their colour, **Learned structure colour**, **Waypoints**, **Beams**,
+**Visited structures** (keep, dim or hide), **Announce finds**, **Found sound**, **Hollows map**, its size and place, and
+**Chroma speed**. Every colour can be Chroma.
+
+### Limits and a warning
+
+- Hex only finds what has loaded for you, and does not share locations with other players.
+- Unknown structures are a guess, and some guesses are wrong. Hex has to see about 20 chunks of an area first.
+- When Hypixel rebuilds a structure, Hex no longer knows it by its blocks. Name tags still work, and you can teach it the
+  new one.
+- **Structures are found and shown through walls.** That is X-ray in all but name. Hypixel's rules forbid X-ray and can get
+  you banned for it. Use this on Hypixel at your own risk.
+
 ## World cache
 
 Remembers the blocks Hex has seen after they leave your render distance, for the features that need more of the world
-than is loaded. Right now that is [Scatha tunnels](#scatha-tunnels). It records only what a feature that is switched
-on asks for, so it does nothing unless one of them is on.
+than is loaded. Right now those are [Scatha tunnels](#scatha-tunnels) and the [structure finder](#structure-finder). It
+records only what a feature that is switched on asks for, so it does nothing unless one of them is on.
 
 - **Remember lobbies**: a lobby's records are saved when you leave and loaded back if you return to the same server.
   Hypixel reuses server ids, so Hex compares what it loads with what it sees. A lobby that turns out to be a different

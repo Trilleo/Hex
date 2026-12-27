@@ -108,6 +108,11 @@ class ConfigCategory(
             entries += BooleanEntry(label(key), tooltip(key), default, get, set)
         }
 
+        /** Add a boolean toggle whose label comes from elsewhere, such as the name of the thing it switches. */
+        fun toggle(label: Component, tooltip: Component?, default: Boolean, get: () -> Boolean, set: (Boolean) -> Unit) {
+            entries += BooleanEntry(label, tooltip, default, get, set)
+        }
+
         /** Add an action button. [onClick] receives the live [Screen] for opening sub-screens. */
         fun action(key: String, onClick: (Screen) -> Unit) {
             entries += ActionEntry(label(key), tooltip(key), onClick)
@@ -206,6 +211,18 @@ class ConfigCategory(
             set: (String) -> Unit,
         ) {
             entries += ColorEntry(label(key), tooltip(key), default, alpha, chroma, optional, get, set)
+        }
+
+        /** Add a colour row whose label comes from elsewhere. Otherwise the same as the one above. */
+        fun color(
+            label: Component,
+            tooltip: Component?,
+            default: String,
+            chroma: Boolean = false,
+            get: () -> String,
+            set: (String) -> Unit,
+        ) {
+            entries += ColorEntry(label, tooltip, default, alpha = false, chroma, optional = default.isBlank(), get, set)
         }
 
         /**
