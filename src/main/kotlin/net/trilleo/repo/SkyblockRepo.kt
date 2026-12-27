@@ -104,7 +104,8 @@ object SkyblockRepo {
     }
 
     private fun update(source: RepoSource): Result {
-        val before = store.load(source)
+        val stored = store.load(source)
+        val before = stored?.takeUnless { it.outdated }
         val outcome = try {
             val latest = RepoFetcher.latest(source)
             if (latest == before?.commit) {
@@ -119,7 +120,7 @@ object SkyblockRepo {
             }
         } catch (e: PrivacyModeException) {
             // Switched on while this was running. Not a failure, so nothing is held back for later.
-            return Result(source, Outcome.UNREACHABLE, before?.commit)
+            return Result(source, Outcome.UNREACHABLE, stored?.commit)
         } catch (e: RepoLimitedException) {
             LOGGER.info("{}: {}", source.title, e.message)
             Outcome.LIMITED
@@ -131,7 +132,7 @@ object SkyblockRepo {
             Outcome.FAILED
         }
         if (outcome == Outcome.CURRENT) failedAt -= source else failedAt[source] = System.currentTimeMillis()
-        return Result(source, outcome, before?.commit)
+        return Result(source, outcome, stored?.commit)
     }
 
     private fun reload() {
@@ -139,7 +140,8 @@ object SkyblockRepo {
         missing.clear()
         RepoSource.entries.filter(RepoConfig.settings::uses).forEach { source ->
             val snapshot = store.load(source)
-            if (snapshot == null) missing += source else snapshots[source] = snapshot
+            if (snapshot == null || snapshot.outdated) missing += source
+            if (snapshot != null) snapshots[source] = snapshot
         }
         val fresh = if (snapshots.isEmpty()) SkyblockData.EMPTY else RepoParser.parse(snapshots)
         fresh.problems.forEach { LOGGER.warn("Unusable repository data: {}", it) }

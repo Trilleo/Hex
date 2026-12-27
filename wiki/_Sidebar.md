@@ -40,6 +40,7 @@
 - [Share to chat](Share-to-Chat)
 - [Notebook](Notebook)
 - [Item finder](Item-Finder)
+- [Crafting helper](Crafting-Helper)
 - [Command suggestions](Command-Suggestions)
 - [Chat corrections](Chat-Corrections)
 - [Live Skyblock data](Live-Skyblock-Data)

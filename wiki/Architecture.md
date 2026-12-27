@@ -198,12 +198,20 @@ one down**; if it has to work without a download, ship a small one and lay the l
 | `RepoSource`   | The two repositories, which of their files Hex wants, and how much of each it keeps             |
 | `RepoFetcher`  | Asks GitHub for the newest commit, then fetches the changed files or the whole archive          |
 | `RepoStore`    | One zip for each source under `config/hex/repo/`                                                |
+| `SlimItem`     | Cuts an item file down to its name, looks, lore and recipes before it is stored                 |
 | `RepoParser`   | Turns the files into a `SkyblockData`. A file it can't read costs that one list, never the rest |
 | `SkyblockRepo` | Owns the thread, and hands out the current data                                                 |
 
 `SkyblockRepo.data` is never null and safe to read from any thread, but empty until the first download, so a feature
 needs an answer for that. One that builds something out of the data registers with `onChange`: the first step runs in
 the background, and what it returns runs on the client thread.
+
+A change to what `RepoSource` or `SlimItem` keeps means raising `RepoArchive.FORMAT`. A copy in an older format is still
+read, so nobody without a connection loses what they had, and is replaced as soon as Hex may download.
+
+`SkyblockData.items` has every item and `SkyblockData.book` how to get each. `LiveItemStacks` turns one into a stack
+that can be drawn. Which item a stack in the game is, whatever has been done to it, is `ItemType`, and what has been
+done to it is `Upgrades`. **Use `ItemType` rather than the `id` tag to compare items**: every pet has the `id` `PET`.
 
 `LiveRepoTest` checks all of this against the real repositories. It downloads about 25 MB, so it only runs on request;
 do that before a release:

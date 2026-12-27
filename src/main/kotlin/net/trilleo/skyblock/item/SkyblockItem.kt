@@ -67,8 +67,8 @@ object SkyblockItem {
      * A string attribute out of an already-read [extra] compound, or null when absent or blank.
      *
      * Backs [idIn] and [uuidIn], and is public so a future consumer can reach the keys they do not cover —
-     * `"modifier"` (the reforge), `"petInfo"`, `"rarity_upgrades"` — without another accessor being added
-     * here for each one.
+     * `"modifier"` (the reforge), `"petInfo"` — without another accessor being added here for each one.
+     * [ItemType] and [Upgrades] are built on it.
      */
     fun stringIn(extra: CompoundTag, key: String): String? =
         extra.getStringOr(key, "").trim().takeIf { it.isNotEmpty() }

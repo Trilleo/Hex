@@ -19,8 +19,10 @@ import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfirmActionScreen
 import net.trilleo.feature.Feature
+import net.trilleo.finder.gui.CraftScreen
 import net.trilleo.finder.gui.ItemFinderScreen
 import net.trilleo.finder.model.FinderIndex
+import net.trilleo.finder.model.ItemFace
 import net.trilleo.finder.model.PlaceGroup
 import net.trilleo.finder.model.PlaceKey
 import net.trilleo.finder.model.PlaceKind
@@ -134,12 +136,21 @@ object FinderFeature : Feature {
         val carried = Carried.place(client)
         val places = ItemStore.ledger.all().filter { FinderConfig.covers(it.key.kind.group) } +
                 listOfNotNull(carried?.takeIf { FinderConfig.covers(it.key.kind.group) })
-        return FinderIndex(places, carried?.items?.mapNotNullTo(HashSet()) { it.uuid }.orEmpty()) { PlaceNames.of(it).string }
+        val words = FinderIndex.Words(::typeOf, { SkyblockRepo.data.items[it]?.name }) { UpgradeNames.of(it).string }
+        return FinderIndex(places, carried?.items?.mapNotNullTo(HashSet()) { it.uuid }.orEmpty(), words) { PlaceNames.of(it).string }
     }
+
+    /**
+     * Exactly which item [face] is. What a sack message or an older Hex recorded is known by its name only, which will do
+     * where no other item is called the same.
+     */
+    private fun typeOf(face: ItemFace): String? =
+        face.type ?: SkyblockRepo.data.items.named(face.detail.ifEmpty { face.name })?.id
 
     // ---- commands --------------------------------------------------------------------------------------
 
     override fun registerCommands(hex: LiteralArgumentBuilder<FabricClientCommandSource>) {
+        registerCraft(hex)
         hex.then(
             Commands.literal("find")
                 // Bare, it opens the search: that is what the command is for.
@@ -166,13 +177,59 @@ object FinderFeature : Feature {
                 .then(
                     Commands.argument("item", StringArgumentType.greedyString())
                         .suggests { ctx, builder ->
-                            index(ctx.source.client).search(builder.remaining).asSequence()
-                                .map { it.face.name }.distinct().take(MOST_SUGGESTED).forEach(builder::suggest)
+                            val owned = index(ctx.source.client).search(builder.remaining).asSequence().map { it.face.name }
+                            val others = SkyblockRepo.data.items.search(builder.remaining, MOST_SUGGESTED).asSequence().map { it.name }
+                            (owned + others).distinct().take(MOST_SUGGESTED).forEach(builder::suggest)
                             builder.buildFuture()
                         }
                         .executes { ctx -> openLater(ctx.source.client, StringArgumentType.getString(ctx, "item")) },
                 ),
         )
+    }
+
+    private fun registerCraft(hex: LiteralArgumentBuilder<FabricClientCommandSource>) {
+        hex.then(
+            Commands.literal("craft")
+                .executes { ctx ->
+                    val last = CraftScreen.last
+                    if (last == null) {
+                        Commands.error(ctx.source, Component.translatable("hex.craft.none_yet"))
+                        return@executes 0
+                    }
+                    craftLater(ctx.source.client, last.type, last.amount)
+                }
+                .then(
+                    Commands.argument("item", StringArgumentType.greedyString())
+                        .suggests { _, builder ->
+                            val data = SkyblockRepo.data
+                            data.items.search(builder.remaining, MOST_ITEMS).asSequence().filter { data.book.of(it.id).isNotEmpty() }
+                                .map { it.name }.distinct().take(MOST_SUGGESTED).forEach(builder::suggest)
+                            builder.buildFuture()
+                        }
+                        .executes { ctx -> craft(ctx.source, StringArgumentType.getString(ctx, "item")) },
+                ),
+        )
+    }
+
+    /** Opens the crafting helper for the item [typed] means best: one with a recipe, if there is one among them. */
+    private fun craft(source: FabricClientCommandSource, typed: String): Int {
+        val data = SkyblockRepo.data
+        if (data.items.size == 0) {
+            Commands.error(source, Component.translatable("hex.repo.item.no_data"))
+            return 0
+        }
+        val found = data.items.search(typed, MOST_ITEMS)
+        val item = found.firstOrNull { data.book.of(it.id).isNotEmpty() } ?: found.firstOrNull()
+        if (item == null) {
+            Commands.error(source, Component.translatable("hex.repo.item.none", typed))
+            return 0
+        }
+        return craftLater(source.client, item.id, 1)
+    }
+
+    private fun craftLater(client: Minecraft, type: String, amount: Long): Int {
+        client.execute { client.gui.setScreen(CraftScreen(null, type, amount)) }
+        return 1
     }
 
     /** Deferred: a screen opened by a command is closed again along with the chat it was typed in. */
@@ -285,4 +342,7 @@ object FinderFeature : Feature {
 
     const val MOST_LABEL: Int = 32
     private const val MOST_SUGGESTED = 20
+
+    /** How many matches to look through for one with a recipe. */
+    private const val MOST_ITEMS = 100
 }

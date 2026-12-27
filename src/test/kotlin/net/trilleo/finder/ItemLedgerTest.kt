@@ -9,6 +9,7 @@ import net.trilleo.finder.model.PlaceKind
 import net.trilleo.finder.model.SackText
 import net.trilleo.finder.model.StoredItem
 import net.trilleo.finder.model.StoredPlace
+import net.trilleo.skyblock.item.Upgrades
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
@@ -176,10 +177,11 @@ class ItemLedgerTest {
 
     @Test
     fun `everything survives being saved`() {
-        val face = ItemFace("ENCHANTED_BOOK", "Enchanted Book", "Sharpness VII", listOf("Sharpness VII", "Grants +65%"), """{"id":"x"}""")
+        val face = ItemFace("ENCHANTED_BOOK", "Enchanted Book", "Sharpness VII", listOf("Sharpness VII", "Grants +65%"), """{"id":"x"}""", "SHARPNESS;7")
+        val worn = ItemFace("HYPERION", "Heroic Hyperion", upgrades = Upgrades("heroic", 5, true, 15, 12, 2, 1, true))
         val places = listOf(
             StoredPlace(
-                chest(left), listOf(StoredItem(face, 3, 1, "a"), StoredItem(face, 4, 2)), 10, 20, "minecraft:chest", "Büchertruhe 书", right, true,
+                chest(left), listOf(StoredItem(face, 3, 1, "a"), StoredItem(face, 4, 2), StoredItem(worn, 5, 1, "b")), 10, 20, "minecraft:chest", "Büchertruhe 书", right, true,
             ),
             place(mining, item("Coal", 28_183)),
         )

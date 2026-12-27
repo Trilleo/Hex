@@ -129,7 +129,8 @@ object RepoFeature : Feature {
             source,
             Component.translatable(
                 "hex.repo.status.counts",
-                data.items.size, data.warpNames.size, data.islands.size, data.shards.size, data.entities.size, data.materials.size,
+                data.items.size, data.book.size, data.warpNames.size, data.islands.size, data.shards.size, data.entities.size,
+                data.materials.size,
             ).withStyle(ChatFormatting.GRAY),
         )
         data.problems.forEach {
@@ -167,10 +168,9 @@ object RepoFeature : Feature {
 
     /** `Hyperion  HYPERION  Wiki`, the name in its rarity's colour, the id copied and the wiki opened by a click. */
     private fun describe(item: LiveItem): Component {
-        val name = Component.literal(item.name).withStyle(rarityColor(item.rarity))
+        val name = LiveItemStacks.name(item)
         if (item.rarity.isNotEmpty()) {
-            val kind = "${item.rarity.uppercase(Locale.ROOT)} ${item.category}".trim()
-            name.withStyle { it.withHoverEvent(HoverEvent.ShowText(Component.literal(kind).withStyle(rarityColor(item.rarity)))) }
+            name.withStyle { it.withHoverEvent(HoverEvent.ShowText(Component.literal(item.kind).withStyle(LiveItemStacks.color(item.rarity)))) }
         }
         val id = Component.literal(item.id).withStyle { style ->
             style.withColor(ChatFormatting.GRAY)
@@ -188,18 +188,5 @@ object RepoFeature : Feature {
             )
         }
         return line
-    }
-
-    private fun rarityColor(rarity: String): ChatFormatting = when (rarity) {
-        "common" -> ChatFormatting.WHITE
-        "uncommon" -> ChatFormatting.GREEN
-        "rare" -> ChatFormatting.BLUE
-        "epic" -> ChatFormatting.DARK_PURPLE
-        "legendary" -> ChatFormatting.GOLD
-        "mythic" -> ChatFormatting.LIGHT_PURPLE
-        "divine" -> ChatFormatting.AQUA
-        "special", "very special" -> ChatFormatting.RED
-        "supreme", "ultimate", "admin" -> ChatFormatting.DARK_RED
-        else -> ChatFormatting.WHITE
     }
 }

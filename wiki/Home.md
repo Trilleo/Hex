@@ -41,6 +41,7 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Share to chat](Share-to-Chat)             | Send your coords, island, server or held item to any channel in a click |
 | [Notebook](Notebook)                       | Markdown notes with folders, tags and search, kept between sessions     |
 | [Item finder](Item-Finder)                 | Search every chest, backpack and sack at once, and go to the item       |
+| [Crafting helper](Crafting-Helper)         | What any item is made of, how much of it you have, and where it is      |
 | [Command suggestions](Command-Suggestions) | Learns the commands you use and completes them, ranked by context       |
 | [Chat corrections](Chat-Corrections)       | Spots typos in commands and messages; one key puts the fix in           |
 | [Live Skyblock data](Live-Skyblock-Data)   | Current warps, items, islands and mobs, without waiting for a mod update |

@@ -1,5 +1,6 @@
 package net.trilleo.finder.model
 
+import net.trilleo.skyblock.item.Upgrades
 import net.trilleo.suggest.model.Near
 import java.util.*
 
@@ -7,10 +8,18 @@ import java.util.*
  * One result: one item in one place.
  *
  * @property items its stacks there.
- * @property total how many there are across all places, this one included.
+ * @property type exactly which item it is, or null when that is not known.
+ * @property total how many there are across all places, this one included, whatever has been done to each of them.
  * @property places in how many places that is.
  */
-class Found(val face: ItemFace, val place: StoredPlace, val items: List<StoredItem>, val total: Long, val places: Int) {
+class Found(
+    val face: ItemFace,
+    val place: StoredPlace,
+    val items: List<StoredItem>,
+    val type: String?,
+    val total: Long,
+    val places: Int,
+) {
     val count: Long = items.sumOf { it.count.toLong() }
 }
 
@@ -20,16 +29,36 @@ class Found(val face: ItemFace, val place: StoredPlace, val items: List<StoredIt
  * @param carried uuids of what the player has on them right now. Those items are not in storage any more, even if
  *   nothing has been opened since that would have shown it.
  * @param describe a place's name as the player reads it, so that `backpack 3` or a chest's own name finds what is in it.
+ * @param words the names and types of items beyond what the stacks themselves say.
  */
-class FinderIndex(places: Collection<StoredPlace>, carried: Set<String>, describe: (StoredPlace) -> String) {
+class FinderIndex(
+    places: Collection<StoredPlace>,
+    carried: Set<String>,
+    private val words: Words = Words(),
+    describe: (StoredPlace) -> String,
+) {
+    /**
+     * @property typeOf exactly which item a stack is.
+     * @property nameOf what an item of a type is called before anything is done to it, so that `hyperion` means a Heroic
+     *   Hyperion with five stars as much as a plain one.
+     * @property upgrades what has been put into an item, as the player would read it.
+     */
+    class Words(
+        val typeOf: (ItemFace) -> String? = { it.type },
+        val nameOf: (String) -> String? = { null },
+        val upgrades: (Upgrades) -> String = { "" },
+    )
 
-    private class Row(val found: Found, describe: String) {
+    private inner class Row(val found: Found, describe: String) {
         val name = fold(found.face.name)
+        val plain = found.type?.let(words.nameOf)?.let(::fold) ?: name
         val title = if (found.face.detail.isEmpty()) name else "$name ${fold(found.face.detail)}"
         val id = found.face.id.orEmpty().lowercase(Locale.ROOT)
         val initials = name.split(' ').mapNotNull { it.firstOrNull(Char::isLetterOrDigit) }.joinToString("")
         val place = fold(describe)
-        val all by lazy { "$title $id $place ${fold(found.face.lore.joinToString(" "))}" }
+        val all by lazy {
+            "$title $id $place ${fold(words.upgrades(found.face.upgrades))} ${fold(found.face.lore.joinToString(" "))}"
+        }
     }
 
     private val rows: List<Row>
@@ -37,6 +66,8 @@ class FinderIndex(places: Collection<StoredPlace>, carried: Set<String>, describ
     init {
         class Pile(val face: ItemFace, val place: StoredPlace) {
             val items = ArrayList<StoredItem>()
+            val type = words.typeOf(face)
+            val kind = type ?: face.sameAs
         }
 
         val piles = ArrayList<Pile>()
@@ -50,18 +81,23 @@ class FinderIndex(places: Collection<StoredPlace>, carried: Set<String>, describ
             piles += here.values
         }
         val totals = HashMap<String, Long>()
-        val counts = HashMap<String, Int>()
+        val spread = HashMap<String, MutableSet<PlaceKey>>()
         piles.forEach { pile ->
-            totals.merge(pile.face.sameAs, pile.items.sumOf { it.count.toLong() }, Long::plus)
-            counts.merge(pile.face.sameAs, 1, Int::plus)
+            totals.merge(pile.kind, pile.items.sumOf { it.count.toLong() }, Long::plus)
+            spread.getOrPut(pile.kind) { HashSet() } += pile.place.key
         }
         rows = piles.map { pile ->
-            val same = pile.face.sameAs
-            Row(Found(pile.face, pile.place, pile.items, totals.getValue(same), counts.getValue(same)), describe(pile.place))
+            val found = Found(pile.face, pile.place, pile.items, pile.type, totals.getValue(pile.kind), spread.getValue(pile.kind).size)
+            Row(found, describe(pile.place))
         }
     }
 
     val isEmpty: Boolean get() = rows.isEmpty()
+
+    /** Every item whose type is known, by that type. */
+    val byType: Map<String, List<Found>> by lazy {
+        rows.map { it.found }.filter { it.type != null }.groupBy { it.type!! }
+    }
 
     /** The groups that hold anything, in their usual order. */
     val groups: List<PlaceGroup> = rows.mapTo(TreeSet()) { it.found.place.key.kind.group }.toList()
@@ -85,8 +121,8 @@ class FinderIndex(places: Collection<StoredPlace>, carried: Set<String>, describ
     }
 
     private fun rank(row: Row, query: String, words: List<String>): Int? = when {
-        row.name == query || row.title == query || row.id == query.replace(' ', '_') -> 0
-        row.name.startsWith(query) || query.length >= SHORTEST_INITIALS && row.initials.endsWith(query) -> 1
+        row.name == query || row.title == query || row.plain == query || row.id == query.replace(' ', '_') -> 0
+        row.name.startsWith(query) || row.plain.startsWith(query) || query.length >= SHORTEST_INITIALS && row.initials.endsWith(query) -> 1
         " $query" in row.title -> 2
         query in row.title || query.replace(' ', '_') in row.id -> 3
         words.all { it in row.title } -> 4

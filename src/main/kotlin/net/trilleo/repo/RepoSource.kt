@@ -1,9 +1,5 @@
 package net.trilleo.repo
 
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
-import net.trilleo.util.TextClean
-
 /**
  * A community data repository Hex reads Skyblock's facts from.
  *
@@ -31,7 +27,7 @@ enum class RepoSource(val owner: String, val repo: String, val branch: String, v
             path in NEU_CONSTANTS || path.endsWith(".json") && (path.startsWith(ITEMS) || path.startsWith(BLOCKS))
 
         override fun slim(path: String, content: ByteArray): ByteArray =
-            if (path.startsWith(ITEMS)) slimItem(content) else content
+            if (path.startsWith(ITEMS)) SlimItem.cut(content) else content
     };
 
     /** Whether the file at [path] is worth keeping. Everything else is dropped as it is downloaded. */
@@ -55,37 +51,6 @@ enum class RepoSource(val owner: String, val repo: String, val branch: String, v
         const val BESTIARY = "constants/bestiary.json"
         const val CONTACTS = "constants/abiphone.json"
 
-        private const val BOOK = "Enchanted Book"
         private val NEU_CONSTANTS = setOf(NEU_ISLANDS, SHARDS, SACKS, BESTIARY, CONTACTS)
-
-        /**
-         * An item without its lore, its NBT and its recipes, which are nine tenths of the repository and nothing Hex
-         * reads. The lore's last line stays: it is where Hypixel writes what kind of item it is.
-         *
-         * A file that does not parse comes back as an empty object rather than failing the download. One typo upstream
-         * must not cost the other nine thousand items.
-         */
-        internal fun slimItem(content: ByteArray): ByteArray {
-            val slim = JsonObject()
-            runCatching {
-                val item = JsonParser.parseString(String(content, Charsets.UTF_8)).asJsonObject
-                slim.addProperty("id", item["internalname"].asString)
-                val lore = item["lore"]?.asJsonArray.orEmpty().map { TextClean.strip(it.asString) }
-                val name = TextClean.strip(item["displayname"].asString)
-                // Every enchanted book is called that. Which one it is stands below the line about the anvil.
-                val book = if (name == BOOK) lore.firstOrNull { it.isNotEmpty() && !it.startsWith("Combinable") } else null
-                slim.addProperty("name", book ?: name)
-                lore.lastOrNull()?.let { slim.addProperty("type", it) }
-                item["info"]?.asJsonArray?.firstOrNull { it.asString.startsWith("https://") }
-                    ?.let { slim.addProperty("wiki", it.asString) }
-                val crafted = item.has("recipe") || item["recipes"]?.asJsonArray.orEmpty().any {
-                    (it.asJsonObject["type"]?.asString ?: "crafting") == "crafting"
-                }
-                if (crafted) slim.addProperty("crafted", true)
-            }.onFailure { return "{}".toByteArray() }
-            return slim.toString().toByteArray(Charsets.UTF_8)
-        }
-
-        private fun com.google.gson.JsonArray?.orEmpty() = this ?: com.google.gson.JsonArray()
     }
 }

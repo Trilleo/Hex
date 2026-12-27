@@ -6,6 +6,7 @@ import net.trilleo.finder.model.Found
 import net.trilleo.finder.model.PlaceCommands
 import net.trilleo.finder.model.PlaceKind
 import net.trilleo.skyblock.Sidebar
+import net.trilleo.skyblock.item.ItemType
 
 /**
  * Takes items out of the sacks with Hypixel's `/getfromsacks`, without opening them.
@@ -31,7 +32,10 @@ object SackWithdrawal {
 
     /** The id to ask for, or null for something that can't be taken out this way. Runes only leave by hand. */
     fun idOf(found: Found): String? =
-        found.face.id?.takeIf { found.place.key.kind == PlaceKind.SACK && it != RUNE }
+        found.face.id?.takeIf { found.place.key.kind == PlaceKind.SACK && it != RUNE }?.let(ItemType::commandId)
+
+    /** Whether some of the item with this id has been asked for and has not come yet. */
+    fun isWaiting(id: String): Boolean = asked?.id == id || queue.any { it.id == id }
 
     fun take(found: Found, amount: Int) {
         val id = idOf(found) ?: return

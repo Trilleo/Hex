@@ -18,7 +18,7 @@ friend cannot quietly bring network access back.
 | Feature                           | While privacy mode is on                                                                 |
 |-----------------------------------|------------------------------------------------------------------------------------------|
 | [Auto-update](Updating)           | No check on startup and no downloads. `/hexa update` says privacy mode stopped it.       |
-| [Live Skyblock data](Live-Skyblock-Data) | No downloads. What was downloaded before is still used. `/hexa repo update` says privacy mode stopped it. |
+| [Live Skyblock data](Live-Skyblock-Data) | No downloads, so no recipes for the [crafting helper](Crafting-Helper) until there was one. What was downloaded before is still used. `/hexa repo update` says privacy mode stopped it. |
 | [trilleo.net sync](Trilleo-Sync)  | Hex reads nothing and uploads nothing. Linking and `/hexa sync now` say why they stopped. |
 
 Anything sync had already read but not yet uploaded waits; once privacy mode is off, `/hexa sync now` sends it.
@@ -33,6 +33,8 @@ version that needs the internet stops in privacy mode without you doing anything
 
 - **Hypixel itself.** Privacy mode is about Hex's own connections. Your connection to the server you are playing on is
   Minecraft's, and chat lines you send with [Share to chat](Share-to-Chat) go to that server as usual.
-- **Minecraft's own downloads.** A custom player-head skin set with [Item customization](Item-Customization) is drawn by
-  Minecraft, which fetches it from Mojang's skin server exactly as it does every other player head you see.
+- **Minecraft's own downloads.** A custom player-head skin set with [Item customization](Item-Customization), and the
+  many items in the [Item finder](Item-Finder) and [Crafting helper](Crafting-Helper) that are player heads, are drawn
+  by Minecraft, which fetches their skins from Mojang's skin server exactly as it does for every other player head you
+  see.
 - **Links you click.** A link in chat (such as the trilleo.net link code) opens in your browser only when you click it.

@@ -9,6 +9,7 @@ about an update without waiting for a new version of the mod.
 
 | Feature                                                      | What the live data adds                                                                                 |
 |--------------------------------------------------------------|---------------------------------------------------------------------------------------------------------|
+| [Item finder](Item-Finder), [Crafting helper](Crafting-Helper) | Every item in Skyblock, how it looks and how to get it                                                |
 | [Command suggestions](Command-Suggestions)                   | New `/warp` places, items for `/gfs` and `/viewrecipe`, contacts for `/call`, and what your held item is for |
 | [Chat corrections](Chat-Corrections)                         | Corrects towards new warps, and never takes the name of an item, mob or place for a typo                |
 | [Block highlight](Block-Highlight)                           | Presets for every material you can mine, with the blocks and islands it is found on                     |
@@ -39,12 +40,13 @@ its page. **Tab** completes the name.
 Both are kept up by players and shared under the MIT licence. You do not need either mod installed. Thank you to
 everyone who maintains them.
 
-Hex keeps only the parts it uses, about 3 MB, in `config/hex/repo/`.
+Hex keeps only the parts it uses, about 5 MB, in `config/hex/repo/`.
 
 ## Updating
 
 Hex looks for newer data shortly after the game starts and every three hours while you play. When little has changed it
-downloads only the changed files; after a long break it downloads everything again. All of it happens in the background,
+downloads only the changed files; after a long break, or when a new version of Hex uses more of it, it downloads
+everything again. All of it happens in the background,
 and the new data is used at once, without a restart.
 
 If GitHub can't be reached, Hex keeps using what it downloaded last and tries again half an hour later.

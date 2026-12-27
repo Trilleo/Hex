@@ -75,6 +75,17 @@ The search looks at names, Skyblock IDs, initials such as `aotv`, the enchantmen
 the words in tooltips. Misspelled words are matched when nothing else is found. The list on the left narrows the results
 to one kind of place.
 
+A reforge, stars or enchantments don't make it another item: `hyperion` finds a Heroic Hyperion ✪✪✪✪✪ first, and the
+total counts every copy. You can search for those too, such as `recombobulated`.
+
+## Items you don't have
+
+Below your own items, the search lists every other item in Skyblock that matches, and **Not owned** on the left shows
+only those. **Recipe** opens the [crafting helper](Crafting-Helper), which shows what the item is made of and how much
+of that you have. On your own items **⚒** does the same. An item without a recipe has a link to its wiki page instead.
+
+This needs the [live Skyblock data](Live-Skyblock-Data), which is on by default.
+
 ## Limitations
 
 - Hex only knows what it has seen. If a co-op member empties a chest, or a minion fills up, the search shows the old
@@ -91,11 +102,12 @@ What Hex records stays on your computer, separately for each account and profile
 | Command                    | What it does                                                          |
 |----------------------------|-----------------------------------------------------------------------|
 | `/hexa find`               | Open the search                                                       |
-| `/hexa find <item>`        | Open it with that search. Tab completes the names of your items       |
+| `/hexa find <item>`        | Open it with that search. Tab completes the name                      |
 | `/hexa find label <name>`  | Name the chest you are looking at, or remove its name without a name  |
 | `/hexa find stop`          | Stop marking                                                          |
 | `/hexa find status`        | How much is recorded, by kind of place                                |
 | `/hexa find forget`        | Delete everything recorded for this profile, after asking             |
+| `/hexa craft <item>`       | Open the [crafting helper](Crafting-Helper)                           |
 
 ## Settings
 

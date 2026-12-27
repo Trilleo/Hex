@@ -5,6 +5,8 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import net.trilleo.skyblock.item.ItemType
+import net.trilleo.skyblock.item.Upgrades
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -56,6 +58,9 @@ object LedgerFile {
                 if (face.detail.isNotEmpty()) addProperty("detail", face.detail)
                 if (face.lore.isNotEmpty()) add("lore", JsonArray().apply { face.lore.forEach { add(it) } })
                 if (face.look.isNotEmpty()) addProperty("look", face.look)
+                // Most items are what their id says.
+                if (face.type != null && face.type != ItemType.ofId(face.id)) addProperty("type", face.type)
+                if (!face.upgrades.isEmpty) add("upgrades", GSON.toJsonTree(face.upgrades))
             })
         }
         val root = JsonObject().apply {
@@ -80,6 +85,19 @@ object LedgerFile {
         detail = json.text("detail").orEmpty(),
         lore = json.getAsJsonArray("lore")?.map { it.asString }.orEmpty(),
         look = json.text("look").orEmpty(),
+        type = json.text("type") ?: ItemType.ofId(json.text("id")),
+        upgrades = json.getAsJsonObject("upgrades")?.let(::upgrades) ?: Upgrades.NONE,
+    )
+
+    private fun upgrades(json: JsonObject) = Upgrades(
+        reforge = json.text("reforge").orEmpty(),
+        stars = json["stars"]?.asInt ?: 0,
+        recombobulated = json["recombobulated"]?.asBoolean ?: false,
+        potatoBooks = json["potatoBooks"]?.asInt ?: 0,
+        enchantments = json["enchantments"]?.asInt ?: 0,
+        gemstones = json["gemstones"]?.asInt ?: 0,
+        others = json["others"]?.asInt ?: 0,
+        trained = json["trained"]?.asBoolean ?: false,
     )
 
     private fun place(json: JsonObject, faces: List<ItemFace?>): StoredPlace? {

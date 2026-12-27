@@ -16,28 +16,40 @@ import net.trilleo.finder.SackWithdrawal
 import net.trilleo.finder.StackReader
 import net.trilleo.finder.model.Found
 import net.trilleo.finder.model.PlaceKind
+import net.trilleo.repo.LiveItem
+import net.trilleo.repo.LiveItemStacks
 
-/** The results of [ItemFinderScreen]: what it is, where it is, how many, and a button that goes there. */
+/**
+ * The results of [ItemFinderScreen]: what it is, where it is, how many, and a button that goes there. Below them, the items
+ * that are nowhere, with a button for how to get them.
+ */
 class ItemFinderList(minecraft: Minecraft, width: Int, height: Int, top: Int, private val screen: ItemFinderScreen) :
     ContainerObjectSelectionList<ItemFinderList.Row>(minecraft, width, height, top, ROW_HEIGHT) {
 
     private var results: List<Found> = emptyList()
+    private var others: List<LiveItem> = emptyList()
+    private val moreOthers: Boolean get() = others.size >= ItemFinderScreen.MOST_OTHERS
 
     /** Item stacks by how they were saved, since turning one back into a stack is too slow for every keystroke. */
     private val stacks = HashMap<String, ItemStack>()
+    private val otherStacks = HashMap<LiveItem, ItemStack>()
 
     override fun getRowWidth(): Int = width - 24
 
     override fun scrollBarX(): Int = x + width - 8
 
-    fun show(found: List<Found>, emptyHint: Component) {
-        val same = found.size == results.size && found.zip(results).all { (a, b) -> a.place.key == b.place.key && a.face.sameAs == b.face.sameAs }
+    fun show(found: List<Found>, notOwned: List<LiveItem>, emptyHint: Component) {
+        val same = notOwned == others && found.size == results.size && found.zip(results).all { (a, b) -> a.place.key == b.place.key && a.face.sameAs == b.face.sameAs }
         val scroll = scrollAmount()
         results = found
+        others = notOwned
         clearEntries()
-        if (found.isEmpty()) emptyHint.string.split('\n').forEach { addEntry(TextRow(Component.literal(it))) }
+        if (found.isEmpty() && notOwned.isEmpty()) emptyHint.string.split('\n').forEach { addEntry(TextRow(Component.literal(it))) }
         found.take(MOST_ROWS).forEach { addEntry(ItemRow(it, stackOf(it), screen)) }
         if (found.size > MOST_ROWS) addEntry(TextRow(Component.translatable("hex.find.more", found.size - MOST_ROWS)))
+        if (found.isNotEmpty() && notOwned.isNotEmpty()) addEntry(TextRow(Component.translatable("hex.find.not_owned")))
+        notOwned.forEach { item -> addEntry(OtherRow(item, otherStacks.getOrPut(item) { LiveItemStacks.of(item) }, screen)) }
+        if (moreOthers) addEntry(TextRow(Component.translatable("hex.find.not_owned.more")))
         // The same list with new amounts stays where it was, and a new search starts at the top.
         setScrollAmount(if (same) scroll else 0.0)
     }
@@ -45,10 +57,15 @@ class ItemFinderList(minecraft: Minecraft, width: Int, height: Int, top: Int, pr
     private fun stackOf(found: Found): ItemStack =
         stacks.getOrPut(found.face.look) { StackReader.stack(Minecraft.getInstance(), found.face) }
 
-    fun first(): Found? = results.firstOrNull()
+    /** Goes to the first result, or shows how to get it when it is not to be had yet. */
+    fun enter() {
+        results.firstOrNull()?.let { return screen.go(it) }
+        others.firstOrNull()?.let(screen::lookUp)
+    }
 
     fun summary(): Component =
-        Component.translatable("hex.find.summary", results.size, results.distinctBy { it.place.key }.size)
+        if (results.isEmpty() && others.isNotEmpty()) Component.translatable("hex.find.summary.not_owned", if (moreOthers) "${others.size}+" else others.size)
+        else Component.translatable("hex.find.summary", results.size, results.distinctBy { it.place.key }.size)
 
     fun rightClick(x: Double, y: Double): Boolean = isMouseOver(x, y) && getEntryAtPosition(x, y)?.rightClick(x, y) == true
 
@@ -80,8 +97,14 @@ class ItemFinderList(minecraft: Minecraft, width: Int, height: Int, top: Int, pr
                 .bounds(0, 0, NAME_WIDTH, WIDGET_HEIGHT)
                 .tooltip(Tooltip.create(Component.translatable("hex.find.name.tooltip"))).build()
 
+        private val craft: Button? = found.type?.takeIf(screen::hasRecipe)?.let { type ->
+            Button.builder(Component.literal("⚒")) { screen.craft(type) }
+                .bounds(0, 0, NAME_WIDTH, WIDGET_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("hex.find.recipe.tooltip"))).build()
+        }
+
         /** From the right edge inwards. */
-        override val widgets: List<AbstractWidget> = listOfNotNull(go, take, name)
+        override val widgets: List<AbstractWidget> = listOfNotNull(go, craft, take, name)
 
         /** Its name in Hypixel's own colours where those were kept. */
         private val title: Component = Component.empty().append(
@@ -149,6 +172,46 @@ class ItemFinderList(minecraft: Minecraft, width: Int, height: Int, top: Int, pr
             // A sack's items are only known by name, which the row says already.
             val overText = mouseX in contentX until x + room && mouseY in contentY until contentBottom
             if (hovered && overText && found.face.lore.isNotEmpty()) extractor.setTooltipForNextFrame(font, stack, mouseX, mouseY)
+        }
+    }
+
+    /** An item the player has none of. */
+    private class OtherRow(private val item: LiveItem, private val stack: ItemStack, screen: ItemFinderScreen) : Row() {
+        /** Without a recipe the wiki is the best there is. */
+        private val button: Button? = when {
+            screen.hasRecipe(item.id) -> Button.builder(Component.translatable("hex.find.recipe")) { screen.lookUp(item) }
+                .tooltip(Tooltip.create(Component.translatable("hex.find.recipe.tooltip")))
+
+            item.wiki != null -> Button.builder(Component.translatable("hex.find.wiki")) { screen.lookUp(item) }
+                .tooltip(Tooltip.create(Component.literal(item.wiki)))
+
+            else -> null
+        }?.bounds(0, 0, GO_WIDTH, WIDGET_HEIGHT)?.build()
+
+        override val widgets: List<AbstractWidget> = listOfNotNull(button)
+
+        private val name: Component = LiveItemStacks.name(item)
+        private val under: Component = when {
+            screen.hasRecipe(item.id) -> Component.literal(item.kind)
+            item.kind.isEmpty() -> Component.translatable("hex.find.no_recipe")
+            else -> Component.translatable("hex.find.row", item.kind, Component.translatable("hex.find.no_recipe"))
+        }
+
+        override fun extractContent(extractor: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, hovered: Boolean, delta: Float) {
+            val font = Minecraft.getInstance().font
+            button?.let {
+                it.x = contentRight - it.width
+                it.y = contentYMiddle - WIDGET_HEIGHT / 2
+                it.extractRenderState(extractor, mouseX, mouseY, delta)
+            }
+            extractor.item(stack, contentX, contentYMiddle - ICON / 2)
+
+            val x = contentX + ICON + GAP
+            val room = ((button?.x ?: contentRight) - GAP - x).coerceAtLeast(MIN_TEXT)
+            font.split(name, room).firstOrNull()?.let { extractor.text(font, it, x, contentYMiddle - font.lineHeight - 1, NAME_COLOR) }
+            font.split(under, room).firstOrNull()?.let { extractor.text(font, it, x, contentYMiddle + 1, SUB_COLOR) }
+            val overText = mouseX in contentX until x + room && mouseY in contentY until contentBottom
+            if (hovered && overText) extractor.setTooltipForNextFrame(font, stack, mouseX, mouseY)
         }
     }
 

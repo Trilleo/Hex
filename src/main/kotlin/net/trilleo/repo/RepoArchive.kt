@@ -15,8 +15,10 @@ import java.util.zip.ZipOutputStream
  *
  * @property commit the full commit hash.
  * @property files path to content.
+ * @property outdated stored by a build that kept less of it. Good to read until there is a full copy, and nothing to
+ *   build one on.
  */
-class RepoSnapshot(val commit: String, val files: Map<String, ByteArray>) {
+class RepoSnapshot(val commit: String, val files: Map<String, ByteArray>, val outdated: Boolean = false) {
     fun text(path: String): String? = files[path]?.let { String(it, Charsets.UTF_8) }
 }
 
@@ -29,8 +31,12 @@ class RepoSnapshot(val commit: String, val files: Map<String, ByteArray>) {
  * No part of the game is touched here, so all of it is unit tested.
  */
 object RepoArchive {
-    /** Raised whenever [RepoSource.wants] or [RepoSource.slim] changes what a stored copy holds. */
-    const val FORMAT = 1
+    /**
+     * Raised whenever [RepoSource.wants] or [RepoSource.slim] changes what a stored copy holds.
+     *
+     * 2: items with their recipes, their looks and their lore.
+     */
+    const val FORMAT = 2
 
     private const val META = ".hex.json"
 
@@ -60,7 +66,7 @@ object RepoArchive {
         return files
     }
 
-    /** Reads a stored copy, or returns null when it was stored by a build that kept other files. */
+    /** Reads a stored copy, or returns null when it was stored by a newer build than this. */
     fun read(file: Path): RepoSnapshot? {
         val files = HashMap<String, ByteArray>()
         var meta: JsonObject? = null
@@ -72,8 +78,9 @@ object RepoArchive {
             }
         }
         val header = meta ?: throw IOException("not a stored repository")
-        if (header["format"]?.asInt != FORMAT) return null
-        return RepoSnapshot(header["commit"].asString, files)
+        val format = header["format"]?.asInt ?: return null
+        if (format > FORMAT) return null
+        return RepoSnapshot(header["commit"].asString, files, outdated = format < FORMAT)
     }
 
     /** Writes [snapshot] to [file], which must be somewhere that nothing reads until this has returned. */

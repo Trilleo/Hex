@@ -29,6 +29,7 @@ Run `/hexa` on its own to see the mod version and which subcommands exist. Runni
 | `/hexa share`       | Open the [share to chat](Share-to-Chat) panel |
 | `/hexa note …`      | [Notebook](Notebook)                          |
 | `/hexa find …`      | [Item finder](Item-Finder)                    |
+| `/hexa craft …`     | [Crafting helper](Crafting-Helper)            |
 | `/hexa suggest …`   | [Command suggestions](Command-Suggestions)    |
 | `/hexa repo …`      | [Live Skyblock data](Live-Skyblock-Data)      |
 | `/hexa sync …`      | [trilleo.net sync](Trilleo-Sync)              |
@@ -257,7 +258,7 @@ then by prefix — so `/hexa note open mining` finds "Mining routes":
 
 ```
 /hexa find                    — open the search
-/hexa find <item>             — open it with that search (Tab completes the names of your items)
+/hexa find <item>             — open it with that search (Tab completes the name)
 /hexa find label [name]       — name the chest you are looking at, or remove its name
 /hexa find stop               — stop marking
 /hexa find status             — how much is recorded, by kind of place
@@ -266,6 +267,16 @@ then by prefix — so `/hexa note open mining` finds "Mining routes":
 
 The search's own buttons send Hypixel's commands for you, one for each press: `/ec 3`, `/bp 5`, `/warp home`,
 `/getfromsacks`. See [Item finder](Item-Finder).
+
+## Crafting helper
+
+```
+/hexa craft <item>            — what an item is made of, and how much of that you have (Tab completes the name)
+/hexa craft                   — go back to the craft you looked at last
+```
+
+`<item>` can be a name, a Skyblock ID or initials, such as `aotv`. Its buttons send `/viewrecipe` and `/getfromsacks`,
+one for each press. See [Crafting helper](Crafting-Helper).
 
 ## Command suggestions
 

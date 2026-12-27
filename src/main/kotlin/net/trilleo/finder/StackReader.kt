@@ -11,7 +11,9 @@ import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.component.ItemAttributeModifiers
 import net.trilleo.finder.model.ItemFace
 import net.trilleo.finder.model.StoredItem
+import net.trilleo.skyblock.item.ItemType
 import net.trilleo.skyblock.item.SkyblockItem
+import net.trilleo.skyblock.item.Upgrades
 import net.trilleo.util.TextClean
 
 /**
@@ -27,6 +29,8 @@ object StackReader {
         private val extra: CompoundTag? = SkyblockItem.attributes(stack)
         val id: String? = extra?.let(SkyblockItem::idIn)
         val uuid: String? = extra?.let(SkyblockItem::uuidIn)
+        val type: String? by lazy { extra?.let(ItemType::of) }
+        val upgrades: Upgrades by lazy { extra?.let(Upgrades::of) ?: Upgrades.NONE }
 
         /** Hypixel's own name, not one the player gave the item on this client. */
         val name: String = TextClean.strip(
@@ -39,11 +43,14 @@ object StackReader {
         /** Every enchanted book is called just that, so the enchantment has to come from the first line below. */
         val detail: String get() = if (id == "ENCHANTED_BOOK") lore.firstOrNull { it.isNotEmpty() }.orEmpty() else ""
 
-        fun sameItemAs(face: ItemFace): Boolean = id == face.id && name == face.name && detail == face.detail
+        fun sameItemAs(face: ItemFace): Boolean =
+            id == face.id && name == face.name && detail == face.detail && upgrades == face.upgrades
     }
 
     fun item(client: Minecraft, facts: Facts, slot: Int): StoredItem = StoredItem(
-        ItemFace(facts.id, facts.name, facts.detail, facts.lore, look(client, facts, tooltip = true)),
+        ItemFace(
+            facts.id, facts.name, facts.detail, facts.lore, look(client, facts, tooltip = true), facts.type, facts.upgrades,
+        ),
         slot, facts.stack.count, facts.uuid,
     )
 

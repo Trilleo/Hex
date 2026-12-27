@@ -114,7 +114,7 @@ object ItemCustomizer {
             GlintOverride.DEFAULT -> Unit
         }
 
-        val profile = profileFor(customization.texture)
+        val profile = headProfile(customization.texture)
         if (profile != null) target().set(DataComponents.PROFILE, profile)
 
         // A texture with no model of its own implies the head model: the skin only has something to be drawn
@@ -203,7 +203,7 @@ object ItemCustomizer {
      * The profile's own id is derived from the hash so it is stable across sessions: vanilla's skin cache is
      * keyed on the profile, and a fresh random id each frame would defeat it.
      */
-    private fun profileFor(hash: String): ResolvableProfile? {
+    fun headProfile(hash: String): ResolvableProfile? {
         if (hash.isEmpty()) return null
         return profiles.getOrPut(hash) {
             val payload = """{"textures":{"SKIN":{"url":"${textureUrl(hash)}"}}}"""

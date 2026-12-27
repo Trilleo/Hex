@@ -1,6 +1,8 @@
 package net.trilleo.repo
 
 import net.trilleo.blockhighlight.BlockPresets
+import net.trilleo.finder.craft.CraftPlan
+import net.trilleo.finder.craft.Stock
 import net.trilleo.suggest.correct.*
 import net.trilleo.suggest.model.CatalogList
 import net.trilleo.suggest.model.Catalogue
@@ -33,6 +35,27 @@ class LiveRepoTest {
         )
         assertEquals(emptyList<String>(), data.problems)
         assertTrue(CatalogList.entries.all { it.values(data).isNotEmpty() })
+    }
+
+    @Test
+    fun `every recipe can be followed`() {
+        val book = data.book
+        val recipes = book.outputs.flatMap(book::of)
+        println(recipes.groupingBy { it.kind }.eachCount())
+        assertEquals(emptyList<String>(), recipes.flatMap { it.inputs }.map { it.id }.distinct().filter { it != Ingredient.COINS && data.items[it] == null })
+        assertEquals(emptyList<String>(), book.outputs.filter { data.items[it] == null })
+        assertTrue(recipes.all { it.kind != LiveRecipe.Kind.CRAFT || it.slots.size == 9 })
+        assertTrue(LiveRecipe.Kind.entries.all { kind -> recipes.any { it.kind == kind } })
+        println("taken apart: ${recipes.filter(book::unpacks).map { "${it.output} < ${it.inputs.single().id}" }}")
+
+        val looks = data.items.all.mapNotNull { it.look }
+        println("${data.items.size - looks.size} without a look, ${looks.count { it.skin.isNotEmpty() }} heads, ${looks.count { it.model.isEmpty() }} without a model")
+        assertTrue(looks.size > data.items.size * 0.99)
+
+        val start = System.nanoTime()
+        val plans = book.outputs.map { CraftPlan(book, Stock(emptyMap()), it, 1) }
+        println("${plans.size} plans in ${(System.nanoTime() - start) / 1_000_000} ms, the largest with ${plans.maxOf { it.nodes.size }} parts")
+        assertTrue(plans.all { it.nodes.isNotEmpty() && (it.missing.isNotEmpty() || it.costs.isNotEmpty()) })
     }
 
     @Test

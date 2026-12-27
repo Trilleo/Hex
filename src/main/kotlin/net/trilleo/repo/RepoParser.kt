@@ -51,7 +51,8 @@ object RepoParser {
             warps = part(RepoSource.NEU, RepoSource.NEU_ISLANDS, Warps.NONE) { _, json -> neuWarps(json, nameOf) }
         }
 
-        val (beings, items) = (snapshots[RepoSource.NEU]?.let(::items) ?: emptyList()).partition { BEING.containsMatchIn(it.name) }
+        val entries = snapshots[RepoSource.NEU]?.let(::entries) ?: emptyList()
+        val (beings, items) = entries.map { it.item }.partition { BEING.containsMatchIn(it.name) }
         if (RepoSource.NEU in snapshots && items.size < FEWEST_ITEMS) problems += "NotEnoughUpdates items: only ${items.size}"
 
         return SkyblockData(
@@ -59,6 +60,7 @@ object RepoParser {
             warpNames = warps.names,
             islands = islands,
             items = ItemIndex(items),
+            book = RecipeBook(entries.flatMap { it.recipes }),
             sackItems = part(RepoSource.NEU, RepoSource.SACKS, emptyList()) { _, json -> sacks(json) },
             contacts = part(RepoSource.NEU, RepoSource.CONTACTS, emptyList()) { _, json -> contacts(json) },
             shards = part(RepoSource.NEU, RepoSource.SHARDS, ShardIndex.EMPTY) { _, json -> shards(json) },
@@ -156,21 +158,64 @@ object RepoParser {
 
     // ---- items -------------------------------------------------------------------------------------------
 
-    private fun items(snapshot: RepoSnapshot): List<LiveItem> = snapshot.files.mapNotNull { (path, content) ->
+    /** One item file: the item, and the recipes in it. A shop's are in the file of whoever keeps the shop. */
+    private class Entry(val item: LiveItem, val recipes: List<LiveRecipe>)
+
+    /** Written by [SlimItem]. A copy that an older build stored has neither looks, lore nor recipes in it. */
+    private fun entries(snapshot: RepoSnapshot): List<Entry> = snapshot.files.mapNotNull { (path, content) ->
         if (!path.startsWith(RepoSource.ITEMS)) return@mapNotNull null
         runCatching {
-            val item = JsonParser.parseString(String(content, Charsets.UTF_8)).asJsonObject
-            val id = item.text("id") ?: return@runCatching null
+            val json = JsonParser.parseString(String(content, Charsets.UTF_8)).asJsonObject
+            val id = json.text("id") ?: return@runCatching null
             if (!ITEM_ID.matches(id)) return@runCatching null
-            val (rarity, category) = kind(item.text("type").orEmpty())
+            val (rarity, category) = kind(json.text("type").orEmpty())
             // Gemstones, runes and starred items wear a symbol in front, which only Hypixel's resource pack can draw.
-            val name = item.text("name").orEmpty().replace(PET_LEVEL, "").trimStart { !it.isLetterOrDigit() }.trim()
-            LiveItem(
-                id, name.ifEmpty { id }, rarity, category, item.text("wiki")?.takeIf(::isWiki),
-                item["crafted"]?.asBoolean == true,
+            val name = json.text("name").orEmpty().replace(PET_LEVEL, "").trimStart { !it.isLetterOrDigit() }.trim()
+            val item = LiveItem(
+                id, name.ifEmpty { id }, rarity, category, json.text("wiki")?.takeIf(::isWiki),
+                json["crafted"]?.asBoolean == true, json.text("needs").orEmpty(), look(json["look"]?.asJsonObject),
+                json["lore"]?.asJsonArray?.map { it.asString }.orEmpty(),
             )
+            Entry(item, json["recipes"]?.asJsonArray.orEmpty().mapNotNull { runCatching { recipe(item, it.asJsonObject) }.getOrNull() })
         }.getOrNull()
     }
+
+    private fun look(json: JsonObject?): ItemLook? = ItemLook(
+        item = json?.text("item")?.takeIf(BLOCK::matches) ?: return null,
+        damage = json["damage"]?.asInt ?: 0,
+        model = json.text("model").orEmpty(),
+        skin = json.text("skin").orEmpty(),
+        color = json["color"]?.asInt,
+        glint = json["glint"]?.asBoolean == true,
+    )
+
+    private fun recipe(item: LiveItem, json: JsonObject): LiveRecipe? {
+        val kind = LiveRecipe.Kind.of(json.text("k").orEmpty()) ?: return null
+        val slots = json.getAsJsonArray("in").map { Ingredient.parse(it.asString) }
+        val output = json.text("out")?.let(Ingredient::parse) ?: Ingredient(item.id, json["n"]?.asLong ?: 1)
+        val ids = slots.mapNotNull { it?.id } + output.id
+        if (slots.all { it == null } || !ids.all(ITEM_ID::matches)) return null
+        return LiveRecipe(
+            kind, output.id, output.amount, slots, json["s"]?.asLong ?: 0,
+            seller = if (kind == LiveRecipe.Kind.SHOP) item.name.replace(BEING, "") else "",
+            menu = if (kind == LiveRecipe.Kind.CRAFT || kind == LiveRecipe.Kind.FORGE) json.text("menu") ?: menu(item) else null,
+        )
+    }
+
+    /** What `/viewrecipe` calls [item]. It has its own way to write the ones that come in kinds, and none for some. */
+    private fun menu(item: LiveItem): String? {
+        val name = item.id.substringBefore(';')
+        val level = item.id.substringAfter(';', "")
+        return when {
+            level.isEmpty() -> item.id.replace(DAMAGE, ":$1")
+            item.category == "PET" || name.endsWith("_RUNE") -> name
+            item.look?.item != "minecraft:enchanted_book" -> null
+            name.startsWith("ULTIMATE_") -> name
+            else -> "ENCHANTED_BOOK_${name}_$level"
+        }
+    }
+
+    private fun com.google.gson.JsonArray?.orEmpty() = this ?: com.google.gson.JsonArray()
 
     /**
      * What the last line of an item's lore says it is: `LEGENDARY DUNGEON SWORD` is a legendary sword.

@@ -58,25 +58,6 @@ class RepoArchiveTest {
         assertThrows(IOException::class.java) { RepoArchive.unpack(huge.inputStream(), RepoSource.SKYHANNI) }
     }
 
-    @Test
-    fun `an item is cut down to what is read out of it`() {
-        fun slim(item: String) = JsonParser.parseString(text(RepoSource.slimItem(item.toByteArray()))).asJsonObject
-        val sword = slim(
-            """{"internalname": "HYPERION", "displayname": "§6Hyperion", "nbttag": "x", "recipe": {"A1": "x"},
-                "lore": ["§7Damage", "§6§lLEGENDARY DUNGEON SWORD"], "info": ["https://a.example", "https://b.example"]}""",
-        )
-        assertEquals("""{"id":"HYPERION","name":"Hyperion","type":"LEGENDARY DUNGEON SWORD","wiki":"https://a.example","crafted":true}""", sword.toString())
-        val book = slim(
-            """{"internalname": "SHARPNESS;6", "displayname": "§fEnchanted Book",
-                "lore": ["§8Combinable in Anvil", "", "§9Sharpness VI", "§7More damage"]}""",
-        )
-        assertEquals("Sharpness VI", book["name"].asString)
-        assertFalse(book.has("crafted"))
-        assertTrue(slim("""{"internalname": "A", "displayname": "A", "recipes": [{"type": "crafting"}]}""").has("crafted"))
-        assertFalse(slim("""{"internalname": "A", "displayname": "A", "recipes": [{"type": "npc_shop"}]}""").has("crafted"))
-        assertEquals("{}", slim("this is not json").toString())
-    }
-
     // ---- the stored copy -------------------------------------------------------------------------------
 
     @Test
@@ -95,12 +76,23 @@ class RepoArchiveTest {
     }
 
     @Test
-    fun `a damaged copy, or one from another build, counts as none`(@TempDir dir: Path) {
+    fun `a damaged copy, or one from a newer build, counts as none`(@TempDir dir: Path) {
         val store = RepoStore(dir)
         Files.writeString(dir.resolve("neu.zip"), "half a zi")
         assertNull(store.load(RepoSource.NEU))
         Files.write(dir.resolve("neu.zip"), zip(".hex.json" to """{"format": 9999, "commit": "abc"}"""))
         assertNull(store.load(RepoSource.NEU))
+    }
+
+    @Test
+    fun `a copy from an older build is read, but known for what it is`(@TempDir dir: Path) {
+        val store = RepoStore(dir)
+        Files.write(dir.resolve("neu.zip"), zip(".hex.json" to """{"format": 1, "commit": "abc"}""", "items/A.json" to """{"id": "A", "name": "Ay"}"""))
+        val old = store.load(RepoSource.NEU)!!
+        assertTrue(old.outdated)
+        assertEquals("Ay", RepoParser.parse(mapOf(RepoSource.NEU to old)).items["A"]!!.name)
+        store.save(RepoSource.NEU, RepoFixtures.snapshot(RepoFixtures.neu))
+        assertFalse(store.load(RepoSource.NEU)!!.outdated)
     }
 
     // ---- small updates ---------------------------------------------------------------------------------

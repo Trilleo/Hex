@@ -8,6 +8,7 @@ import net.trilleo.finder.model.PlaceKey
 import net.trilleo.finder.model.PlaceKind
 import net.trilleo.finder.model.StoredItem
 import net.trilleo.finder.model.StoredPlace
+import net.trilleo.skyblock.item.Upgrades
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
@@ -20,7 +21,12 @@ class FinderIndexTest {
         StoredItem(ItemFace(id, name, detail, lore), 0, count, uuid)
 
     private fun index(vararg places: StoredPlace, carried: Set<String> = emptySet()) =
-        FinderIndex(places.toList(), carried) { it.label.ifEmpty { "${it.key.kind.id.replace('_', ' ')} ${it.key.page}" } }
+        FinderIndex(places.toList(), carried, words) { it.label.ifEmpty { "${it.key.kind.id.replace('_', ' ')} ${it.key.page}" } }
+
+    private val words = FinderIndex.Words(
+        nameOf = { mapOf("HYPERION" to "Hyperion", "SHARPNESS;7" to "Sharpness VII")[it] },
+        upgrades = { if (it.recombobulated) "recombobulated" else "" },
+    )
 
     private val stocked = index(
         StoredPlace(
@@ -95,6 +101,25 @@ class FinderIndexTest {
         val inventory = StoredPlace(PlaceKey(PlaceKind.INVENTORY), listOf(item("HYPERION", "Hyperion", uuid = "h")), 0)
         val found = index(StoredPlace(ender, listOf(item("HYPERION", "Hyperion", uuid = "h")), 0), inventory, carried = setOf("h")).search("hyperion")
         assertEquals(listOf(PlaceKind.INVENTORY), found.map { it.place.key.kind })
+    }
+
+    @Test
+    fun `an item is the same item whatever was done to it`() {
+        fun blade(name: String, uuid: String, upgrades: Upgrades) =
+            StoredItem(ItemFace("HYPERION", name, upgrades = upgrades), 0, 1, uuid)
+
+        val stocked = index(
+            StoredPlace(ender, listOf(blade("Heroic Hyperion", "a", Upgrades("heroic", stars = 5)), blade("Hyperion", "b", Upgrades.NONE)), 0),
+            StoredPlace(
+                pack, listOf(blade("Hyperion", "c", Upgrades(recombobulated = true)), item("HYPERION_SKIN", "Hyperion Skin", uuid = "d")), 0,
+            ),
+        )
+        val found = stocked.search("hyperion")
+        assertEquals(listOf("Hyperion", "Hyperion", "Heroic Hyperion", "Hyperion Skin"), found.map { it.face.name })
+        assertEquals(listOf(3L, 3L, 3L, 1L), found.map { it.total })
+        assertEquals(listOf(2, 2, 2, 1), found.map { it.places })
+        assertEquals(3, stocked.byType.getValue("HYPERION").size)
+        assertEquals(listOf("c"), stocked.search("recombobulated").map { it.items.single().uuid })
     }
 
     @Test

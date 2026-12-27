@@ -1,8 +1,10 @@
 package net.trilleo.finder.gui
 
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.screens.ConfirmLinkScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
@@ -18,20 +20,28 @@ import net.trilleo.finder.model.FinderIndex
 import net.trilleo.finder.model.Found
 import net.trilleo.finder.model.ItemLedger
 import net.trilleo.finder.model.PlaceGroup
+import net.trilleo.repo.LiveItem
+import net.trilleo.repo.SkyblockData
+import net.trilleo.repo.SkyblockRepo
+import java.net.URI
 
 /**
- * The search over everything the player owns, laid out like the notebook: search box on top, filters on the left, the
- * results in the middle.
+ * The search over everything the player owns, and below that over every other item there is, laid out like the notebook:
+ * search box on top, filters on the left, the results in the middle.
  *
  * Made for typing a name and pressing Enter, which goes to the first result.
  */
 class ItemFinderScreen(private val parent: Screen?, private var query: String) : Screen(Component.translatable("hex.find.title")) {
 
-    private var group: PlaceGroup? = null
+    /** What the buttons on the left narrow it down to. Exactly one of the two is set, or neither for everything. */
+    private data class Filter(val group: PlaceGroup? = null, val notOwned: Boolean = false)
+
+    private var filter = Filter()
+    private var data: SkyblockData = SkyblockRepo.data
     private lateinit var index: FinderIndex
     private lateinit var list: ItemFinderList
     private lateinit var search: EditBox
-    private val filters = ArrayList<Pair<Button, PlaceGroup?>>()
+    private val filters = ArrayList<Pair<Button, Filter>>()
 
     // What the index was built from, to notice when it is out of date.
     private var ledger: ItemLedger? = null
@@ -59,18 +69,22 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
 
         reindex()
         var y = HEADER_HEIGHT + MARGIN
-        for (value in listOf(null) + index.groups) {
+        val values = listOf(Filter(), Filter(notOwned = true)) + index.groups.map { Filter(it) }
+        for (value in values) {
             if (y + TAB_HEIGHT > height - FOOTER_HEIGHT) break
-            val label = value?.let(PlaceNames::group) ?: Component.translatable("hex.find.group.all")
+            val label = when {
+                value.notOwned -> Component.translatable("hex.find.group.not_owned")
+                else -> value.group?.let(PlaceNames::group) ?: Component.translatable("hex.find.group.all")
+            }
             val button = Button.builder(label) {
-                group = value
+                filter = value
                 refreshRows()
             }.bounds(MARGIN, y, SIDEBAR_WIDTH - MARGIN * 2, TAB_HEIGHT).build()
             filters += button to value
             addRenderableWidget(button)
             y += TAB_HEIGHT + TAB_GAP
         }
-        if (group !in index.groups) group = null
+        if (filter !in values) filter = Filter()
 
         val footerY = height - FOOTER_HEIGHT + (FOOTER_HEIGHT - BUTTON_HEIGHT) / 2
         addRenderableWidget(
@@ -87,6 +101,7 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
     }
 
     private fun reindex() {
+        data = SkyblockRepo.data
         ledger = ItemStore.ledger
         revision = ItemStore.ledger.revision
         inventoryChanges = minecraft.player?.inventory?.timesChanged ?: -1
@@ -94,11 +109,19 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
     }
 
     private fun refreshRows() {
-        filters.forEach { (button, value) -> button.active = value != group }
-        list.show(index.search(query, group), emptyHint())
+        filters.forEach { (button, value) -> button.active = value != filter }
+        val owned = if (filter.notOwned) emptyList() else index.search(query, filter.group)
+        list.show(owned, if (filter.group == null) others() else emptyList(), emptyHint())
     }
 
+    /** The items [query] finds that the player has none of. */
+    private fun others(): List<LiveItem> =
+        data.items.search(query, MOST_OTHERS + index.byType.size).filter { it.id !in index.byType }.take(MOST_OTHERS)
+
     private fun emptyHint(): Component = when {
+        filter.notOwned && data.items.size == 0 -> Component.translatable("hex.craft.empty.no_data")
+        filter.notOwned && query.isBlank() -> Component.translatable("hex.find.empty.type")
+        filter.notOwned -> Component.translatable("hex.find.empty.no_match", query)
         !FinderConfig.settings.enabled -> Component.translatable("hex.find.empty.off")
         !index.isEmpty -> Component.translatable("hex.find.empty.no_match", query)
         !ItemStore.ready -> Component.translatable("hex.find.empty.no_profile")
@@ -109,7 +132,7 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
         super.tick()
         // Taking something out of a sack changes both without the screen being left.
         val changes = minecraft.player?.inventory?.timesChanged ?: -1
-        if (ledger === ItemStore.ledger && revision == ItemStore.ledger.revision && changes == inventoryChanges) return
+        if (data === SkyblockRepo.data && ledger === ItemStore.ledger && revision == ItemStore.ledger.revision && changes == inventoryChanges) return
         val groups = index.groups
         reindex()
         if (index.groups == groups) refreshRows() else rebuildWidgets()
@@ -119,20 +142,31 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
 
     fun go(found: Found) = Guide.start(minecraft, found.place, found.face)
 
+    /** Whether there is anything to say about how to get [type]. */
+    fun hasRecipe(type: String?): Boolean = type != null && data.book.of(type).isNotEmpty()
+
+    fun craft(type: String) = minecraft.gui.setScreen(CraftScreen(this, type))
+
+    /** Shows how to get [item], or where that may be written when there is no recipe. */
+    fun lookUp(item: LiveItem) {
+        if (hasRecipe(item.id)) return craft(item.id)
+        item.wiki?.let { ConfirmLinkScreen.confirmLinkNow(this, URI.create(it)) }
+    }
+
     fun rename(found: Found) = minecraft.gui.setScreen(ChestNameScreen(this, found.place))
 
     fun chooseAmount(found: Found) = minecraft.gui.setScreen(SackTakeScreen(this, found))
 
     override fun keyPressed(event: KeyEvent): Boolean {
         if (event.isConfirmation && search.isFocused) {
-            list.first()?.let(::go)
+            list.enter()
             return true
         }
         return super.keyPressed(event)
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubled: Boolean): Boolean {
-        if (event.button() == RIGHT_BUTTON && list.rightClick(event.x(), event.y())) return true
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && list.rightClick(event.x(), event.y())) return true
         return super.mouseClicked(event, doubled)
     }
 
@@ -164,24 +198,27 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
 
     override fun isPauseScreen(): Boolean = false
 
-    private companion object {
-        const val SIDEBAR_WIDTH = 100
-        const val HEADER_HEIGHT = 32
-        const val FOOTER_HEIGHT = 32
-        const val MARGIN = 6
-        const val TAB_HEIGHT = 20
-        const val TAB_GAP = 2
-        const val SEARCH_WIDTH = 220
-        const val BUTTON_WIDTH = 70
-        const val BUTTON_HEIGHT = 20
-        const val RIGHT_BUTTON = 1
+    companion object {
+        /** The items the player doesn't have are a longer list than anyone reads, so typing more is the way to them. */
+        const val MOST_OTHERS: Int = 100
 
-        val SEARCH_LABEL: Component = Component.translatable("hex.find.search")
+        private const val SIDEBAR_WIDTH = 100
+        private const val HEADER_HEIGHT = 32
+        private const val FOOTER_HEIGHT = 32
+        private const val MARGIN = 6
+        private const val TAB_HEIGHT = 20
+        private const val TAB_GAP = 2
+        private const val SEARCH_WIDTH = 220
+        private const val BUTTON_WIDTH = 70
+        private const val BUTTON_HEIGHT = 20
 
-        const val PANEL_COLOR = 0xC0101010.toInt()
-        const val SIDEBAR_COLOR = 0x80101010.toInt()
-        const val DIVIDER_COLOR = 0xFF404040.toInt()
-        const val TITLE_COLOR = 0xFFFFFFFF.toInt()
-        const val STATUS_COLOR = 0xFFA0A0A0.toInt()
+
+        private val SEARCH_LABEL: Component = Component.translatable("hex.find.search")
+
+        private const val PANEL_COLOR = 0xC0101010.toInt()
+        private const val SIDEBAR_COLOR = 0x80101010.toInt()
+        private const val DIVIDER_COLOR = 0xFF404040.toInt()
+        private const val TITLE_COLOR = 0xFFFFFFFF.toInt()
+        private const val STATUS_COLOR = 0xFFA0A0A0.toInt()
     }
 }

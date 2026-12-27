@@ -1,5 +1,8 @@
 package net.trilleo.finder.model
 
+import net.trilleo.skyblock.item.ItemType
+import net.trilleo.skyblock.item.Upgrades
+
 /** The kinds of place that are switched on and off together, and that the search screen filters by. */
 enum class PlaceGroup { ISLAND, MINIONS, STORAGE, SACKS, VAULT, WARDROBE, BAGS, CARRIED }
 
@@ -81,6 +84,8 @@ data class PlaceKey(val kind: PlaceKind, val page: Int = 1, val name: String = "
  * @property detail what tells two items of the same name apart, such as the enchantment on a book. Often empty.
  * @property lore its tooltip without colours, for searching.
  * @property look the item as JSON, enough to draw it and its tooltip. Empty when it could not be written.
+ * @property type exactly which item it is: see [ItemType]. Null when that could not be told.
+ * @property upgrades what has been put into it.
  */
 data class ItemFace(
     val id: String?,
@@ -88,9 +93,11 @@ data class ItemFace(
     val detail: String = "",
     val lore: List<String> = emptyList(),
     val look: String = "",
+    val type: String? = ItemType.ofId(id),
+    val upgrades: Upgrades = Upgrades.NONE,
 ) {
-    /** The same for two stacks a player would call the same item, however their tooltips differ. */
-    val sameAs: String get() = "${id.orEmpty()}|$name|$detail"
+    /** The same for two stacks a player would not tell apart, though their tooltips may differ in a number. */
+    val sameAs: String get() = "${id.orEmpty()}|$name|$detail" + if (upgrades.isEmpty) "" else "|$upgrades"
 }
 
 /** One stack in one slot. [uuid] is only on items that don't stack, and names that single item for good. */

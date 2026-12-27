@@ -19,8 +19,29 @@
     + Sack amounts follow the `[Sacks]` chat messages, so a sack only has to be opened once.
     + Island chests can be given a name with **✎** or `/hexa find label <name>`, and the search finds them by it.
     + Searches names, IDs, initials such as `aotv`, enchantments and tooltips, and forgives typos.
+    + Reforged, starred and recombobulated copies count as the same item, in the search and in the totals.
+    + Also finds the items you don't have, with their icons. **Not owned** on the left shows only those.
     + Everything is kept on your computer, separately for each account and profile. Settings are on the **Item Finder**
       tab of `/hexa config`.
+
+#### Crafting Helper
+
++ Added the **Crafting Helper**: look up any item and see its recipe, what you already have for it, where that is, and what
+  is still missing. Open it with **Recipe** or **⚒** in the Item Finder, or with `/hexa craft <item>`.
+    + Covers crafting, the Forge, Kat's pet upgrades, trades and NPC shops.
+    + **+** unfolds an ingredient down to its raw materials, and **Show Totals** adds everything up.
+    + **Take** gets the missing amount out of your sacks, **Open** and **Show** lead to the rest, and **Open Recipe** opens
+      Hypixel's own recipe menu for Supercraft.
+    + Warns you when a recipe would use an item you have upgraded, or when Supercraft might pick the wrong copy.
+    + `/hexa craft` on its own goes back to the last one you looked at.
+
+### Improvements
+
+#### Live Skyblock Data
+
++ Hex now also downloads recipes and what items look like. The data is downloaded in full once more after this update,
+  about 24 MB, unless updates are off or privacy mode is on.
++ `/hexa repo` shows how many recipes are loaded.
 
 ### Technical Details
 
@@ -32,6 +53,19 @@
   not part of a config profile.
 + Added the hook `Feature.onUseEntity`, which only observes.
 + `HexConfigScreens.create` takes the ID of the tab to open on.
+
+#### Crafting Helper
+
++ Added `finder.craft`: `Stock` is what the player owns by item type, and `CraftPlan` works out a craft from it, level by
+  level, with leftovers carried over and cycles cut off. Neither needs a running game, and both are covered by tests.
++ Added `ItemType`, which tells items apart that share an ID, such as pets and enchanted books, and `Upgrades`, which reads
+  what has been put into an item. Both are saved with the Item Finder's records; older records are matched by name.
+
+#### Live Skyblock Data
+
++ `SlimItem` now also keeps an item's recipes, looks and lore, and `RepoArchive.FORMAT` is 2. A copy in an older format is
+  still read until there is a new one.
++ Added `SkyblockData.book` with every recipe, and `LiveItemStacks`, which draws an item from the data.
 
 ## Version 1.15.0
 
