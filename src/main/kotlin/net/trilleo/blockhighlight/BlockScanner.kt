@@ -1,7 +1,5 @@
 package net.trilleo.blockhighlight
 
-import it.unimi.dsi.fastutil.ints.IntArrays
-import it.unimi.dsi.fastutil.longs.Long2ObjectMaps
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet
@@ -13,6 +11,10 @@ import net.minecraft.world.level.ChunkPos
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.chunk.LevelChunk
+import net.trilleo.blockhighlight.cluster.Cluster
+import net.trilleo.blockhighlight.cluster.ClusterIndex
+import net.trilleo.blockhighlight.cluster.Mesh
+import net.trilleo.blockhighlight.model.BlockLook
 import net.trilleo.blockhighlight.model.BlockRule
 import net.trilleo.skyblock.LocationValue
 import net.trilleo.skyblock.SkyblockLocation
@@ -36,6 +38,11 @@ import java.util.function.Predicate
  * Every block change the client applies passes through [onBlockChanged] (see
  * [net.trilleo.mixin.ClientLevelMixin]). The changed block and its six neighbours are re-judged on the next
  * tick — the neighbours because breaking a block can expose the one behind it.
+ *
+ * ### Clusters
+ *
+ * While some rule is drawn merged, every match that comes or goes is passed on to [clusters], which sorts them into veins.
+ * No rule drawn that way, nothing passed on. What is drawn of all this is up to [BlockMarks].
  *
  * ### Visible only, unless a rule says otherwise
  *
@@ -69,33 +76,25 @@ object BlockScanner {
     /** Block positions to re-judge on the next tick. */
     private val dirty = LongOpenHashSet()
 
-    /** Whether any chunk ran into [MAX_HITS_PER_CHUNK], so the list can say not everything is shown. */
-    var capped: Boolean = false
-        private set
+    /** The loaded chunks that ran into [MAX_HITS_PER_CHUNK]. */
+    private val cappedChunks = LongOpenHashSet()
+
+    /** Whether some chunk holds more matches than are kept, so the list can say not everything is shown. */
+    val capped: Boolean get() = !cappedChunks.isEmpty()
+
+    /** The matches of the rules that are drawn merged, sorted into veins. Empty while there is no such rule. */
+    private val clusters = ClusterIndex()
+
+    /** A fingerprint of everything that decides how matches are sorted into [clusters], or null while they are not. */
+    private var clusterKey: Int? = null
+
+    /** Blocks that changed since the last tick, whose surroundings may look different now. */
+    private val changed = LongOpenHashSet()
 
     private var sinceSelect: Int = 0
     private var selectDue: Boolean = false
 
-    /** The nearest matches within each rule's range, nearest first, capped at the tab's maximum. */
-    var drawnPositions: LongArray = LongArray(0)
-        private set
-    var drawnRules: Array<BlockRule?> = emptyArray()
-        private set
-    var drawnCount: Int = 0
-        private set
-
-    /** How many matches each rule has within its range, as of the last selection. */
-    private val counts = IdentityHashMap<BlockRule, Int>()
-
-    // Scratch arrays for selection, kept between runs so a busy island does not allocate twenty times a second.
-    private var scratchPos = LongArray(256)
-    private var scratchDist = DoubleArray(256)
-    private var scratchRule = arrayOfNulls<BlockRule>(256)
-    private var scratchIndex = IntArray(256)
-
     private val cursor = BlockPos.MutableBlockPos()
-
-    fun countFor(rule: BlockRule): Int = counts[rule] ?: 0
 
     /** Drops everything. The next tick starts again from whatever level is loaded then. */
     fun reset() {
@@ -109,9 +108,12 @@ object BlockScanner {
         hits.clear()
         queue.clear()
         dirty.clear()
-        capped = false
-        counts.clear()
-        drawnCount = 0
+        changed.clear()
+        cappedChunks.clear()
+        clusters.reset()
+        clusterKey = null
+        BlockMarks.clear()
+        BlockAlerts.clear()
         selectDue = true
     }
 
@@ -144,9 +146,64 @@ object BlockScanner {
 
         processDirty(level)
         processQueue(level)
+        sortClusters(live)
 
-        if (selectDue || ++sinceSelect >= SELECT_INTERVAL) select(player)
+        if (selectDue || ++sinceSelect >= SELECT_INTERVAL) {
+            selectDue = false
+            sinceSelect = 0
+            BlockMarks.select(level, player, hits.values, clusters.clusters)
+        }
+        BlockAlerts.tick(client, level, player)
     }
+
+    /** The rule that found a match at [pos], or null when there is none. */
+    fun hitAt(pos: Long): BlockRule? =
+        hits.get(ChunkPos.pack(BlockPos.getX(pos) shr 4, BlockPos.getZ(pos) shr 4))?.get(pos)
+
+    // ---- clusters ----------------------------------------------------------------------------------------
+
+    /** Brings [clusters] up to date, or starts them over when a setting that decides on them changed. */
+    private fun sortClusters(live: List<BlockRule>) {
+        val settings = BlockHighlightConfig.settings
+        val merged = live.filter { lookOf(it) != BlockLook.BLOCKS }
+        if (merged.isEmpty()) {
+            if (clusterKey != null) {
+                clusterKey = null
+                clusters.reset()
+                changed.clear()
+                selectDue = true
+            }
+            return
+        }
+        // Not the look itself: a dot and an outline are made from the same clusters.
+        val key = Objects.hash(merged.map { it.id }, settings.clusterReach, settings.clusterSpan)
+        if (key != clusterKey) {
+            clusterKey = key
+            clusters.reset(settings.clusterReach, settings.clusterSpan)
+            for (map in hits.values) touchAll(map)
+            changed.clear()
+            selectDue = true
+        }
+        if (!changed.isEmpty()) {
+            val iterator = changed.iterator()
+            while (iterator.hasNext()) clusters.reshape(iterator.nextLong())
+            changed.clear()
+        }
+        clusters.refresh { pos -> hitAt(pos)?.takeIf { lookOf(it) != BlockLook.BLOCKS } }
+    }
+
+    /** How [rule] is drawn, its own choice or the tab's. */
+    fun lookOf(rule: BlockRule): BlockLook = rule.look.or(BlockHighlightConfig.settings.look)
+
+    private fun touchAll(map: Long2ObjectOpenHashMap<BlockRule>) {
+        val iterator = map.keys.iterator()
+        while (iterator.hasNext()) clusters.touch(iterator.nextLong())
+    }
+
+    /** The hull around [cluster], as the world is now. */
+    fun hullOf(level: ClientLevel, cluster: Cluster): Mesh = cluster.hull ?: Mesh.hull(cluster.blocks) { x, y, z ->
+        lookup[level.getBlockState(cursor.set(x, y, z)).block] === cluster.rule
+    }.also { cluster.hull = it }
 
     /** The rules that can match here and now. */
     private fun liveRules(): List<BlockRule> {
@@ -163,11 +220,14 @@ object BlockScanner {
      * Everything that decides what matches, folded into one number: which rules are live, in what order, what
      * blocks they name and whether they see through walls. Colour and range are not in it — they change what
      * is drawn, not what is found, and a slider dragged across them must not trigger a rescan per frame.
+     *
+     * The rule objects themselves are in it: another config profile can bring rules with the same ids and blocks, and
+     * the matches have to belong to those rather than to the ones they replaced.
      */
     private fun signatureOf(live: List<BlockRule>): Int {
         var h = live.size
         for (rule in live) {
-            h = 31 * h + rule.id.hashCode()
+            h = 31 * h + System.identityHashCode(rule)
             h = 31 * h + rule.blocks.hashCode()
             h = 31 * h + rule.seeThrough.hashCode()
         }
@@ -224,8 +284,12 @@ object BlockScanner {
         val iterator = map.keys.iterator()
         while (iterator.hasNext()) {
             val pos = iterator.nextLong()
-            if (localX >= 0 && (BlockPos.getX(pos) and 15) == localX) dirty.add(pos)
-            if (localZ >= 0 && (BlockPos.getZ(pos) and 15) == localZ) dirty.add(pos)
+            if ((localX >= 0 && (BlockPos.getX(pos) and 15) == localX) ||
+                (localZ >= 0 && (BlockPos.getZ(pos) and 15) == localZ)
+            ) {
+                dirty.add(pos)
+                if (clusterKey != null) changed.add(pos)
+            }
         }
     }
 
@@ -233,7 +297,10 @@ object BlockScanner {
         if (level !== this.level) return
         val key = chunk.pos.pack()
         queue.remove(key)
-        if (hits.remove(key) != null) selectDue = true
+        cappedChunks.remove(key)
+        val old = hits.remove(key) ?: return
+        if (clusterKey != null) touchAll(old)
+        selectDue = true
     }
 
     /**
@@ -246,6 +313,7 @@ object BlockScanner {
         val y = pos.y
         val z = pos.z
         dirty.add(BlockPos.asLong(x, y, z))
+        if (clusterKey != null) changed.add(BlockPos.asLong(x, y, z))
         dirty.add(BlockPos.asLong(x + 1, y, z))
         dirty.add(BlockPos.asLong(x - 1, y, z))
         dirty.add(BlockPos.asLong(x, y + 1, z))
@@ -275,13 +343,24 @@ object BlockScanner {
     private fun judge(level: ClientLevel, key: Long, pos: Long, x: Int, y: Int, z: Int) {
         val rule = lookup[level.getBlockState(cursor.set(x, y, z)).block]
         val map = hits.get(key)
+        val old = map?.get(pos)
         if (rule != null && (rule.seeThrough || exposed(level, x, y, z))) {
+            if (rule === old) return
             val target = map ?: Long2ObjectOpenHashMap<BlockRule>().also { hits.put(key, it) }
-            if (target.size < MAX_HITS_PER_CHUNK || target.containsKey(pos)) target.put(pos, rule) else capped = true
-        } else if (map != null) {
+            if (target.size >= MAX_HITS_PER_CHUNK && old == null) {
+                cappedChunks.add(key)
+                return
+            }
+            // Before it is one of the matches, since what matters to the alert is what was there already.
+            BlockAlerts.appeared(rule, pos)
+            target.put(pos, rule)
+        } else {
+            if (map == null || old == null) return
+            BlockAlerts.vanished(old, pos)
             map.remove(pos)
             if (map.isEmpty()) hits.remove(key)
         }
+        if (clusterKey != null) clusters.touch(pos)
     }
 
     /** Scans queued chunks until the tick's time budget is spent — always at least one. */
@@ -299,7 +378,8 @@ object BlockScanner {
 
     private fun scan(level: ClientLevel, chunk: LevelChunk) {
         val key = chunk.pos.pack()
-        hits.remove(key)
+        cappedChunks.remove(key)
+        hits.remove(key)?.let { if (clusterKey != null) touchAll(it) }
         val minX = chunk.pos.minBlockX
         val minZ = chunk.pos.minBlockZ
         val sections = chunk.sections
@@ -322,14 +402,17 @@ object BlockScanner {
                         val map = found ?: Long2ObjectOpenHashMap<BlockRule>().also { found = it }
                         map.put(BlockPos.asLong(x, y, z), rule)
                         if (map.size >= MAX_HITS_PER_CHUNK) {
-                            capped = true
+                            cappedChunks.add(key)
                             break@sections
                         }
                     }
                 }
             }
         }
-        found?.let { hits.put(key, it) }
+        found?.let {
+            hits.put(key, it)
+            if (clusterKey != null) touchAll(it)
+        }
     }
 
     /** Whether any face of the block at x, y, z is open to the world. */
@@ -341,68 +424,6 @@ object BlockScanner {
     private fun open(level: ClientLevel, x: Int, y: Int, z: Int): Boolean {
         val state = level.getBlockState(cursor.set(x, y, z))
         return !state.isSolidRender && !lookup.containsKey(state.block)
-    }
-
-    // ---- selection ---------------------------------------------------------------------------------------
-
-    /** Picks the nearest matches within range for the renderer, and counts every rule's matches. */
-    private fun select(player: Player) {
-        selectDue = false
-        sinceSelect = 0
-        counts.clear()
-
-        val px = player.x
-        val py = player.eyeY
-        val pz = player.z
-        var n = 0
-
-        for (map in hits.values) {
-            for (entry in Long2ObjectMaps.fastIterable(map)) {
-                val pos = entry.longKey
-                val rule = entry.value
-                val dx = BlockPos.getX(pos) + 0.5 - px
-                val dy = BlockPos.getY(pos) + 0.5 - py
-                val dz = BlockPos.getZ(pos) + 0.5 - pz
-                val d2 = dx * dx + dy * dy + dz * dz
-                if (d2 > rule.maxDistance * rule.maxDistance) continue
-                counts[rule] = (counts[rule] ?: 0) + 1
-                if (n == scratchPos.size) grow()
-                scratchPos[n] = pos
-                scratchDist[n] = d2
-                scratchRule[n] = rule
-                n++
-            }
-        }
-
-        val limit = BlockHighlightConfig.settings.maxDrawn
-        val take = minOf(n, limit)
-        if (drawnPositions.size < take) {
-            drawnPositions = LongArray(take)
-            drawnRules = arrayOfNulls(take)
-        }
-        if (n > limit) {
-            for (i in 0 until n) scratchIndex[i] = i
-            val dist = scratchDist
-            IntArrays.quickSort(scratchIndex, 0, n) { a, b -> dist[a].compareTo(dist[b]) }
-            for (i in 0 until take) {
-                drawnPositions[i] = scratchPos[scratchIndex[i]]
-                drawnRules[i] = scratchRule[scratchIndex[i]]
-            }
-        } else {
-            System.arraycopy(scratchPos, 0, drawnPositions, 0, take)
-            System.arraycopy(scratchRule, 0, drawnRules, 0, take)
-        }
-        // Drop references to rules past the end, so a deleted rule is not kept alive by a stale slot.
-        for (i in take until drawnRules.size) drawnRules[i] = null
-        drawnCount = take
-    }
-
-    private fun grow() {
-        val size = scratchPos.size * 2
-        scratchPos = scratchPos.copyOf(size)
-        scratchDist = scratchDist.copyOf(size)
-        scratchRule = scratchRule.copyOf(size)
-        scratchIndex = IntArray(size)
     }
 
     /**

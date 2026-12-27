@@ -137,6 +137,7 @@ strings a rule matches against, so it is what to copy from. See [Entity highligh
 /hexa blocks presets          — open the presets screen
 /hexa blocks list             — every rule, and how many of its blocks are in range now
 /hexa blocks edit             — open the block rules list
+/hexa blocks toggle           — turn all block highlights on or off
 ```
 
 `name` only labels the new rule; the block is the one you are looking at. If a rule already has that block, it is

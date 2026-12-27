@@ -5,8 +5,8 @@ Any setting that holds a sound shows a **▶** preview button and a button namin
 the picker opens.
 
 That is true across the whole mod — [reminders](Reminders), [regions](Regions),
-[entity highlights](Entity-Highlight), [chat highlights](Chat-Highlight), [titles](Titles) and the mod's own feedback
-clicks — and it stays true for anything added later, because a sound setting has no other control to offer.
+[entity highlights](Entity-Highlight), [block highlights](Block-Highlight), [chat highlights](Chat-Highlight),
+[titles](Titles) and the mod's own feedback clicks — and it stays true for anything added later, because a sound setting has no other control to offer.
 
 ## What a sound setting can be
 

@@ -1,11 +1,15 @@
 package net.trilleo.blockhighlight
 
 import com.google.gson.reflect.TypeToken
+import net.trilleo.blockhighlight.model.BlockLook
 import net.trilleo.blockhighlight.model.BlockRule
+import net.trilleo.blockhighlight.model.RuleLook
 import net.trilleo.color.ColorValue
 import net.trilleo.config.ConfigHandle
 import net.trilleo.config.ConfigRegistry
 import net.trilleo.config.JsonConfig
+import net.trilleo.reminder.model.ActionKind
+import net.trilleo.reminder.model.ReminderAction
 import net.trilleo.skyblock.LocationValue
 import net.trilleo.util.Chroma
 import java.util.*
@@ -28,6 +32,33 @@ data class BlockHighlightSettings(
 
     /** How thick an outline's edges are, in the game's line-width units. */
     var outlineWidth: Double = 2.0,
+
+    /** Whether a box follows the block's own shape, such as a thin pane, rather than the whole block it is in. */
+    var fitShape: Boolean = true,
+
+    /** How much fainter the marks at the end of a rule's range are, 0 to [BlockHighlightConfig.FADE_MAX]. */
+    var fadeStrength: Double = 0.5,
+
+    /** How matches close to each other are drawn by a rule that does not say otherwise. */
+    var look: BlockLook = BlockLook.BLOCKS,
+
+    /** How far apart two blocks of one cluster can be, on every axis. 1 is blocks that touch, if only at a corner. */
+    var clusterReach: Int = 2,
+
+    /** The fewest blocks that are merged. Fewer keep a box each. */
+    var clusterMin: Int = 3,
+
+    /** How wide a cluster can be before it gets more than one dot, in blocks. */
+    var clusterSpan: Int = 16,
+
+    /** How near the player has to be for a cluster to be shown block by block. 0 for never. */
+    var expandDistance: Double = 8.0,
+
+    /** How large dots are, 1 being the usual size. */
+    var dotSize: Double = 1.0,
+
+    /** Whether a dot says how many blocks it stands for. */
+    var dotCount: Boolean = true,
 
     /**
      * The most outlines drawn at once, nearest first.
@@ -123,6 +154,14 @@ object BlockHighlightConfig {
             .takeIf { it > 0.0 }?.coerceIn(OUTLINE_WIDTH_MIN, OUTLINE_WIDTH_MAX) ?: stock.outlineWidth
         settings.maxDrawn = if (settings.maxDrawn <= 0) stock.maxDrawn else
             settings.maxDrawn.coerceIn(MAX_DRAWN_MIN, MAX_DRAWN_MAX)
+        settings.fadeStrength = settings.fadeStrength.sane(stock.fadeStrength).coerceIn(0.0, FADE_MAX)
+        @Suppress("SENSELESS_COMPARISON")
+        if (settings.look == null) settings.look = stock.look
+        settings.clusterReach = settings.clusterReach.coerceIn(1, CLUSTER_REACH_MAX)
+        settings.clusterMin = settings.clusterMin.coerceIn(CLUSTER_MIN_MIN, CLUSTER_MIN_MAX)
+        settings.clusterSpan = settings.clusterSpan.coerceIn(CLUSTER_SPAN_MIN, CLUSTER_SPAN_MAX)
+        settings.expandDistance = settings.expandDistance.sane(stock.expandDistance).coerceIn(0.0, EXPAND_MAX)
+        settings.dotSize = settings.dotSize.sane(stock.dotSize).coerceIn(DOT_SIZE_MIN, DOT_SIZE_MAX)
         settings.chromaSeconds = settings.chromaSeconds.sane(Chroma.SECONDS_DEFAULT)
             .takeIf { it > 0.0 }?.coerceIn(Chroma.SECONDS_MIN, Chroma.SECONDS_MAX) ?: Chroma.SECONDS_DEFAULT
 
@@ -148,6 +187,20 @@ object BlockHighlightConfig {
         @Suppress("SENSELESS_COMPARISON")
         if (rule.color == null) rule.color = ""
         rule.color = ColorValue.normalize(rule.color, alpha = false)
+        @Suppress("SENSELESS_COMPARISON")
+        if (rule.look == null) rule.look = RuleLook.DEFAULT
+        @Suppress("SENSELESS_COMPARISON")
+        if (rule.notifyText == null) rule.notifyText = ""
+        @Suppress("SENSELESS_COMPARISON")
+        if (rule.actions == null) rule.actions = mutableListOf()
+        @Suppress("SENSELESS_COMPARISON")
+        rule.actions.removeAll { it == null }
+        rule.actions.forEach { it.normalize() }
+        // Only a reminder has a line on the panel to show, so here this would do nothing.
+        rule.actions.removeAll { it.kind == ActionKind.HUD }
+        if (rule.notify && rule.actions.isEmpty()) rule.actions.add(ReminderAction.title())
+        rule.cooldownSeconds = rule.cooldownSeconds.sane(BlockRule.DEFAULT_COOLDOWN_SECONDS)
+            .coerceIn(0.0, BlockRule.COOLDOWN_MAX)
 
         if (rule.id.isBlank() || !seenIds.add(rule.id)) {
             rule.id = UUID.randomUUID().toString()
@@ -175,4 +228,15 @@ object BlockHighlightConfig {
     const val OUTLINE_WIDTH_MAX: Double = 6.0
     const val MAX_DRAWN_MIN: Int = 16
     const val MAX_DRAWN_MAX: Int = 4096
+
+    /** Short of 1, so that nothing within range ever fades away altogether. */
+    const val FADE_MAX: Double = 0.9
+    const val CLUSTER_REACH_MAX: Int = 3
+    const val CLUSTER_MIN_MIN: Int = 2
+    const val CLUSTER_MIN_MAX: Int = 20
+    const val CLUSTER_SPAN_MIN: Int = 8
+    const val CLUSTER_SPAN_MAX: Int = 64
+    const val EXPAND_MAX: Double = 32.0
+    const val DOT_SIZE_MIN: Double = 0.5
+    const val DOT_SIZE_MAX: Double = 3.0
 }

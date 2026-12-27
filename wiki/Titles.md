@@ -3,11 +3,12 @@
 A **title** is the big line of text across the middle of the screen — the way the game announces a boss, or a new
 advancement.
 
-Four features in Hex can show one: [reminders](Reminders), [regions](Regions), [entity highlight](Entity-Highlight) and
-[chat highlight](Chat-Highlight). All four configure it **in the same place**, through one **Title style…** button in
-their editor, so what you learn setting up a region applies unchanged to a chat rule.
+Five features in Hex can show one: [reminders](Reminders), [regions](Regions), [entity highlight](Entity-Highlight),
+[block highlight](Block-Highlight) and [chat highlight](Chat-Highlight). All five configure it **in the same place**,
+through one **Title style…** button in their editor, so what you learn setting up a region applies unchanged to a chat
+rule.
 
-> **Upgrading from 1.11.1 or earlier?** Each of those four used to carry its own three settings — a subtitle, a colour
+> **Upgrading from 1.11.1 or earlier?** All of those but block highlight used to carry their own three settings — a subtitle, a colour
 > and a duration. Everything you had set is converted the first time this version loads it, and your titles go on
 > looking exactly as they did.
 
@@ -155,12 +156,12 @@ Two of those rows behave differently, and the difference is the point:
 ## Where the settings live
 
 The Titles tab is stored in `config/hex/titles.json` — see [Config files](Config-Files). Each individual title's two
-lines travel with the alert that owns it, in `reminders.json`, `regions.json`, `highlights.json` or
-`chathighlights.json`, so duplicating a reminder duplicates its title and sharing a profile shares both.
+lines travel with the alert that owns it, in `reminders.json`, `regions.json`, `highlights.json`,
+`block_highlights.json` or `chathighlights.json`, so duplicating a reminder duplicates its title and sharing a profile shares both.
 
 ## See also
 
 - [Chroma text](Chroma-Text) — flowing colour, the `&z` code, and `&#RRGGBB`.
 - [Colour picker](Colour-Picker) — how the Titles tab's default colours are chosen.
 - [Reminders](Reminders), [Regions](Regions), [Entity highlight](Entity-Highlight),
-  [Chat highlight](Chat-Highlight) — the four features that show titles.
+  [Block highlight](Block-Highlight), [Chat highlight](Chat-Highlight) — the five features that show titles.

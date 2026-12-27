@@ -24,26 +24,30 @@ import net.trilleo.sound.SoundSlot
 import net.trilleo.util.Chroma
 import net.trilleo.util.Notify
 import java.util.*
+import kotlin.math.roundToInt
 
 /**
- * Block types you choose, outlined wherever they are in the loaded world.
+ * Block types you choose, marked wherever they are in the loaded world.
  *
  * Like [net.trilleo.highlight.HighlightFeature], [enabled] stays `true` and behaviour is gated on
  * [BlockHighlightConfig.active], so the tab — and the switch that turns the feature back on — never disappears.
  *
- * The work is split three ways: [BlockScanner] finds matches and keeps them current, [BlockHighlightRenderer]
- * draws the nearest of them, and this object wires keys, chunk events, commands and the settings tab.
+ * [BlockScanner] finds matches and keeps them current, [BlockMarks] decides which of them get a box, an outline or a
+ * dot, [BlockHighlightRenderer] draws those, and [BlockAlerts] announces new ones. This object wires keys, chunk events,
+ * commands and the settings tab.
  */
 object BlockHighlightFeature : Feature {
     override val id: String = "blocks"
 
     private lateinit var openKey: KeyMapping
     private lateinit var addKey: KeyMapping
+    private lateinit var toggleKey: KeyMapping
 
     override fun onInit() {
         BlockHighlightConfig.load()
         openKey = registerKey("key.hex.blocks.open")
         addKey = registerKey("key.hex.blocks.add")
+        toggleKey = registerKey("key.hex.blocks.toggle")
     }
 
     private fun registerKey(translationKey: String): KeyMapping =
@@ -56,11 +60,21 @@ object BlockHighlightFeature : Feature {
             if (client.gui.screen() == null) client.gui.setScreen(BlockRulesScreen(null))
         }
         while (addKey.consumeClick()) addFromCrosshair(client)
+        while (toggleKey.consumeClick()) toggle(client)
 
         // Ticked regardless of the switch: turning the feature off changes the scanner's signature to "nothing",
         // which is what clears every outline at once.
         BlockScanner.tick(client)
         BlockHighlightRenderer.tick(client)
+    }
+
+    /** Turns the whole feature on or off, and says which. */
+    private fun toggle(client: Minecraft) {
+        val on = !BlockHighlightConfig.active
+        BlockHighlightConfig.settings.enabled = on
+        BlockHighlightConfig.save()
+        Notify.chat(client, Component.translatable(if (on) "hex.block_highlights.on" else "hex.block_highlights.off"))
+        SoundPlayer.feedback(client, if (on) SoundSlot.TOGGLE_ON else SoundSlot.TOGGLE_OFF)
     }
 
     override fun onWorldJoin(client: Minecraft) = BlockScanner.reset()
@@ -114,7 +128,7 @@ object BlockHighlightFeature : Feature {
                 .executes { ctx ->
                     Commands.feedback(ctx.source, "/hexa blocks add [name] — a rule for the block you are looking at")
                     Commands.feedback(ctx.source, "/hexa blocks preset <name> — add a ready-made rule")
-                    Commands.feedback(ctx.source, "/hexa blocks list, edit, presets")
+                    Commands.feedback(ctx.source, "/hexa blocks list, edit, presets, toggle")
                     1
                 }
                 .then(
@@ -127,6 +141,7 @@ object BlockHighlightFeature : Feature {
                         ),
                 )
                 .then(Commands.literal("list").executes { ctx -> list(ctx.source) })
+                .then(Commands.literal("toggle").executes { ctx -> toggle(ctx.source.client); 1 })
                 .then(
                     Commands.literal("preset").then(
                         Commands.argument("preset", StringArgumentType.word())
@@ -182,7 +197,7 @@ object BlockHighlightFeature : Feature {
             return 1
         }
         rules.forEach { rule ->
-            val count = BlockScanner.countFor(rule)
+            val count = BlockMarks.countFor(rule)
             val state = when {
                 !rule.enabled -> "off"
                 count > 0 -> "in range $count"
@@ -234,6 +249,86 @@ object BlockHighlightFeature : Feature {
             set = { BlockHighlightConfig.settings.outlineWidth = it; BlockHighlightConfig.markDirty() },
             format = { String.format(Locale.ROOT, "%.1f", it) },
         )
+        toggle(
+            "fit_shape",
+            default = defaults.fitShape,
+            get = { BlockHighlightConfig.settings.fitShape },
+            set = { BlockHighlightConfig.settings.fitShape = it; BlockHighlightConfig.save() },
+        )
+        slider(
+            "fade",
+            min = 0.0,
+            max = BlockHighlightConfig.FADE_MAX,
+            step = 0.05,
+            default = defaults.fadeStrength,
+            get = { BlockHighlightConfig.settings.fadeStrength },
+            set = { BlockHighlightConfig.settings.fadeStrength = it; BlockHighlightConfig.markDirty() },
+            format = { String.format(Locale.ROOT, "%.0f%%", it * 100) },
+        )
+
+        enum(
+            "look",
+            default = defaults.look,
+            get = { BlockHighlightConfig.settings.look },
+            set = { BlockHighlightConfig.settings.look = it; BlockHighlightConfig.save() },
+        )
+        slider(
+            "expand",
+            min = 0.0,
+            max = BlockHighlightConfig.EXPAND_MAX,
+            step = 2.0,
+            default = defaults.expandDistance,
+            get = { BlockHighlightConfig.settings.expandDistance },
+            set = { BlockHighlightConfig.settings.expandDistance = it; BlockHighlightConfig.markDirty() },
+            format = { if (it > 0) blocks(it) else Component.translatable("hex.block_highlights.never").string },
+        )
+        slider(
+            "cluster_min",
+            min = BlockHighlightConfig.CLUSTER_MIN_MIN.toDouble(),
+            max = BlockHighlightConfig.CLUSTER_MIN_MAX.toDouble(),
+            step = 1.0,
+            default = defaults.clusterMin.toDouble(),
+            get = { BlockHighlightConfig.settings.clusterMin.toDouble() },
+            set = { BlockHighlightConfig.settings.clusterMin = it.roundToInt(); BlockHighlightConfig.markDirty() },
+            format = ::blocks,
+        )
+        slider(
+            "cluster_reach",
+            min = 1.0,
+            max = BlockHighlightConfig.CLUSTER_REACH_MAX.toDouble(),
+            step = 1.0,
+            default = defaults.clusterReach.toDouble(),
+            get = { BlockHighlightConfig.settings.clusterReach.toDouble() },
+            set = { BlockHighlightConfig.settings.clusterReach = it.roundToInt(); BlockHighlightConfig.markDirty() },
+            format = { String.format(Locale.ROOT, "%.0f", it) },
+        )
+        slider(
+            "cluster_span",
+            min = BlockHighlightConfig.CLUSTER_SPAN_MIN.toDouble(),
+            max = BlockHighlightConfig.CLUSTER_SPAN_MAX.toDouble(),
+            step = 4.0,
+            default = defaults.clusterSpan.toDouble(),
+            get = { BlockHighlightConfig.settings.clusterSpan.toDouble() },
+            set = { BlockHighlightConfig.settings.clusterSpan = it.roundToInt(); BlockHighlightConfig.markDirty() },
+            format = ::blocks,
+        )
+        slider(
+            "dot_size",
+            min = BlockHighlightConfig.DOT_SIZE_MIN,
+            max = BlockHighlightConfig.DOT_SIZE_MAX,
+            step = 0.1,
+            default = defaults.dotSize,
+            get = { BlockHighlightConfig.settings.dotSize },
+            set = { BlockHighlightConfig.settings.dotSize = it; BlockHighlightConfig.markDirty() },
+            format = { String.format(Locale.ROOT, "%.0f%%", it * 100) },
+        )
+        toggle(
+            "dot_count",
+            default = defaults.dotCount,
+            get = { BlockHighlightConfig.settings.dotCount },
+            set = { BlockHighlightConfig.settings.dotCount = it; BlockHighlightConfig.save() },
+        )
+
         slider(
             "max_drawn",
             min = BlockHighlightConfig.MAX_DRAWN_MIN.toDouble(),
@@ -263,4 +358,7 @@ object BlockHighlightFeature : Feature {
 
         resetsTo(BlockHighlightConfig.handle)
     }
+
+    /** A number of blocks as a slider shows it, in the player's language. */
+    fun blocks(count: Double): String = Component.translatable("hex.block_highlights.blocks", count.roundToInt()).string
 }

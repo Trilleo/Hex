@@ -3,7 +3,7 @@
 A sequence is a sound made out of several of the game's sounds, with an order and a delay: four insistent notes, a
 rising chime, a two-note coin flick. Anywhere Hex can play a sound it can play a sequence instead — so a
 [reminder](Reminders), a [region](Regions), an [entity highlight](Entity-Highlight), a
-[chat highlight](Chat-Highlight), a [title](Titles), or one of the mod's own feedback clicks can be a phrase rather
+[block highlight](Block-Highlight), a [chat highlight](Chat-Highlight), a [title](Titles), or one of the mod's own feedback clicks can be a phrase rather
 than a beep.
 
 ## Getting there
@@ -154,5 +154,5 @@ past a limit is trimmed when it loads rather than refused.
 
 - [Sound picker](Sound-Picker) — choosing a sound or a sequence
 - [Reminders](Reminders), [Regions](Regions), [Entity highlight](Entity-Highlight),
-  [Chat highlight](Chat-Highlight), [Titles](Titles) — everything that can play one
+  [Block highlight](Block-Highlight), [Chat highlight](Chat-Highlight), [Titles](Titles) — everything that can play one
 - [Config files](Config-Files) — the shape of `sounds.json`

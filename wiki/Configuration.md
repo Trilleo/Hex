@@ -75,7 +75,7 @@ A few lists are deliberately not caught by a tab reset, because they are data ra
 |----------------------|----------------------------------------------------------------------------------------------------------------|
 | **Regions**          | [Region](Regions) drawing, names, through-walls, colours and chroma speed, default radius, exit margin         |
 | **Entity Highlight** | The [highlight rules](Entity-Highlight) list, scan interval, default glow colour, chroma speed                 |
-| **Block Highlight**  | The [block rules](Block-Highlight) list, presets, default colour, fill, outline width, box limit, chroma speed |
+| **Block Highlight**  | The [block rules](Block-Highlight) list, presets, default colour, fill, outline width, block shape, fading, clusters and dots, box limit, chroma speed |
 | **Block Protection** | The [protected blocks](Block-Protection) list, presets and lock-on mining                                      |
 | **World Cache**      | Whether and for how long the [world cache](World-Cache) remembers lobbies, and clearing it                     |
 

@@ -34,7 +34,7 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Reminders](Reminders)                     | Timers, chat triggers and location alerts on a movable HUD panel        |
 | [Regions](Regions)                         | Areas you draw that announce themselves when you walk in                |
 | [Entity highlight](Entity-Highlight)       | Mobs you pick, lit up in your colour, announcing themselves when new    |
-| [Block highlight](Block-Highlight)         | Block types you pick, outlined wherever they are in the loaded world    |
+| [Block highlight](Block-Highlight)         | Block types you pick, outlined or merged into dots, with alerts for new ones |
 | [Block protection](Block-Protection)       | Blocks you pick can't be broken by a stray swing; lock-on mining       |
 | [Scatha tunnels](Scatha-Tunnels)           | Fresh Hard Stone for your next scatha tunnel, no gemstones in the way   |
 | [Structure finder](Structure-Finder)       | The structures of the Crystal Hollows, small ones included, and a map   |

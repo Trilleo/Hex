@@ -79,6 +79,7 @@ for:
 
 - item names, and chat highlights ([chroma text](#chroma-text));
 - the [entity highlight](#entity-highlight) glow outline;
+- [block highlight](#block-highlight) boxes, outlines and dots;
 - [region](#regions) boxes;
 - the [reminder](#reminders) panel's background, text and flash colours;
 - alert [titles](#titles), both lines.
@@ -168,7 +169,8 @@ Areas are read from the scoreboard, so a setting for one takes effect a moment a
 
 A sequence is a sound made of several of the game's sounds, with an order and a delay: four insistent notes, a rising
 chime, a two-note coin flick. Anywhere Hex can play a sound it can play a sequence instead, so a reminder, a region, an
-entity highlight, a chat highlight, a title, or one of the mod's own feedback clicks can be a phrase rather than a beep.
+entity highlight, a block highlight, a chat highlight, a title, or one of the mod's own feedback clicks can be a phrase
+rather than a beep.
 
 Open them from the **Sounds** tab of the config menu with **Sound sequences**, or from the **Sequences…** button in the
 sound picker. **Add** builds one from scratch; **Presets** offers five ready-made ones.
@@ -520,9 +522,9 @@ default and set per item, per rule or per region rather than applied to everythi
 ## Titles
 
 A **title** is the big line of text across the middle of the screen, the way the game announces a boss or a new
-advancement. Four features can show one — [reminders](#reminders), [regions](#regions),
-[entity highlight](#entity-highlight) and [chat highlight](#chat-highlight) — and all four configure it in the same
-place, through one **Title style…** button in their editor.
+advancement. Five features can show one — [reminders](#reminders), [regions](#regions),
+[entity highlight](#entity-highlight), [block highlight](#block-highlight) and [chat highlight](#chat-highlight) — and
+all five configure it in the same place, through one **Title style…** button in their editor.
 
 ### The style editor
 
@@ -875,11 +877,38 @@ Inside the rule editor, **Add this block** adds whatever your crosshair is on wi
 
 - **Location** — the islands or areas the rule works in, from the [location picker](#location-picker).
 - **Outline colour** — the box colour, or Chroma for one that flows through the rainbow.
+- **Blocks close together** — how a cluster is drawn. See below.
 - **Range** — how far away a block is still outlined.
 - **See through walls (X-ray)** — off by default. See below.
+- **Alert on new blocks** — off by default. See below.
 
 The list shows each rule's colour and how many of its blocks are in range right now, so you can tell a rule works
 without walking around looking for one.
+
+### Clusters
+
+A wall of Mithril with a box around every block is hard to look at. **Blocks close together** decides how matching
+blocks in a cluster are drawn, for all rules in the **Block Highlight** tab or for one rule in its editor:
+
+- **A box each** — every block has its own box. This is the default.
+- **One outline** — one line around the whole cluster, with nothing between blocks that touch.
+- **One dot** — one dot for the cluster, with the number of blocks above it.
+
+Walk up to a cluster and its blocks get a box each again, so you can see which ones to mine; **Show each block within**
+sets how close that is, or **Never**. A dot keeps its size on your screen, and sits on a block you can see: if none is in
+sight, there is no dot. Only blocks of the same rule are merged.
+
+**Smallest cluster** is how many blocks it takes to be merged, **Cluster reach** how far apart they can be, and **Largest
+cluster** how wide a vein can be before it gets more than one dot. **Dot size** and **Block count on dots** are for the
+dots themselves.
+
+### Alerts
+
+Turn on **Alert on new blocks** in a rule to get a title, a sound or both when a matching block appears near you, such as
+Titanium in the Mithril you are mining. **Test alert** in the editor runs it right away.
+
+What was there before you came is not announced, and neither is more of a vein you already found. The alert waits until
+you could see the block, for up to 30 seconds. **Cooldown** is how long the rule then stays quiet.
 
 ### Visible blocks only, unless you say otherwise
 
@@ -892,9 +921,13 @@ rules forbid it and can get you banned, so leave it off there.
 
 ### Tab settings
 
-**Default colour** for rules without one, **Fill opacity** (0% draws the edges only), **Outline width**, **Most drawn at
-once** — only the nearest this many are outlined, so a rule for a common block cannot flood the screen — **Chroma
-speed**, and **Skyblock only**.
+**Default colour** for rules without one, **Fill opacity** (0% draws the edges only), **Outline width**, **Fit to block
+shape** — boxes follow the real shape of glass panes, chests and slabs — **Fade with distance**, which makes blocks far
+away fainter (0% turns it off), the cluster settings above, **Most drawn at once** — only the nearest this many are
+drawn, so a rule for a common block cannot flood the screen, and a dot counts as one — **Chroma speed**, and **Skyblock
+only**.
+
+**Toggle Block Highlights** under Options → Controls → **Hex**, or `/hexa blocks toggle`, turns all of it on or off.
 
 ### Limits
 

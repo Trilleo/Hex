@@ -44,7 +44,8 @@ Hex runs entirely on your client — it never needs to be installed on a server.
 - **Entity highlight** — light up the mobs you care about in a colour you pick, matched by name or by type, with a title
   and a sound the moment a new one turns up.
 - **Block highlight** — outline every block of the types you pick in the loaded world — Mithril, gemstones, ores —
-  with ready-made presets and a block picker. Visible blocks only unless you opt in.
+  with ready-made presets and a block picker. Clusters can be merged into one outline or a single dot, and a rule can
+  alert you when a new block appears. Visible blocks only unless you opt in.
 - **Block protection** — pick blocks a stray swing must never break, per island or only while holding a chosen item,
   plus lock-on mining that keeps a held attack on the kind of block it started on.
 - **Scatha tunnels** — in the Crystal Hollows, find fresh Hard Stone for your next scatha tunnel with no gemstones in

@@ -10,7 +10,7 @@ import net.minecraft.client.gui.narration.NarratableEntry
 import net.minecraft.network.chat.Component
 import net.trilleo.blockhighlight.BlockHighlightConfig
 import net.trilleo.blockhighlight.BlockHighlightRenderer
-import net.trilleo.blockhighlight.BlockScanner
+import net.trilleo.blockhighlight.BlockMarks
 import net.trilleo.blockhighlight.model.BlockRule
 import java.util.*
 
@@ -110,7 +110,7 @@ class BlockRuleList(
             extractor.text(font, truncate(rule.name, available), x, contentYMiddle - font.lineHeight - 1, nameColor)
             extractor.text(font, truncate(rule.summary(), available), x, contentYMiddle + 1, SUB_COLOR)
 
-            val count = BlockScanner.countFor(rule)
+            val count = BlockMarks.countFor(rule)
             if (count > 0) {
                 val text = String.format(Locale.ROOT, "×%d", count)
                 extractor.text(font, text, textRight + GAP, contentYMiddle - font.lineHeight / 2, COUNT_COLOR)

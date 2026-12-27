@@ -9,14 +9,14 @@ Highlights** under Options → Controls → **Hex**.
 
 ## Making one
 
-| Do this                                           | And                                                         |
-|---------------------------------------------------|-------------------------------------------------------------|
-| Look at a block, press **Add this** in the list   | A rule for that block, named after it, opens for editing    |
-| Look at a block, run `/hexa blocks add [name]`    | The same, from chat                                         |
-| Bind **Highlight Block You Look At**              | The same, in one key                                        |
-| Press **Presets…** and click one                  | A ready-made rule is copied into your list                  |
-| Run `/hexa blocks preset <name>`                  | The same, from chat — Tab completes the preset names        |
-| Press **Add empty**                               | A blank rule, for when you know which blocks you want       |
+| Do this                                         | And                                                      |
+|-------------------------------------------------|----------------------------------------------------------|
+| Look at a block, press **Add this** in the list | A rule for that block, named after it, opens for editing |
+| Look at a block, run `/hexa blocks add [name]`  | The same, from chat                                      |
+| Bind **Highlight Block You Look At**            | The same, in one key                                     |
+| Press **Presets…** and click one                | A ready-made rule is copied into your list               |
+| Run `/hexa blocks preset <name>`                | The same, from chat — Tab completes the preset names     |
+| Press **Add empty**                             | A blank rule, for when you know which blocks you want    |
 
 A rule made from a block you are looking at starts on the island you are standing on; set **Location** to
 **Anywhere** to make it work everywhere. If a rule already has that block, Hex opens that rule instead of making a second one.
@@ -39,11 +39,11 @@ have — shows under **Selected** as *unknown block*, so you can click it away.
 
 ## Presets
 
-| Group     | Presets                                                                                       |
-|-----------|-----------------------------------------------------------------------------------------------|
-| Mining    | Mithril, Titanium, Glacite, Umber, Tungsten, Treasure chests                                  |
+| Group     | Presets                                                                                        |
+|-----------|------------------------------------------------------------------------------------------------|
+| Mining    | Mithril, Titanium, Glacite, Umber, Tungsten, Treasure chests                                   |
 | Gemstones | Ruby, Amber, Sapphire, Jade, Amethyst, Topaz, Jasper, Opal, Onyx, Aquamarine, Citrine, Peridot |
-| Ores      | Diamond, Emerald, Gold, Iron, Lapis lazuli, Redstone, Coal, Ancient debris                    |
+| Ores      | Diamond, Emerald, Gold, Iron, Lapis lazuli, Redstone, Coal, Ancient debris                     |
 
 [Live Skyblock data](Live-Skyblock-Data) adds a preset for every other material you can mine, such as Hard Stone,
 Sulphur and the pure ores, and keeps the blocks and islands of all of them current.
@@ -61,11 +61,64 @@ is tied to the preset any more, updates included.
 | **Blocks (n)…**               | Opens the block picker                                                              |
 | **Location**                  | The islands or areas the rule works in, from the [location picker](Location-Picker) |
 | **Outline colour**            | The box colour, or Chroma for one that flows through the rainbow                    |
+| **Blocks close together**     | How a cluster is drawn — see [Clusters](#clusters). **Default** follows the tab     |
 | **Range**                     | How far away a block is still outlined, 8 to 192 blocks                             |
-| **See through walls (X-ray)** | Off by default — see below                                                          |
+| **See through walls (X-ray)** | Off by default — see [Visible blocks only](#visible-blocks-only)                    |
+| **Alert on new blocks**       | Off by default — see [Alerts](#alerts)                                              |
 
 The list shows each rule's colour swatch and how many of its blocks are in range right now (**×12**), which is the
 quickest way to check a rule works.
+
+## Clusters
+
+A wall of Mithril with a box around every block is hard to look at. **Blocks close together** decides what happens to
+matching blocks in a cluster:
+
+| Choice          | What you see                                                              |
+|-----------------|---------------------------------------------------------------------------|
+| **A box each**  | Every block has its own box. This is the default                          |
+| **One outline** | One line around the whole cluster, with nothing between blocks that touch |
+| **One dot**     | One dot for the cluster, with the number of blocks above it (**×12**)     |
+
+Set it for all rules in the **Block Highlight** tab, or for one rule in its editor, for example dots for Mithril and
+boxes for treasure chests. Only blocks of the same rule are merged.
+
+- **Walk up to a cluster and its blocks get a box each again**, so you can see which ones to mine. **Show each block
+  within** sets how close that is.
+- A dot keeps its size on your screen however far away it is. A dot for many blocks is a little larger.
+- A dot sits on a block you can see. If no block of the cluster is in sight, there is no dot.
+- A very wide vein gets several dots, one for each part of it.
+- Small clusters and single blocks keep their boxes.
+
+These settings in the tab fine-tune it:
+
+| Setting                    | Default   | What it does                                                                                       |
+|----------------------------|-----------|----------------------------------------------------------------------------------------------------|
+| **Show each block within** | 8 blocks  | How close you have to be for boxes instead of a dot or an outline. **Never** keeps clusters merged |
+| **Smallest cluster**       | 3 blocks  | Clusters with fewer blocks are not merged                                                          |
+| **Cluster reach**          | 2         | How far apart two blocks of a cluster can be. 1 is only blocks that touch, corners included        |
+| **Largest cluster**        | 16 blocks | A cluster wider than this gets more than one dot                                                   |
+| **Dot size**               | 100%      | How large dots are                                                                                 |
+| **Block count on dots**    | on        | The number above each dot                                                                          |
+
+## Alerts
+
+Turn on **Alert on new blocks** in a rule to be told when a matching block **appears** near you, such as Titanium in the
+Mithril you are mining. It shows a title, plays a sound, or both:
+
+| Setting             | What it does                                                        |
+|---------------------|---------------------------------------------------------------------|
+| **Message**         | What the title says. The rule's name if you leave it blank          |
+| **Cooldown**        | How long the rule stays quiet after an alert, 10 seconds by default |
+| **Show as a title** | On to begin with. **Title style…** opens the [title editor](Titles) |
+| **Play a sound**    | Any sound or sequence from the [sound picker](Sound-Picker)         |
+
+**Test alert** at the bottom of the editor runs it right away.
+
+- Blocks that were there before you came are not announced, so warping somewhere is quiet.
+- The alert waits until you could see the block, for up to 30 seconds. A block behind a wall is not announced, unless
+  the rule sees through walls.
+- Uncovering more of a vein you already found is not announced. Uncovering a new one is.
 
 ## Visible blocks only
 
@@ -79,15 +132,18 @@ X-ray. **Hypixel's rules forbid it and you can be banned for it**, so leave it o
 
 ## Tab settings
 
-| Setting                | Default | What it does                                                                     |
-|------------------------|---------|----------------------------------------------------------------------------------|
-| **Enabled**            | on      | Master switch. Off hides every box but keeps your rules                          |
-| **Default colour**     | cyan    | Used by a rule with no colour of its own. Chroma works here too                  |
-| **Fill opacity**       | 20%     | How solid the inside of each box is. 0% draws the edges only                     |
-| **Outline width**      | 2.0     | How thick the edges are                                                          |
-| **Most drawn at once** | 512     | Only the nearest this many blocks get a box. Everything is still found and counted |
-| **Chroma speed**       | —       | One trip through the rainbow, shared by every chroma rule                        |
-| **Skyblock only**      | off     | Ignore every rule unless the scoreboard looks like Skyblock's                    |
+| Setting                                                 | Default    | What it does                                                                                                |
+|---------------------------------------------------------|------------|-------------------------------------------------------------------------------------------------------------|
+| **Enabled**                                             | on         | Master switch. Off hides every box but keeps your rules                                                     |
+| **Default colour**                                      | cyan       | Used by a rule with no colour of its own. Chroma works here too                                             |
+| **Fill opacity**                                        | 20%        | How solid the inside of each box is. 0% draws the edges only                                                |
+| **Outline width**                                       | 2.0        | How thick the edges are                                                                                     |
+| **Fit to block shape**                                  | on         | Boxes follow the real shape of glass panes, chests and slabs. Off draws whole blocks                        |
+| **Fade with distance**                                  | 50%        | How much fainter blocks at the end of a rule's range are. 0% draws them all alike                           |
+| **Blocks close together** and the six settings below it | a box each | See [Clusters](#clusters)                                                                                   |
+| **Most drawn at once**                                  | 512        | Only the nearest this many blocks are drawn, and a dot counts as one. Everything is still found and counted |
+| **Chroma speed**                                        | —          | One trip through the rainbow, shared by every chroma rule                                                   |
+| **Skyblock only**                                       | off        | Ignore every rule unless the scoreboard looks like Skyblock's                                               |
 
 ## Limits
 
@@ -96,6 +152,7 @@ X-ray. **Hypixel's rules forbid it and you can be banned for it**, so leave it o
 - A chunk with more than 1024 matching blocks keeps only the first 1024. The list says so when it happens; it means a
   rule is catching a very common block.
 - When two rules name the same block, the rule higher in the list wins it.
+- **One outline** goes around whole blocks, also where the blocks are panes or slabs.
 
 ## Commands
 
@@ -105,7 +162,10 @@ X-ray. **Hypixel's rules forbid it and you can be banned for it**, so leave it o
 /hexa blocks presets          — open the presets screen
 /hexa blocks list             — every rule, and how many of its blocks are in range
 /hexa blocks edit             — open the rules list
+/hexa blocks toggle           — turn all block highlights on or off
 ```
+
+**Toggle Block Highlights** under Options → Controls → **Hex** does the same as `/hexa blocks toggle` with one key.
 
 Rules are stored in `config/hex/block_highlights.json` and follow your [config profile](Config-Profiles). See also
 [Entity highlight](Entity-Highlight) for mobs.

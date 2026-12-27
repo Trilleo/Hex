@@ -55,6 +55,19 @@
 
 + Reminders can wait for one of several items or locations, and for a Minecraft item.
 
+#### Block Highlight
+
++ Blocks close together can be merged, so that a large vein no longer covers your screen in boxes. Choose **One outline**
+  around the whole cluster or a single **One dot** with the number of blocks, under **Blocks close together** in the
+  **Block Highlight** tab or for each rule. Every block keeps its own box until you change it.
+    + Walk up to a cluster and its blocks get a box each again. You can set how close.
+    + You can set how many blocks it takes, how far apart they can be, how wide a cluster can get, and the size of the dots.
++ Added **Alert on new blocks**: a rule can show a title and play a sound when a matching block appears near you, such as
+  Titanium while you mine Mithril. It is off until you turn it on for a rule.
++ Boxes follow the real shape of glass panes, chests and slabs. Turn off **Fit to block shape** for whole blocks.
++ Blocks far away are fainter than those near you. Change it with **Fade with distance**, where 0% turns it off.
++ Added the **Toggle Block Highlights** key and `/hexa blocks toggle`.
+
 #### Block Protection
 
 + **Only while holding** can be limited to one of your own copies of an item.
@@ -81,6 +94,11 @@
 
 ### Fixes
 
+#### Block Highlight
+
++ Fixed the message about chunks with too many matching blocks staying in the rules list after you left those chunks.
++ Fixed blocks keeping their old colour and range after switching to a config profile with the same rules.
+
 #### Reminders
 
 + Fixed reminders for leaving an island hardly ever starting when you went to another one.
@@ -94,6 +112,14 @@
 + Fixed the first download being given up after 20 seconds on Java 26 and later.
 
 ### Technical Details
+
+#### Block Highlight
+
++ `BlockMarks` now decides what is drawn, and `BlockScanner` only what is found.
++ Added `net.trilleo.blockhighlight.cluster`. `ClusterIndex` follows single block changes instead of sorting everything
+  again, so one mined block takes about 0.05 ms in a vein of 4,000.
++ Dots and outlines are `Gizmo`s of Hex's own, drawn by the game like the boxes. A dot is only put where a line of sight
+  from the camera reaches a block of the cluster.
 
 #### Structure Finder
 
