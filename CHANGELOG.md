@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Version 1.15.1
+
 ### New Features
 
 #### Item Finder
