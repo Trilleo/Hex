@@ -22,6 +22,7 @@ import net.trilleo.skyblock.item.ItemValue
 import net.trilleo.title.gui.TitleEditScreen
 import net.trilleo.util.Duration
 import java.util.*
+import kotlin.math.roundToLong
 
 /**
  * Edits one reminder.
@@ -164,7 +165,7 @@ class ReminderEditScreen(
         text(
             "delay",
             default = "1m",
-            get = { Duration.format((reminder.trigger.seconds * 1000.0).toLong()) },
+            get = { Duration.exact((reminder.trigger.seconds * 1000.0).roundToLong()) },
             set = { typed ->
                 Duration.parse(typed)?.let { ms ->
                     reminder.trigger.seconds = ms / 1000.0

@@ -1,15 +1,17 @@
 package net.trilleo.util
 
+import java.math.BigDecimal
 import java.util.*
+import kotlin.math.roundToLong
 
 /**
- * Human durations, in both directions: `"2h30m"` in, `"2h 30m"` out.
+ * Human durations, in both directions: `"2h30m"` in, and out either to be read ([format]) or to be edited ([exact]).
  *
  * A text field with a parser rather than a slider, because the useful range spans seconds (an ability
  * cooldown) to days (a booster cookie), and no single slider step is usable across five orders of magnitude.
  *
- * Both directions are deliberately lenient about what they accept and strict about what they produce, so a
- * value typed by hand round-trips through [format] into something the parser would accept again.
+ * [parse] is deliberately lenient about what it accepts. [format] is only for reading: it leaves out the smaller units
+ * and writes minutes as a clock, `"12:34"`, neither of which can be typed back in. A text field shows [exact] instead.
  */
 object Duration {
 
@@ -32,10 +34,10 @@ object Duration {
         val text = raw.trim().lowercase(Locale.ROOT).replace(" ", "")
         if (text.isEmpty()) return null
 
-        // A bare number is seconds. Fractional so "1.5m" works; the unit loop below handles that too.
-        text.toDoubleOrNull()?.let { seconds ->
-            if (seconds < 0 || !seconds.isFinite()) return null
-            return (seconds * SECOND).toLong()
+        // A bare number is seconds. Checked for digits first, since Java takes "4d" for the number 4.0 as well.
+        if (text.all { it.isDigit() || it == '.' }) {
+            val seconds = text.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+            return (seconds * SECOND).roundToLong()
         }
 
         var total = 0L
@@ -54,7 +56,7 @@ object Duration {
                         's' -> SECOND
                         else -> return null
                     }
-                    total += (amount * unit).toLong()
+                    total += (amount * unit).roundToLong()
                     digits = StringBuilder()
                     sawUnit = true
                 }
@@ -63,6 +65,22 @@ object Duration {
         // Trailing digits with no unit ("2h30") would be ambiguous, and a lone unit ("m") carries no amount.
         if (digits.isNotEmpty() || !sawUnit) return null
         return total
+    }
+
+    /**
+     * Writes a duration the way somebody would type it: `"1m"`, `"2h30m"`, `"1d3h20m"`, `"0s"`. Nothing is left out, and
+     * [parse] reads it back as the same one.
+     */
+    fun exact(ms: Long): String {
+        if (ms <= 0) return "0s"
+        return buildString {
+            var rest = ms
+            for ((unit, length) in listOf('d' to DAY, 'h' to HOUR, 'm' to MINUTE)) {
+                if (rest >= length) append(rest / length).append(unit)
+                rest %= length
+            }
+            if (rest > 0) append(BigDecimal.valueOf(rest, 3).stripTrailingZeros().toPlainString()).append('s')
+        }
     }
 
     /**

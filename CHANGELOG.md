@@ -64,6 +64,10 @@
 #### Reminders
 
 + Fixed reminders for leaving an island hardly ever starting when you went to another one.
++ Fixed **Remind me after** showing delays from a minute up to an hour as `1:00` and calling that "Not a duration", and
+  leaving out the minutes of delays longer than a day.
++ Fixed delays of whole days, such as `4d`, being taken for that many seconds, also in `/hexa remind in 4d`. If you set one
+  before, please type it again.
 
 #### Live Skyblock Data
 
