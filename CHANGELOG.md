@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Version 1.16.0
+
 ### New Features
 
 #### Item Picker
