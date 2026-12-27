@@ -7,11 +7,16 @@ import net.minecraft.client.gui.narration.NarratableEntry
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.trilleo.config.gui.CompletingEditBox
+import net.trilleo.picker.ItemScope
+import net.trilleo.picker.gui.ItemPickerScreen
+import net.trilleo.picker.gui.LocationPickerScreen
 import net.trilleo.region.RegionConfig
 import net.trilleo.reminder.ReminderConfig
 import net.trilleo.reminder.model.Condition
 import net.trilleo.reminder.model.ConditionKind
-import net.trilleo.skyblock.SkyblockNames
+import net.trilleo.reminder.model.ValueType
+import net.trilleo.skyblock.LocationValue
+import net.trilleo.skyblock.item.ItemValue
 import java.util.*
 
 /**
@@ -148,10 +153,10 @@ class ReminderConditionsScreen(
 
             private val kindButton: Button = Button.builder(kindLabel(condition.kind)) {
                 val values = ConditionKind.entries
+                val before = condition.valueType
                 condition.kind = values[(condition.kind.ordinal + 1) % values.size]
-                // The kinds fold case differently, so the stored value has to follow the kind.
-                foldValue()
-                field.value = condition.value
+                // An island is no item: what the old kind was about means nothing to one that is about something else.
+                if (condition.valueType != before) condition.value = ""
                 screen.changed()
             }.bounds(0, 0, KIND_WIDTH, WIDGET_HEIGHT).build()
 
@@ -159,13 +164,23 @@ class ReminderConditionsScreen(
                 Minecraft.getInstance().font, 100, WIDGET_HEIGHT,
                 Component.translatable("hex.reminders.conditions.value.hint"), ::suggestions,
             ).apply {
-                value = condition.value
                 setMaxLength(VALUE_MAX_LENGTH)
+                value = condition.value
                 setResponder { text ->
                     condition.value = text
-                    foldValue()
+                    condition.normalizeValue()
                     ReminderConfig.markDirty()
                 }
+            }
+
+            /** For the kinds that are about a place or an item, which are chosen rather than typed. */
+            private val choose: Button = Button.builder(chosen()) { open() }.bounds(0, 0, 100, WIDGET_HEIGHT).build()
+
+            /** Settled once, since a change of kind makes new rows. */
+            private val valueWidget: AbstractWidget? = when (condition.valueType) {
+                ValueType.NONE -> null
+                ValueType.PLACE, ValueType.ITEM -> choose
+                ValueType.PATTERN, ValueType.REGION -> field
             }
 
             private val deleteButton: Button = Button.builder(Component.literal("✕")) {
@@ -173,25 +188,32 @@ class ReminderConditionsScreen(
                 screen.changed()
             }.bounds(0, 0, DELETE_WIDTH, WIDGET_HEIGHT).build()
 
-            override val widgets: List<AbstractWidget> = listOf(kindButton, field, deleteButton)
+            override val widgets: List<AbstractWidget> = listOfNotNull(kindButton, valueWidget, deleteButton)
 
-            private fun suggestions(): List<String> = when (condition.kind) {
-                ConditionKind.ON_ISLAND, ConditionKind.NOT_ON_ISLAND -> SkyblockNames.islands()
-                ConditionKind.IN_REGION, ConditionKind.NOT_IN_REGION -> RegionConfig.settings.regions.map { it.name }
-                ConditionKind.HOLDING_ITEM -> SkyblockNames.itemIds()
-                ConditionKind.ON_SKYBLOCK -> emptyList()
+            private fun suggestions(): List<String> = RegionConfig.settings.regions.map { it.name }
+
+            private fun chosen(): Component = when {
+                condition.value.isEmpty() -> Component.translatable("hex.picker.choose")
+                condition.valueType == ValueType.ITEM -> ItemValue.describe(ItemValue.entries(condition.value))
+                else -> LocationValue.describe(condition.value)
             }
 
-            /** Matches the normalizer's folding, so a value typed here works without waiting for a reload. */
-            private fun foldValue() {
-                condition.value = when (condition.kind) {
-                    ConditionKind.ON_ISLAND, ConditionKind.NOT_ON_ISLAND,
-                    ConditionKind.IN_REGION, ConditionKind.NOT_IN_REGION,
-                        -> condition.value.trim().lowercase(Locale.ROOT)
-
-                    ConditionKind.HOLDING_ITEM -> condition.value.trim().uppercase(Locale.ROOT)
-                    ConditionKind.ON_SKYBLOCK -> condition.value
+            private fun open() {
+                val label = kindLabel(condition.kind)
+                fun set(value: String) {
+                    condition.value = value
+                    condition.normalizeValue()
+                    screen.changed()
                 }
+                Minecraft.getInstance().gui.setScreen(
+                    if (condition.valueType == ValueType.PLACE) {
+                        LocationPickerScreen(screen, label, condition.value, several = true, optional = false, areas = true, ::set)
+                    } else {
+                        ItemPickerScreen(
+                            screen, label, ItemValue.entries(condition.value), several = true, optional = false, ItemScope.KINDS_AND_COPIES, vanilla = true,
+                        ) { set(ItemValue.join(it)) }
+                    },
+                )
             }
 
             override fun extractContent(
@@ -208,11 +230,10 @@ class ReminderConditionsScreen(
                 draw(kindButton, extractor, mouseX, mouseY, delta)
                 x += KIND_WIDTH + GAP
 
-                // ON_SKYBLOCK takes no value, so the box is hidden rather than shown doing nothing.
-                if (condition.usesValue()) {
-                    val fieldWidth = (contentRight - DELETE_WIDTH - GAP - x).coerceAtLeast(60)
-                    place(field, x, fieldWidth)
-                    draw(field, extractor, mouseX, mouseY, delta)
+                // ON_SKYBLOCK takes no value, so there is nothing here rather than something that does nothing.
+                valueWidget?.let {
+                    place(it, x, (contentRight - DELETE_WIDTH - GAP - x).coerceAtLeast(60))
+                    draw(it, extractor, mouseX, mouseY, delta)
                 }
 
                 place(deleteButton, contentRight - DELETE_WIDTH, DELETE_WIDTH)

@@ -3,6 +3,7 @@ package net.trilleo.region
 import net.minecraft.client.Minecraft
 import net.trilleo.region.model.Region
 import net.trilleo.reminder.model.TriggerKind
+import net.trilleo.skyblock.Here
 import net.trilleo.skyblock.SkyblockLocation
 
 /**
@@ -27,7 +28,7 @@ object RegionTracker {
 
     /** The regions that apply where the player is now, recomputed only when something below changes. */
     private var candidates: List<Region> = emptyList()
-    private var candidateIsland: String? = null
+    private var candidatePlace: Here? = null
     private var candidateRevision: Int = -1
 
     /**
@@ -60,7 +61,7 @@ object RegionTracker {
         inside.clear()
         quietUntil.clear()
         pending.clear()
-        candidateIsland = null
+        candidatePlace = null
         candidateRevision = -1
     }
 
@@ -101,7 +102,7 @@ object RegionTracker {
         val pos = player.position()
         val margin = RegionConfig.settings.exitMargin
 
-        candidatesFor(SkyblockLocation.current).forEach { region ->
+        candidatesFor(SkyblockLocation.here).forEach { region ->
             val was = region.id in inside
             // Hysteresis: getting in needs the real boundary, getting out needs to clear it by the margin.
             // Testing both against the same edge would make a player standing on it flip every other tick.
@@ -128,19 +129,17 @@ object RegionTracker {
     }
 
     /**
-     * The enabled regions that could apply on [island], cached until the island or the config changes.
+     * The enabled regions that could apply at [here], cached until the player gets somewhere else or the config changes.
      *
      * A region with no island matches anywhere, which is what makes regions work in singleplayer and off
      * Skyblock; every other one is filtered out here so the per-tick walk only sees plausible candidates.
      */
-    private fun candidatesFor(island: String?): List<Region> {
-        if (island == candidateIsland && RegionConfig.revision == candidateRevision) return candidates
+    private fun candidatesFor(here: Here): List<Region> {
+        if (here == candidatePlace && RegionConfig.revision == candidateRevision) return candidates
 
-        candidateIsland = island
+        candidatePlace = here
         candidateRevision = RegionConfig.revision
-        candidates = RegionConfig.settings.regions.filter { region ->
-            region.enabled && (region.island.isEmpty() || region.island == island)
-        }
+        candidates = RegionConfig.settings.regions.filter { it.enabled && it.isOn(here) }
         // Anything that just stopped being a candidate has to stop counting as occupied, or returning to the
         // island later would never produce an enter edge for it.
         inside.retainAll(candidates.mapTo(HashSet()) { it.id })

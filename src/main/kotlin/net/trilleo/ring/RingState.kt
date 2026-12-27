@@ -176,8 +176,7 @@ object RingState {
     /** Rebuilds [entries] for the ring on screen and puts the pointer back in the middle. */
     private fun refresh() {
         val ring = current
-        val island = SkyblockLocation.current
-        val slices: List<RingSlice?> = ring?.visibleSlices(island).orEmpty()
+        val slices: List<RingSlice?> = ring?.visibleSlices(SkyblockLocation.here).orEmpty()
         entries = if (stack.size > 1) listOf<RingSlice?>(null) + slices else slices
         pointerX = 0.0
         pointerY = 0.0
@@ -189,7 +188,7 @@ object RingState {
     private fun repeatTarget(): RingSlice? {
         val ring = root ?: return null
         val id = lastRun[ring.id] ?: return null
-        return ring.visibleSlices(SkyblockLocation.current).firstOrNull { it.id == id && it.kind == SliceKind.COMMANDS }
+        return ring.visibleSlices(SkyblockLocation.here).firstOrNull { it.id == id && it.kind == SliceKind.COMMANDS }
     }
 
     private fun elapsedMs(since: Long): Double = (System.nanoTime() - since) / 1_000_000.0

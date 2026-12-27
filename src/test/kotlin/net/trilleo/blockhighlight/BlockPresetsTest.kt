@@ -3,6 +3,7 @@ package net.trilleo.blockhighlight
 import net.trilleo.blockprotect.BlockProtectPresets
 import net.trilleo.repo.LiveMaterial
 import net.trilleo.repo.RepoFixtures
+import net.trilleo.skyblock.Here
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
@@ -40,7 +41,7 @@ class BlockPresetsTest {
             LiveMaterial("hardstone", "Hard Stone", LiveMaterial.Group.MINING, listOf("minecraft:gray_wool", "minecraft:stone"), listOf("crystal hollows")),
         )
         val presets = BlockPresets.merge(materials)
-        fun kinds(island: String?) = BlockProtectPresets.kindsOn(island, presets)
+        fun kinds(island: String?) = BlockProtectPresets.kindsOn(Here.on(island), presets)
         assertEquals("preset:mithril", kinds("dwarven mines")["minecraft:gray_wool"])
         assertEquals("preset:hardstone", kinds("crystal hollows")["minecraft:gray_wool"])
         assertEquals("preset:hardstone", kinds("crystal hollows")["minecraft:stone"])
@@ -54,7 +55,7 @@ class BlockPresetsTest {
             BlockPresets.bundled.forEach { preset -> preset.blocks.forEach { putIfAbsent(it, "preset:${preset.key}") } }
         }
         for (island in listOf(null, "", "dwarven mines", "crystal hollows", "hub")) {
-            assertEquals(always, BlockProtectPresets.kindsOn(island, BlockPresets.bundled), "$island")
+            assertEquals(always, BlockProtectPresets.kindsOn(Here.on(island), BlockPresets.bundled), "$island")
         }
     }
 }

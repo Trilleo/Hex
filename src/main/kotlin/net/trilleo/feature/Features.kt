@@ -23,6 +23,7 @@ import net.minecraft.world.InteractionResult
 import net.trilleo.Hex
 import net.trilleo.color.ColorConfig
 import net.trilleo.config.*
+import net.trilleo.picker.PickerConfig
 import net.trilleo.skyblock.IslandResolver
 import net.trilleo.skyblock.ServerClock
 import net.trilleo.skyblock.Sidebar
@@ -80,6 +81,8 @@ object Features {
         // Likewise: the colour picker's remembered colours belong to the mod rather than to any one feature,
         // and every feature's colour rows read them.
         ColorConfig.load()
+        // And what was chosen lately on the item and location pickers, for the same reason.
+        PickerConfig.load()
 
         // Only now are the feature configs registered and loaded, so only now can the active profile be
         // seeded from them.
@@ -132,6 +135,8 @@ object Features {
             // Between the sidebar and its readers: the sidebar gives the area, the resolver turns that server
             // into an island, and ProfileAutoSwitch (and the region tracker) read the island it produces.
             IslandResolver.tick(client)
+            // Learns the areas the player walks through, for whichever setting asks for one later.
+            PickerConfig.tick()
             ProfileAutoSwitch.tick(client)
             // Owned here rather than by any one feature: the held-item cache has several consumers now (the
             // hand mixins and the reminder engine), and it has to stay live even when the feature that used

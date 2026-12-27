@@ -14,8 +14,7 @@ import java.util.*
  *
  * Persisted by name, so constants may be appended but not renamed or reordered — a name this build does not
  * know deserializes to null and is repaired to [DEFAULT] by [ItemCustomizeConfig]'s normalizer, which is what
- * lets a newer Hex's file load in an older one instead of failing. Same contract as
- * [net.trilleo.skyblock.item.ItemRuleKind].
+ * lets a newer Hex's file load in an older one instead of failing.
  */
 enum class GlintOverride {
     /** Vanilla decides — the item glints exactly when Hypixel says it should. */
@@ -42,8 +41,7 @@ enum class GlintOverride {
  * update that changes the item's stock appearance.
  *
  * A deliberately plain class rather than a data class, so equality is identity — the editor and the list screen
- * hold entries by reference to delete them, exactly as [net.trilleo.skyblock.item.ItemRule] and
- * [net.trilleo.keybind.Keybind] do. It is also `var`-only with a no-arg constructor because GSON instantiates
+ * hold entries by reference to delete them, exactly as [net.trilleo.keybind.Keybind] does. It is also `var`-only with a no-arg constructor because GSON instantiates
  * it reflectively and never runs Kotlin's defaults.
  */
 class ItemCustomization {
@@ -57,7 +55,7 @@ class ItemCustomization {
     /**
      * The item's name as it read when the customization was created, shown in the list screen. Purely
      * cosmetic and never matched on: a raw uuid says nothing to a human, and this is what makes such a row
-     * readable. Same role as [net.trilleo.skyblock.item.ItemRule.label].
+     * readable.
      */
     var label: String = ""
 

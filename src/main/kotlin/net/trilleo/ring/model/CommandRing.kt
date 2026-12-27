@@ -1,7 +1,8 @@
 package net.trilleo.ring.model
 
 import net.trilleo.keybind.KeybindAction
-import java.util.*
+import net.trilleo.skyblock.Here
+import net.trilleo.skyblock.LocationValue
 
 /** What a [RingSlice] does when it is chosen. */
 enum class SliceKind {
@@ -53,8 +54,8 @@ class CommandRing {
 
     val isBound: Boolean get() = scancode > 0
 
-    /** The slices that are shown on [island] — every slice with no islands of its own, plus those naming it. */
-    fun visibleSlices(island: String?): List<RingSlice> = slices.filter { it.showsOn(island) }
+    /** The slices that are shown at [here]: every slice with no place of its own, plus those naming this one. */
+    fun visibleSlices(here: Here): List<RingSlice> = slices.filter { it.showsAt(here) }
 }
 
 /**
@@ -70,7 +71,7 @@ class RingSlice {
     /** What the slice says. Blank shows the first command instead. */
     var label: String = ""
 
-    /** An item id drawn on the slice, e.g. `minecraft:ender_pearl`. Blank draws no icon. */
+    /** The item drawn on the slice, as an [net.trilleo.skyblock.item.ItemValue]. Blank draws no icon. */
     var icon: String = ""
 
     /**
@@ -88,21 +89,12 @@ class RingSlice {
     var subRing: String = ""
 
     /**
-     * The islands this slice appears on, comma-separated and lowercased (`hub, garden`), or `""` for everywhere.
-     * Compared against [net.trilleo.skyblock.SkyblockLocation.current].
+     * Where this slice appears: islands, areas of them, or `""` for everywhere. See [LocationValue].
      */
     var islands: String = ""
 
-    /** [islands] as a list, trimmed, with blanks dropped. */
-    fun islandList(): List<String> =
-        islands.split(',').map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }
-
-    /** Whether this slice is shown while the player is on [island] (null when the island is unknown). */
-    fun showsOn(island: String?): Boolean {
-        val list = islandList()
-        if (list.isEmpty()) return true
-        return island != null && island in list
-    }
+    /** Whether this slice is shown while the player is at [here]. */
+    fun showsAt(here: Here): Boolean = LocationValue.allows(islands, here)
 
     /** The first non-blank command line, trimmed, or null. */
     fun firstCommand(): String? = actions.firstOrNull { it.command.isNotBlank() }?.command?.trim()

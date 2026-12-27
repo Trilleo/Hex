@@ -14,7 +14,7 @@ import net.trilleo.highlight.model.Highlight
 import net.trilleo.highlight.model.HighlightMatch
 import net.trilleo.reminder.model.ActionKind
 import net.trilleo.reminder.model.ReminderAction
-import net.trilleo.skyblock.SkyblockNames
+import net.trilleo.repo.SkyblockRepo
 import net.trilleo.title.gui.TitleEditScreen
 import java.util.*
 
@@ -126,18 +126,12 @@ class HighlightEditScreen(
             suggestions = {
                 when (highlight.kind) {
                     HighlightMatch.ENTITY_TYPE -> EntityTypes.ids()
-                    HighlightMatch.NAME_CONTAINS -> SkyblockNames.entities()
+                    HighlightMatch.NAME_CONTAINS -> SkyblockRepo.data.entities
                 }
             },
         )
 
-        text(
-            "island",
-            default = "",
-            get = { highlight.island },
-            set = { highlight.island = it.trim().lowercase(Locale.ROOT); touch() },
-            suggestions = { SkyblockNames.islands(HighlightConfig.settings.highlights.map { it.island }) },
-        )
+        location("island", several = true, get = { highlight.island }, set = { highlight.island = it; touch() })
         color(
             "color",
             default = HighlightConfig.settings.defaultColor,

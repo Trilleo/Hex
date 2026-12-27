@@ -2,6 +2,100 @@
 
 ## Unreleased
 
+### New Features
+
+#### Item Picker
+
++ Added the **Item Picker**: one screen for every setting that is about an item. It lists every Skyblock item with its icon
+  and tooltip, and finds them by name, ID or initials such as `aotv`, also with typos.
+    + Where it matters which copy of an item you mean, you can choose **one of your own**, by its UUID. **2 of yours ▶**
+      lists your copies with their names, upgrades and where they are.
+    + Your own items come first, and there are filters for weapons, tools, armor, accessories, pets, books and what you
+      chose recently.
+    + **Held item** chooses what is in your hand, or every copy of it with Shift.
+    + Used by per-item swing, reminders, block protection, item customization, note icons and command ring icons.
+
+#### Location Picker
+
++ Added the **Location Picker**: one screen for every setting that is about a place, with all of Skyblock's islands and
+  their areas.
+    + Most settings that took an island now also take a **single area**, such as only the Village on the Hub.
+    + Several places can be chosen in reminders, entity highlights and profiles too, which took only one.
+    + **Where I am** chooses the island you are on, or only the area you are in with Shift.
+    + Used by reminders, entity, block and chat highlights, block protection, regions, command rings and config profiles.
+
+### Improvements
+
+#### Item Finder
+
++ Typing in the search no longer makes the game stutter, even with thousands of items in your storage.
++ Words can be typed in any order.
+
+#### Reminders
+
++ Reminders can wait for one of several items or locations, and for a Minecraft item.
+
+#### Block Protection
+
++ **Only while holding** can be limited to one of your own copies of an item.
+
+#### Per-Item Swing
+
++ The list shows each item with its icon and name, and **Choose items…** adds several at once.
++ Pets and enchanted books can be listed by kind, such as only your Ammonite.
+
+#### Item Customization
+
++ **Choose an item…** customizes any item Hex knows you own, without going to get it first.
+
+#### Notebook and Command Rings
+
++ Skyblock items can be used as icons.
+
+#### Misc
+
++ What you set up in earlier versions is kept: items, UUIDs and islands carry over by themselves, also in your config profiles
+  and in settings you paste from the clipboard.
++ Rules for an island keep working when Hypixel renames it. One made for Galatea applies in the Moonglade Marsh.
++ The messages about per-item swing in chat are translated.
+
+### Fixes
+
+#### Reminders
+
++ Fixed reminders for leaving an island hardly ever starting when you went to another one.
+
+#### Live Skyblock Data
+
++ Fixed the first download being given up after 20 seconds on Java 26 and later.
+
+### Technical Details
+
+#### Pickers
+
++ Added `net.trilleo.picker`. `ConfigCategory.Builder.item`, `items` and `location` are the only way to ask for an item or a
+  place, like `color` and `sound`.
++ Added `ItemValue` and `LocationValue`, which define what such a setting may hold and how it is compared. Old values are
+  brought into the new form by each config's normalizer, so profiles and clipboard exports are covered as well.
++ `swing_items.json` now has a list of `items` in place of `rules`. Old rules are read and converted. An older Hex does not
+  read the new list.
++ Added `pickers.json`, with what was chosen recently and the areas you have been to. It is not part of a profile.
++ `Islands` replaces `IslandList` and knows islands by Hypixel's own mode, whatever they are called. `ItemRule` and
+  `SkyblockNames` are gone.
++ `PlaceEdges` tells arriving from leaving across a change of server.
+
+#### Item Finder
+
++ The search runs at most once a frame, and icons, tooltips and buttons are made only for the rows on screen. The item
+  index is prepared in the background.
+
+#### Live Skyblock Data
+
++ Each `RepoSource` has a format of its own, in place of `RepoArchive.FORMAT`, so that a change to one does not download
+  the other again.
++ The areas of the islands come from SkyHanni's island graphs, of which `SlimGraph` keeps the names. That is about 1 MB to
+  download once after this update.
+
 ## Version 1.15.1
 
 ### New Features

@@ -4,19 +4,17 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.StringWidget
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfigEntryList
 import net.trilleo.keybind.gui.KeybindActionScreen
-import net.trilleo.notebook.NoteIcon
+import net.trilleo.picker.ItemScope
 import net.trilleo.ring.RingConfig
 import net.trilleo.ring.RingRenderer
 import net.trilleo.ring.RingState
 import net.trilleo.ring.model.CommandRing
 import net.trilleo.ring.model.RingSlice
 import net.trilleo.ring.model.SliceKind
-import net.trilleo.skyblock.SkyblockNames
 import java.util.*
 
 /**
@@ -86,15 +84,12 @@ class SliceEditScreen(
             get = { slice.label },
             set = { slice.label = it.trim(); RingConfig.markDirty() },
         )
-        text(
+        item(
             "icon",
-            default = "",
+            scope = ItemScope.KINDS,
+            vanilla = true,
             get = { slice.icon },
-            set = { slice.icon = it.trim().lowercase(Locale.ROOT); RingConfig.markDirty() },
-            validate = { typed ->
-                if (NoteIcon.known(typed)) null else Component.translatable("hex.ring.slice.icon.unknown", typed.trim())
-            },
-            suggestions = { itemIds() },
+            set = { slice.icon = it; RingConfig.markDirty() },
         )
         enum(
             "kind",
@@ -146,14 +141,7 @@ class SliceEditScreen(
             get = { slice.color },
             set = { slice.color = it; RingConfig.save() },
         )
-        text(
-            "islands",
-            default = "",
-            get = { slice.islands },
-            set = { slice.islands = it; slice.islands = slice.islandList().joinToString(", "); RingConfig.markDirty() },
-            suggestions = { SkyblockNames.islands(RingConfig.settings.rings.flatMap { r -> r.slices.map { it.islands } }) },
-            several = true,
-        )
+        location("islands", several = true, get = { slice.islands }, set = { slice.islands = it; RingConfig.markDirty() })
     }
 
     private fun move(by: Int) {
@@ -174,7 +162,6 @@ class SliceEditScreen(
         onClose()
     }
 
-    /** The islands worth offering: where the player is now, then every island another slice already names. */
     override fun onClose() {
         minecraft.gui.setScreen(parent)
     }
@@ -196,12 +183,5 @@ class SliceEditScreen(
         const val BUTTON_WIDTH = 80
         const val BUTTON_HEIGHT = 20
         const val GAP = 6
-
-        /** Every item id this client knows, sorted, built once on first use. */
-        private val ITEM_IDS: List<String> by lazy {
-            BuiltInRegistries.ITEM.keySet().map { it.toString() }.sorted()
-        }
-
-        fun itemIds(): List<String> = ITEM_IDS
     }
 }

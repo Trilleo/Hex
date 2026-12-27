@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component
 import net.trilleo.config.AutoSwitchKind
 import net.trilleo.config.AutoSwitchRule
 import net.trilleo.config.ConfigProfiles
+import net.trilleo.picker.gui.LocationPickerScreen
+import net.trilleo.skyblock.LocationValue
 
 /**
  * Names and describes a profile, and sets what it activates on.
@@ -36,14 +38,17 @@ class ProfileEditScreen(
     private var nameText: String = initialName
     private var descriptionText: String = initialDescription
     private var ruleKind: AutoSwitchKind? = initialRule?.kind
-    private var rulePattern: String = initialRule?.pattern.orEmpty()
+
+    /** The host of a server rule and the islands of an island rule, kept apart so that going past one keeps the other. */
+    private var serverPattern: String = initialRule?.pattern?.takeIf { initialRule.kind == AutoSwitchKind.SERVER }.orEmpty()
+    private var islandPattern: String =
+        initialRule?.pattern?.takeIf { initialRule.kind == AutoSwitchKind.SKYBLOCK_ISLAND }?.let(LocationValue::normalize).orEmpty()
 
     /** Why the current name cannot be used, or null when it can. Recomputed on every keystroke. */
     private var nameError: Component? = null
 
     private lateinit var nameField: EditBox
     private lateinit var descriptionField: EditBox
-    private lateinit var patternField: EditBox
     private lateinit var acceptButton: Button
 
     /**
@@ -117,18 +122,12 @@ class ProfileEditScreen(
         )
         y += FIELD_HEIGHT
 
-        // Built either way so the field reference is always valid, but only placed and shown when the rule
-        // actually takes a pattern — singleplayer matches on its own.
-        y += PATTERN_GAP
-        patternField = EditBox(font, fieldX, y, FIELD_WIDTH, FIELD_HEIGHT, LABEL_PATTERN).apply {
-            setHint(patternHint())
-            setMaxLength(PATTERN_MAX_LENGTH)
-            value = rulePattern
-            setResponder { rulePattern = it }
-            isVisible = showPattern
+        // Only where the rule takes something to match: singleplayer matches on its own.
+        if (showPattern) {
+            y += PATTERN_GAP
+            addRenderableWidget(if (ruleKind == AutoSwitchKind.SERVER) serverField(fieldX, y) else islandButton(fieldX, y))
+            y += FIELD_HEIGHT
         }
-        addRenderableWidget(patternField)
-        if (showPattern) y += FIELD_HEIGHT else y -= PATTERN_GAP
 
         val buttonY = y + ACTION_GAP
         acceptButton = Button.builder(ACCEPT) { accept() }
@@ -173,8 +172,36 @@ class ProfileEditScreen(
             AutoSwitchKind.SINGLEPLAYER -> AutoSwitchKind.SKYBLOCK_ISLAND
             AutoSwitchKind.SKYBLOCK_ISLAND -> null
         }
-        rulePattern = patternField.value
         rebuildWidgets()
+    }
+
+    private fun serverField(x: Int, y: Int): EditBox = EditBox(font, x, y, FIELD_WIDTH, FIELD_HEIGHT, LABEL_PATTERN).apply {
+        setHint(HINT_SERVER)
+        setMaxLength(PATTERN_MAX_LENGTH)
+        value = serverPattern
+        setResponder { serverPattern = it }
+    }
+
+    /** Islands are chosen, not typed. Whole ones: walking across the Hub is no reason to swap every setting. */
+    private fun islandButton(x: Int, y: Int): Button {
+        val label = if (islandPattern.isEmpty()) Component.translatable("hex.picker.choose") else LocationValue.describe(islandPattern)
+        return Button.builder(label) {
+            minecraft.gui.setScreen(
+                LocationPickerScreen(this, Component.translatable("hex.profiles.auto.island"), islandPattern, several = true, optional = false, areas = false) {
+                    islandPattern = it
+                    chosen = true
+                },
+            )
+        }.bounds(x, y, FIELD_WIDTH, FIELD_HEIGHT).build()
+    }
+
+    /** Set when the picker has given an answer, so that coming back from it shows the answer. */
+    private var chosen = false
+
+    override fun added() {
+        super.added()
+        if (chosen) rebuildWidgets()
+        chosen = false
     }
 
     private fun kindLabel(): Component = when (ruleKind) {
@@ -184,23 +211,17 @@ class ProfileEditScreen(
         AutoSwitchKind.SKYBLOCK_ISLAND -> Component.translatable("hex.profiles.auto.island")
     }
 
-    private fun patternHint(): Component = when (ruleKind) {
-        AutoSwitchKind.SKYBLOCK_ISLAND -> HINT_ISLAND
-        else -> HINT_SERVER
-    }
-
     private fun accept() {
         val name = ConfigProfiles.sanitize(nameText) ?: return
         if (name != existingName && ConfigProfiles.exists(name)) return
 
-        val kind = ruleKind
-        val rule = when {
-            kind == null -> null
-            kind == AutoSwitchKind.SINGLEPLAYER -> AutoSwitchRule(kind, "")
-            // A server or island rule with no pattern would match nothing, so it is stored as no rule at all
-            // rather than as a rule that silently never fires.
-            rulePattern.isBlank() -> null
-            else -> AutoSwitchRule(kind, rulePattern.trim().lowercase())
+        // A server or island rule with nothing to match would match nothing, so it is stored as no rule at all
+        // rather than as a rule that silently never fires.
+        val rule = when (val kind = ruleKind) {
+            null -> null
+            AutoSwitchKind.SINGLEPLAYER -> AutoSwitchRule(kind, "")
+            AutoSwitchKind.SERVER -> serverPattern.trim().lowercase().ifEmpty { null }?.let { AutoSwitchRule(kind, it) }
+            AutoSwitchKind.SKYBLOCK_ISLAND -> islandPattern.ifEmpty { null }?.let { AutoSwitchRule(kind, it) }
         }
 
         minecraft.gui.setScreen(parent)
@@ -275,7 +296,6 @@ class ProfileEditScreen(
         val LABEL_PATTERN: Component = Component.translatable("hex.profiles.edit.pattern")
         val HINT_DESCRIPTION: Component = Component.translatable("hex.profiles.edit.description.hint")
         val HINT_SERVER: Component = Component.translatable("hex.profiles.edit.pattern.server_hint")
-        val HINT_ISLAND: Component = Component.translatable("hex.profiles.edit.pattern.island_hint")
         val ERROR_UNUSABLE: Component = Component.translatable("hex.profiles.edit.error.unusable")
         val ERROR_TAKEN: Component = Component.translatable("hex.profiles.edit.error.taken")
         val ACCEPT: Component = Component.translatable("hex.profiles.edit.accept")

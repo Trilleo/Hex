@@ -15,8 +15,8 @@ about an update without waiting for a new version of the mod.
 | [Block highlight](Block-Highlight)                           | Presets for every material you can mine, with the blocks and islands it is found on                     |
 | [Block protection](Block-Protection)                         | Lock-on mining knows what a block is on the island you are on                                           |
 | [Entity highlight](Entity-Highlight)                         | Completes the names of mobs and NPCs                                                                    |
-| [Per-item swing](Per-Item-Swing), [Reminders](Reminders)     | Complete Skyblock item IDs                                                                              |
-| Every setting that takes an island                           | Completes the names of all islands, not only the ones you have used                                     |
+| [Item picker](Item-Picker)                                   | Every item to choose from, with its icon and tooltip                                                    |
+| [Location picker](Location-Picker)                           | The current names of all islands, and the areas on them                                                 |
 | [trilleo.net sync](Trilleo-Sync)                             | Recognises shards when the site's own list cannot be read                                               |
 
 Rules you already made are never changed by an update.
@@ -35,7 +35,7 @@ its page. **Tab** completes the name.
 | Source                                                                                      | Gives                                                                  | First download |
 |---------------------------------------------------------------------------------------------|------------------------------------------------------------------------|----------------|
 | [NotEnoughUpdates](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO)               | Items, sacks, recipes, shards, contacts, mining materials, mobs, NPCs  | About 23 MB    |
-| [SkyHanni](https://github.com/SkyHanniStudios/SkyHanni-REPO)                                | The `/warp` list and the current names of the islands                  | About 1 MB     |
+| [SkyHanni](https://github.com/SkyHanniStudios/SkyHanni-REPO)                                | The `/warp` list, the names of the islands and the areas on them       | About 1 MB     |
 
 Both are kept up by players and shared under the MIT licence. You do not need either mod installed. Thank you to
 everyone who maintains them.
@@ -65,7 +65,7 @@ On the **Skyblock Data** tab of `/hexa config`:
 | **Live Skyblock data**   | on      | Off means Hex only knows what this version shipped with                   |
 | **Update automatically** | on      | Off keeps using what was last downloaded                                  |
 | **Use NotEnoughUpdates** | on      | Turn it off to avoid the large first download                             |
-| **Use SkyHanni**         | on      | The warp list and island names                                            |
+| **Use SkyHanni**         | on      | The warp list, island names and areas                                     |
 | **Update now**           | —       | The same as `/hexa repo update`                                           |
 
 These belong to your installation, not to a [config profile](Config-Profiles).

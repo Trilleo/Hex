@@ -10,6 +10,7 @@ import net.trilleo.config.ConfigRegistry
 import net.trilleo.config.JsonConfig
 import net.trilleo.reminder.model.ActionKind
 import net.trilleo.reminder.model.ReminderAction
+import net.trilleo.skyblock.LocationValue
 import net.trilleo.util.Chroma
 import java.util.*
 
@@ -245,7 +246,7 @@ object ChatHighlightConfig {
         // Not folded: caseSensitive decides how it is compared, and folding here would throw that away. Trimmed
         // all the same, because a trailing space is invisible in the editor and stops a rule matching anything.
         highlight.text = highlight.text.trim()
-        highlight.islands = ChatHighlight.normalizeIslands(highlight.islands)
+        highlight.islands = LocationValue.normalize(highlight.islands)
         highlight.prefix = highlight.prefix.take(ChatHighlight.MARKER_MAX_LENGTH)
         highlight.suffix = highlight.suffix.take(ChatHighlight.MARKER_MAX_LENGTH)
 

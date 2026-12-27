@@ -13,27 +13,23 @@ per-item swing is the exception list.
 
 ## Adding items
 
-Three ways, easiest first:
+Four ways, easiest first:
 
 1. **The keybind.** Bind **Toggle Swing For Held Item** under Options → Controls → **Hex**. Pressing it adds whatever
    you are holding — or removes it if it is already listed — and says which in chat. This is the one to use.
 2. **`/hexa hand toggle`** — the same action without spending a key on it.
-3. **Add held item** in the list screen, which picks the right match type for you and fills in the item's name.
+3. **Add held item** in the list screen, which adds the one copy if it is unique, and every copy otherwise.
+4. **Choose items…** in the list screen, which opens the [item picker](Item-Picker). Search for any Skyblock item, or single
+   out one you own, and add or remove as many as you like.
 
-## The two ways an entry matches
+## Every copy, or just one
 
-| Match       | Matches                                                                         | Use when                                          |
-|-------------|---------------------------------------------------------------------------------|---------------------------------------------------|
-| **Item ID** | Every copy of that Skyblock item, e.g. `HYPERION` — including one you buy later | You never want that *kind* of item to swing       |
-| **UUID**    | One specific item; a second Hyperion is unaffected                              | You have two of something and want them to differ |
+| The list says          | Matches                                                          | Use when                                          |
+|------------------------|------------------------------------------------------------------|---------------------------------------------------|
+| **Every copy**         | Every copy of that Skyblock item, including one you buy later    | You never want that *kind* of item to swing       |
+| **This one copy only** | One specific item, by its UUID. A second Hyperion is unaffected  | You have two of something and want them to differ |
 
 Only **unique (non-stackable)** items have a UUID, since that is what Hypixel assigns them to.
-
-You can also press **Add empty** and type an ID. With [live Skyblock data](Live-Skyblock-Data), the rest of it appears
-in grey; **Tab** takes it, and the item's name shows beside it so you can tell it is the right one.
-
-Item IDs are always written in **English capitals** as Hypixel defines them — they are not translated. See
-[Languages](Languages).
 
 ## Independent of the Hand master switch
 

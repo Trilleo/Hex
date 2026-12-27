@@ -3,6 +3,8 @@ package net.trilleo.region.model
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import net.trilleo.reminder.model.ReminderAction
+import net.trilleo.skyblock.Here
+import net.trilleo.skyblock.LocationValue
 import java.util.*
 import kotlin.math.max
 import kotlin.math.min
@@ -42,8 +44,8 @@ enum class RegionShape {
  * editor shows the resulting radius, so this reads as a stated rule rather than as a surprise.
  *
  * A deliberately plain class rather than a data class, so equality is identity — the editor screens hold rows
- * by reference to delete them, exactly as [net.trilleo.reminder.model.Reminder] and
- * [net.trilleo.skyblock.item.ItemRule] do. `var`-only with a no-arg constructor because GSON instantiates it
+ * by reference to delete them, exactly as [net.trilleo.reminder.model.Reminder] does.
+ * `var`-only with a no-arg constructor because GSON instantiates it
  * reflectively and never runs Kotlin's defaults.
  */
 class Region {
@@ -72,6 +74,9 @@ class Region {
      * which is also what makes regions usable off Skyblock entirely.
      */
     var island: String = ""
+
+    /** Whether this region is on the island the player is on. */
+    fun isOn(here: Here): Boolean = LocationValue.allows(island, here)
 
     var enabled: Boolean = true
 
@@ -185,7 +190,7 @@ class Region {
 
     /** A short description of where and how big this is, for the editor list and `/hexa region list`. */
     fun summary(): String {
-        val where = island.ifBlank { "any island" }
+        val where = LocationValue.phrase(island)
         val shapeName = shape.name.lowercase()
         // Locale.ROOT so the numbers read the same whatever language the client is in, as everywhere else
         // this mod formats one.

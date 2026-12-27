@@ -1,5 +1,7 @@
 package net.trilleo.notebook
 
+import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.Holder
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.Identifier
@@ -7,15 +9,18 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.trilleo.notebook.NoteIcon.DEFAULT
+import net.trilleo.repo.LiveItemStacks
+import net.trilleo.repo.SkyblockData
+import net.trilleo.repo.SkyblockRepo
+import net.trilleo.skyblock.item.ItemValue
 
 /**
  * Turning a note's icon id into something drawable.
  *
- * A note's icon is stored as a plain item id string rather than an enum of blessed choices, so the whole item
- * registry — including anything a resource pack or another mod adds — is available without this having to know
- * about any of it. The cost is that the id can be wrong, which [resolve] answers with the default book rather
- * than with nothing: an icon column that is sometimes blank reads as a rendering bug, while a book that is not
- * the one you asked for reads as a typo you can go and fix.
+ * An icon is stored as an [ItemValue] rather than as one of a few blessed choices, so every Skyblock item and the whole
+ * of Minecraft's registry are available without this having to know about any of it. The cost is that the id can be wrong,
+ * or a Skyblock item's while there is no live data. [resolve] answers that with the default book rather than with nothing:
+ * an icon column that is sometimes blank reads as a rendering bug.
  *
  * What is cached is the *holder*, not a stack. Resolving happens per visible row per frame, so the registry
  * parse and lookup are worth keeping; the [ItemStack] itself is not, because a stack snapshots the item's
@@ -28,6 +33,11 @@ object NoteIcon {
 
     private val cache = HashMap<String, Holder.Reference<Item>>()
 
+    /** The Skyblock items in use as icons. Good for one world and one set of live data, for the reason in [resolve]. */
+    private val skyblock = HashMap<String, ItemStack>()
+    private var skyblockData: SkyblockData? = null
+    private var skyblockLevel: ClientLevel? = null
+
     /**
      * The stack to draw for [id], or null when there is nothing safe to draw yet.
      *
@@ -39,25 +49,29 @@ object NoteIcon {
      *
      * A fresh stack per call rather than a cached one for the same reason: a stack copies the item's
      * components as they were bound when it was built, so one kept across a world change would be drawn with
-     * another world's data.
+     * another world's data. A Skyblock item costs more to make, so those are kept until either changes.
      */
     fun resolve(id: String): ItemStack? {
-        val holder = holderFor(id)
+        val value = ItemValue.normalizeIcon(id)
+        if (value.isNotEmpty() && !ItemValue.isVanilla(value)) skyblockIcon(value)?.let { return it }
+        val holder = holderFor(value)
         if (!holder.areComponentsBound()) return null
         return ItemStack(holder)
     }
 
-    /**
-     * Whether [id] names an item this client has loaded. Used to warn in the meta editor.
-     *
-     * Blank counts as known: leaving the field empty is how a note asks for the default, not a mistake.
-     */
-    fun known(id: String): Boolean {
-        val trimmed = id.trim()
-        if (trimmed.isEmpty()) return true
-        val parsed = Identifier.tryParse(trimmed) ?: return false
-        return BuiltInRegistries.ITEM.getOptional(parsed).isPresent
+    private fun skyblockIcon(value: String): ItemStack? {
+        if (!LiveItemStacks.ready) return null
+        val data = SkyblockRepo.data
+        val level = Minecraft.getInstance().level
+        if (data !== skyblockData || level !== skyblockLevel) {
+            skyblock.clear()
+            skyblockData = data
+            skyblockLevel = level
+        }
+        skyblock[value]?.let { return it }
+        return data.items[value]?.let(LiveItemStacks::of)?.also { skyblock[value] = it }
     }
+
 
     /** The holder [id] names, or [DEFAULT] when it is blank, malformed, or names nothing this client has. */
     private fun holderFor(id: String): Holder.Reference<Item> {

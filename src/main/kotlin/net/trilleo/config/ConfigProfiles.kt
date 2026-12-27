@@ -15,7 +15,7 @@ import java.util.*
 /** What a profile activates on by itself, or null when it is only ever switched to by hand. */
 data class AutoSwitchRule(
     var kind: AutoSwitchKind = AutoSwitchKind.SERVER,
-    /** Server host for [AutoSwitchKind.SERVER], island name for [AutoSwitchKind.SKYBLOCK_ISLAND], else unused. */
+    /** Server host for [AutoSwitchKind.SERVER], islands for [AutoSwitchKind.SKYBLOCK_ISLAND] (see [net.trilleo.skyblock.LocationValue]), else unused. */
     var pattern: String = "",
 )
 

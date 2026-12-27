@@ -11,6 +11,8 @@ import net.trilleo.keybind.LegacyKeyCodes
 import net.trilleo.ring.model.CommandRing
 import net.trilleo.ring.model.RingSlice
 import net.trilleo.ring.model.SliceKind
+import net.trilleo.skyblock.LocationValue
+import net.trilleo.skyblock.item.ItemValue
 import net.trilleo.sound.SoundValue
 import java.util.*
 
@@ -199,9 +201,9 @@ object RingConfig {
             slice.id = UUID.randomUUID().toString()
             seen.add(slice.id)
         }
-        slice.icon = slice.icon.trim().lowercase(Locale.ROOT)
+        slice.icon = ItemValue.normalizeIcon(slice.icon)
         slice.color = ColorValue.normalize(slice.color, alpha = false)
-        slice.islands = slice.islandList().joinToString(", ")
+        slice.islands = LocationValue.normalize(slice.islands)
     }
 
     /** A new slice that runs [command], not yet added to any ring. */

@@ -56,6 +56,10 @@ Guidelines:
   `ColorValue.resolve`, which folds a hex colour, `"chroma"` and an empty value into one packed ARGB and never fails.
   Pass `chroma = true` only where whatever draws the colour re-reads it every frame or every tick; a colour baked into a
   cached component cannot animate, and offering chroma there ships a setting that visibly does nothing.
+- **Ask for an item with `item(...)` or `items(...)`, and for a place with `location(...)`, never with a text field.** Those rows
+  are the whole [item picker](Item-Picker) and [location picker](Location-Picker). Store the string they give, compare it with
+  `ItemValue.matches` or `LocationValue.allows`, and pass it through their `normalize` in your config's normalizer. Allow single
+  copies (`ItemScope.KINDS_AND_COPIES`) only where the setting is compared with an actual item, which has a UUID.
 - **Reach the internet only through `HexNet`.** Get a client from `HexNet.client { … }` and send with it; it refuses
   every request while [privacy mode](Privacy-Mode) is on. Never build an `HttpClient`, open a `URLConnection` or a
   socket, or pull in an HTTP library — `NetworkGateTest` fails the build if you do. Check `HexNet.offline` before

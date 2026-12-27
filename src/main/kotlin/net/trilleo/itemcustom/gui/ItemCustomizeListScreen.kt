@@ -9,9 +9,14 @@ import net.minecraft.world.item.ItemStack
 import net.trilleo.itemcustom.ItemCapture
 import net.trilleo.itemcustom.ItemCustomization
 import net.trilleo.itemcustom.ItemCustomizeConfig
+import net.trilleo.picker.ItemScope
+import net.trilleo.picker.gui.ItemIcons
+import net.trilleo.picker.gui.ItemPickerScreen
+import net.trilleo.skyblock.item.ItemValue
 
 /**
- * Manages every customized item: a scrolling [ItemCustomizeList] plus a footer for adding the held one.
+ * Manages every customized item: a scrolling [ItemCustomizeList] plus a footer for adding the held one, or any other the
+ * player owns.
  *
  * Reachable from the **Item Customization** tab of `/hexa config` and from `/hexa item list`. This is the way
  * back to an entry once the item is no longer in front of you — the keybind needs a slot under the cursor,
@@ -32,11 +37,19 @@ class ItemCustomizeListScreen(private val parent: Screen?) :
         addRenderableWidget(StringWidget(MARGIN, 12, width - MARGIN * 2, 12, title, font))
 
         val y = height - 28
-        var x = width / 2 - (BUTTON_WIDTH * 2 + GAP) / 2
+        var x = width / 2 - (BUTTON_WIDTH * 3 + GAP * 2) / 2
 
         addHeldButton = addRenderableWidget(
             Button.builder(Component.translatable("hex.item_custom.add_held")) { addHeld() }
                 .bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT).build(),
+        )
+        x += BUTTON_WIDTH + GAP
+
+        addRenderableWidget(
+            Button.builder(Component.translatable("hex.item_custom.choose")) { choose() }
+                .bounds(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("hex.item_custom.choose.tooltip")))
+                .build(),
         )
         x += BUTTON_WIDTH + GAP
 
@@ -59,14 +72,26 @@ class ItemCustomizeListScreen(private val parent: Screen?) :
     /**
      * Opens the editor for one entry.
      *
-     * The item behind a stored entry is usually nowhere in reach — that is the whole point of this screen — so
-     * the editor normally gets no stack and previews the name alone. The one case worth catching is the item
-     * being in hand right now, where the full preview costs nothing.
+     * The item behind a stored entry is usually nowhere in reach — that is the whole point of this screen. The item
+     * finder remembers what it looked like, though, which is enough for the full preview. Without that the editor gets no
+     * stack and previews the name alone.
      */
     fun edit(customization: ItemCustomization) {
-        val held = ItemCapture.heldStack(minecraft)
-        val stack = if (ItemCapture.uuidOf(held) == customization.uuid) held else ItemStack.EMPTY
+        val stack = ItemIcons.copy(customization.uuid) ?: ItemStack.EMPTY
         minecraft.gui.setScreen(ItemCustomizeScreen(this, customization, stack))
+    }
+
+    /** Any single item the player owns, wherever it is. */
+    private fun choose() {
+        minecraft.gui.setScreen(
+            ItemPickerScreen(this, title, emptyList(), several = false, optional = false, ItemScope.COPIES, vanilla = false) { chosen ->
+                val value = chosen.firstOrNull() ?: return@ItemPickerScreen
+                val uuid = ItemValue.uuid(value) ?: return@ItemPickerScreen
+                val customization = ItemCustomizeConfig.findOrCreate(uuid, ItemValue.uuidName(value))
+                // Deferred, since the picker goes back to this screen as the last thing it does.
+                minecraft.execute { edit(customization) }
+            },
+        )
     }
 
     override fun tick() {

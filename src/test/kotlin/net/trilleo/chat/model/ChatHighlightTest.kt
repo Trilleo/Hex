@@ -1,5 +1,7 @@
 package net.trilleo.chat.model
 
+import net.trilleo.skyblock.Here
+import net.trilleo.skyblock.LocationValue
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
@@ -46,44 +48,29 @@ class ChatHighlightTest {
 
     // ---- islands -----------------------------------------------------------------------------------------
 
+    private fun places(text: String) = rule { islands = LocationValue.normalize(text) }
+
     @Test
     fun `no island means anywhere, including an island that is not known yet`() {
-        val r = rule { islands = "" }
-
-        assertTrue(r.matchesIsland("hub"))
-        assertTrue(r.matchesIsland(null))
+        assertTrue(places("").appliesAt(Here.on("hub")))
+        assertTrue(places("").appliesAt(Here.UNKNOWN))
     }
 
     @Test
-    fun `a restricted rule takes any island in its list`() {
-        val r = rule { islands = ChatHighlight.normalizeIslands("Hub, Dwarven Mines") }
+    fun `a restricted rule takes any place in its list`() {
+        val r = places("Hub, Dwarven Mines, The End/Dragon's Nest")
 
-        assertTrue(r.matchesIsland("hub"))
-        assertTrue(r.matchesIsland("dwarven mines"))
-        assertFalse(r.matchesIsland("the end"))
+        assertTrue(r.appliesAt(Here.on("hub")))
+        assertTrue(r.appliesAt(Here.on("dwarven mines", "royal mines")))
+        assertTrue(r.appliesAt(Here.on("the end", "dragon's nest")))
+        assertFalse(r.appliesAt(Here.on("the end", "void sepulture")))
     }
 
     @Test
     fun `a restricted rule declines an island it cannot see`() {
         // Guessing wrong here means painting chat somewhere the player deliberately excluded, and "not yet"
         // resolves within a second or two anyway.
-        assertFalse(rule { islands = "hub" }.matchesIsland(null))
-    }
-
-    @Test
-    fun `normalizing islands folds case, trims, drops blanks and repeats`() {
-        assertEquals("hub, dwarven mines", ChatHighlight.normalizeIslands("  HUB , ,Dwarven Mines,hub  "))
-        assertEquals("", ChatHighlight.normalizeIslands("  ,  ,"))
-        assertEquals("", ChatHighlight.normalizeIslands(""))
-    }
-
-    @Test
-    fun `a normalized value survives being normalized again`() {
-        // The editor writes through this on every keystroke and the config normalizer runs it again on load, so
-        // it has to be idempotent or a stored value would drift from a typed one.
-        val once = ChatHighlight.normalizeIslands("Hub , The End")
-
-        assertEquals(once, ChatHighlight.normalizeIslands(once))
+        assertFalse(places("hub").appliesAt(Here.UNKNOWN))
     }
 
     // ---- channels ----------------------------------------------------------------------------------------

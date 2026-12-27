@@ -16,6 +16,8 @@ anywhere, and it has no server-side half — there is nothing to install for you
 | [Config menu](Configuration)               | One categorized settings menu, opened four different ways               |
 | [Colour picker](Colour-Picker)             | One picker for every colour in the mod, with shared recent colours      |
 | [Sound picker](Sound-Picker)               | One picker for every sound in the mod, browsable and previewable        |
+| [Item picker](Item-Picker)                 | One picker for every item in the mod, down to one copy you own          |
+| [Location picker](Location-Picker)         | One picker for every place in the mod: all islands and their areas      |
 | [Sound sequences](Sound-Sequences)         | Build multi-note alert sounds on a timeline, then use them anywhere     |
 | [Config profiles](Config-Profiles)         | Named setups you switch by hand or automatically per server or island   |
 | [Keybind shortcuts](Keybind-Shortcuts)     | A key combo runs a delayed sequence of commands or chat messages        |

@@ -113,7 +113,7 @@ the editor.
 | **Folder** | A path such as `mining/dwarven`. Folders appear in the sidebar for as long as something is in them |
 | **Tags**   | Comma-separated labels. Each becomes a sidebar filter                                              |
 | **Colour** | The bar down the left of the note's row                                                            |
-| **Icon**   | An item id such as `minecraft:diamond_pickaxe`. Blank means a book                                 |
+| **Icon**   | Any item from the [item picker](Item-Picker), Skyblock's or Minecraft's. With none it is a book     |
 | **Pinned** | Keep this note at the top of the list                                                              |
 
 Folders and tags are never created or deleted — they exist exactly as long as a note uses them.

@@ -3,7 +3,8 @@ package net.trilleo.chat.model
 import com.google.gson.annotations.SerializedName
 import net.minecraft.network.chat.Component
 import net.trilleo.reminder.model.ReminderAction
-import net.trilleo.skyblock.IslandList
+import net.trilleo.skyblock.Here
+import net.trilleo.skyblock.LocationValue
 import java.util.*
 
 /**
@@ -180,18 +181,14 @@ class ChatHighlight {
     }
 
     /**
-     * Whether this rule applies on [island], which is null when the client cannot tell which island it is on.
+     * Whether this rule applies at [here].
      *
-     * A restricted rule declines an unknown island rather than firing on it: guessing wrong here means painting
+     * A restricted rule declines an unknown place rather than firing on it: guessing wrong here means painting
      * chat somewhere the player deliberately excluded, and "not yet" resolves within a second or two anyway. An
      * unrestricted rule does not care either way. Same reading of null as
      * [net.trilleo.highlight.HighlightTracker]'s candidate filter.
      */
-    fun matchesIsland(island: String?): Boolean {
-        if (islands.isEmpty()) return true
-        if (island == null) return false
-        return IslandList.allows(islands, island)
-    }
+    fun appliesAt(here: Here): Boolean = LocationValue.allows(islands, here)
 
     /** Whether this rule listens on [channel], which is null for a line that names no sender at all. */
     fun matchesChannel(channel: ChatChannel?): Boolean =
@@ -207,7 +204,7 @@ class ChatHighlight {
     fun summary(): Component = Component.translatable(
         "hex.chat_highlights.summary",
         text,
-        if (islands.isEmpty()) Component.translatable("hex.chat_highlights.any_island") else islands,
+        LocationValue.describe(islands),
         Component.translatable("hex.config.chat_highlight_edit.channel.${channel.name.lowercase(Locale.ROOT)}"),
     )
 
@@ -236,19 +233,6 @@ class ChatHighlight {
     }
 
     companion object {
-        /** What [islands] is split on. A comma, because no Hypixel island name contains one. */
-        const val ISLAND_SEPARATOR: Char = IslandList.SEPARATOR
-
-        /**
-         * Puts a raw [islands] value into its stored form: lowercase, trimmed, comma-separated, with no blank and
-         * no repeated entry.
-         *
-         * On the model rather than in the config, so the editor's setter and the config's normalizer cannot drift
-         * apart: a value typed by hand and a value loaded from a file end up byte-identical, which is what lets
-         * [matchesIsland] be a plain `==` per entry instead of re-trimming and re-folding on every chat line.
-         */
-        fun normalizeIslands(raw: String): String = IslandList.normalize(raw)
-
         const val DEFAULT_COOLDOWN_SECONDS: Double = 10.0
 
         const val COOLDOWN_MIN: Double = 0.0

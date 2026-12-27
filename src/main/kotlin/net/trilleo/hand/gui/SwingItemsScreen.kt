@@ -7,11 +7,12 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.trilleo.hand.SwingItems
 import net.trilleo.hand.SwingItemsConfig
+import net.trilleo.picker.ItemScope
+import net.trilleo.picker.gui.ItemPickerScreen
 import net.trilleo.skyblock.item.HeldItem
-import net.trilleo.skyblock.item.ItemRule
 
 /**
- * The editor for the per-item swing list: a scrolling [SwingItemList] plus a footer for adding rules.
+ * The editor for the per-item swing list: a scrolling [SwingItemList] plus a footer for adding items to it.
  *
  * Reachable from the **Hand** tab of `/hexa config`, from `/hexa hand swing`, and — for adding alone — from
  * the **Toggle Swing For Held Item** keybind, which needs no screen at all.
@@ -45,14 +46,9 @@ class SwingItemsScreen(private val parent: Screen?) :
         x += BUTTON_WIDTH + BUTTON_GAP
 
         addRenderableWidget(
-            Button.builder(Component.translatable("hex.swing_items.add_empty")) {
-                SwingItemsConfig.settings.rules.add(ItemRule())
-                SwingItemsConfig.markDirty()
-                refreshRows()
-                // Scroll to it: a row appended out of sight looks like the button did nothing.
-                list?.scrollToBottom()
-            }.bounds(x, bottomY, BUTTON_WIDTH, BUTTON_HEIGHT)
-                .tooltip(Tooltip.create(Component.translatable("hex.swing_items.add_empty.tooltip")))
+            Button.builder(Component.translatable("hex.swing_items.choose")) { choose() }
+                .bounds(x, bottomY, BUTTON_WIDTH, BUTTON_HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("hex.swing_items.choose.tooltip")))
                 .build(),
         )
         x += BUTTON_WIDTH + BUTTON_GAP
@@ -67,9 +63,27 @@ class SwingItemsScreen(private val parent: Screen?) :
         refreshRows()
     }
 
-    /** Re-reads the rules into the list and re-checks whether anything can be added from the hand. */
+    /** Opens the item picker on the whole list, so that it can be taken from as well as added to. */
+    private fun choose() {
+        minecraft.gui.setScreen(
+            ItemPickerScreen(
+                this, title, SwingItemsConfig.settings.items, several = true, optional = true, ItemScope.KINDS_AND_COPIES, vanilla = false,
+            ) {
+                SwingItemsConfig.settings.items = it.toMutableList()
+                SwingItemsConfig.save()
+            },
+        )
+    }
+
+    /** Back from the picker: `init` runs only the first time. */
+    override fun added() {
+        super.added()
+        refreshRows()
+    }
+
+    /** Re-reads the items into the list and re-checks whether anything can be added from the hand. */
     fun refreshRows() {
-        list?.show(SwingItemsConfig.settings.rules)
+        list?.show(SwingItemsConfig.settings.items)
         updateAddHeld()
     }
 

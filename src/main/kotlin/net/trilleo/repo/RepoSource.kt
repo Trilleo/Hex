@@ -9,20 +9,36 @@ package net.trilleo.repo
  * licensed. Only the *data* is used; Hex runs nothing out of either.
  *
  * **Which file a feature reads is decided here and in [RepoParser], nowhere else.** To use another one, let [wants]
- * keep it, give [SkyblockData] a view of it, and raise [RepoArchive.FORMAT] so that installations which have already
- * thrown it away fetch it.
+ * keep it, give [SkyblockData] a view of it, and raise its [format] so that installations which have already thrown it
+ * away fetch it.
  *
  * @property title a proper name, shown untranslated.
  * @property large whether its archive is big enough to be worth avoiding when only a few files have changed.
+ * @property format raised whenever [wants] or [slim] changes what a stored copy holds, which has every installation
+ *   download that source again. Each has its own, so that one more small file does not cost anyone the large archive.
  */
-enum class RepoSource(val owner: String, val repo: String, val branch: String, val title: String, val large: Boolean) {
-    /** Small and hand-kept: which `/warp` names exist, and what Hypixel calls each island. */
-    SKYHANNI("SkyHanniStudios", "SkyHanni-REPO", "main", "SkyHanni", large = false) {
-        override fun wants(path: String): Boolean = path == WARPS || path == ISLANDS
+enum class RepoSource(
+    val owner: String, val repo: String, val branch: String, val title: String, val large: Boolean, val format: Int,
+) {
+    /**
+     * Small and hand-kept: which `/warp` names exist, what Hypixel calls each island, and which areas are on it.
+     *
+     * Format 3: with the areas.
+     */
+    SKYHANNI("SkyHanniStudios", "SkyHanni-REPO", "main", "SkyHanni", large = false, format = 3) {
+        override fun wants(path: String): Boolean =
+            path == WARPS || path == ISLANDS || path.startsWith(GRAPHS) && path.endsWith(".json")
+
+        override fun slim(path: String, content: ByteArray): ByteArray =
+            if (path.startsWith(GRAPHS)) SlimGraph.cut(content) else content
     },
 
-    /** Large, and mostly items: about nine thousand files of one item each. */
-    NEU("NotEnoughUpdates", "NotEnoughUpdates-REPO", "master", "NotEnoughUpdates", large = true) {
+    /**
+     * Large, and mostly items: about nine thousand files of one item each.
+     *
+     * Format 2: items with their recipes, their looks and their lore.
+     */
+    NEU("NotEnoughUpdates", "NotEnoughUpdates-REPO", "master", "NotEnoughUpdates", large = true, format = 2) {
         override fun wants(path: String): Boolean =
             path in NEU_CONSTANTS || path.endsWith(".json") && (path.startsWith(ITEMS) || path.startsWith(BLOCKS))
 
@@ -42,6 +58,7 @@ enum class RepoSource(val owner: String, val repo: String, val branch: String, v
     companion object {
         const val WARPS = "constants/Warps.json"
         const val ISLANDS = "constants/misc/IslandType.json"
+        const val GRAPHS = "constants/island_graphs/"
 
         const val ITEMS = "items/"
         const val BLOCKS = "mining/blocks/"

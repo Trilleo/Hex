@@ -43,12 +43,12 @@ Each ring holds up to 12 slices, arranged clockwise from the top in the order th
 | Setting             | What it does                                                                                         |
 |---------------------|------------------------------------------------------------------------------------------------------|
 | **Label**           | What the slice says. Blank shows its first command instead                                           |
-| **Icon**            | An item drawn on the slice, like `minecraft:ender_pearl`. Tab completes item IDs. Blank for no icon  |
+| **Icon**            | An item drawn on the slice, from the [item picker](Item-Picker). Skyblock items work too              |
 | **Does**            | **Run commands**, or **Open a ring**                                                                 |
 | **Commands (n)…**   | The commands and chat lines to run, each with its own delay — the same editor as [Keybind shortcuts](Keybind-Shortcuts) |
 | **Ring to open**    | For **Open a ring**: the ring this slice opens. Tab completes ring names                             |
 | **Colour**          | The slice's own fill, through the [colour picker](Colour-Picker). **None** uses the ring background  |
-| **Only on islands** | Islands separated by commas. Tab completes them. The slice is hidden anywhere else                   |
+| **Only in**         | Islands or areas from the [location picker](Location-Picker). The slice is hidden anywhere else       |
 
 A line starting with `/` is sent as a command; anything else is sent as chat. Delays are in ticks (20 ticks = 1
 second), counted from the step before.
@@ -59,11 +59,11 @@ A slice set to **Open a ring** opens another of your rings in place while you ke
 folder: one key for a "Menus" ring whose slices open "Warps", "Storage" and "Party". A ring with no key of its own can
 still be opened this way, so folders do not use up keys.
 
-### Island-only slices
+### Slices for one place
 
-**Only on islands** lets one ring change with where you are. Put `garden` on your pest and composter commands, and
-`dwarven mines, crystal hollows` on your forge and commission ones, and each shows up only where it is useful. The
-ring re-reads your island every time it opens.
+**Only in** lets one ring change with where you are. Choose the Garden for your pest and composter commands, and the Dwarven
+Mines and Crystal Hollows for your forge and commission ones, and each shows up only where it is useful. The ring looks at
+where you are every time it opens.
 
 ## Tab settings
 

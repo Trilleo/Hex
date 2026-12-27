@@ -89,7 +89,7 @@ class ReminderAction {
      * Repairs this action in place, covering GSON's reflection gaps and bounding every number.
      *
      * A member rather than a step inside one config's normalizer — the same shape
-     * [net.trilleo.skyblock.item.ItemRule.normalizeValue] takes — because four configs now hold action lists
+     * [Trigger.normalizeValue] takes — because four configs now hold action lists
      * (`reminders.json`, `regions.json`, `highlights.json`, `chathighlights.json`) and a repair that lived in
      * one of them would silently not apply to the others. It is also where the legacy title fields are
      * migrated, which is the same argument twice over.

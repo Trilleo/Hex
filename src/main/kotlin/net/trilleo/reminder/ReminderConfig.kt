@@ -174,15 +174,7 @@ object ReminderConfig {
             if (condition.kind == null) condition.kind = ConditionKind.ON_SKYBLOCK
             @Suppress("SENSELESS_COMPARISON")
             if (condition.value == null) condition.value = ""
-            condition.value = when (condition.kind) {
-                ConditionKind.ON_ISLAND, ConditionKind.NOT_ON_ISLAND,
-                    // Region names are folded by RegionConfig's own normalizer for exactly this comparison.
-                ConditionKind.IN_REGION, ConditionKind.NOT_IN_REGION,
-                    -> condition.value.trim().lowercase(Locale.ROOT)
-
-                ConditionKind.HOLDING_ITEM -> condition.value.trim().uppercase(Locale.ROOT)
-                ConditionKind.ON_SKYBLOCK -> condition.value
-            }
+            condition.normalizeValue()
         }
         // A condition needing a value it does not have can never hold, and would wedge the reminder silently.
         reminder.conditions.removeAll { it.usesValue() && it.value.isEmpty() }
@@ -192,8 +184,8 @@ object ReminderConfig {
         if (reminder.actions.isEmpty()) reminder.actions.add(ReminderAction())
 
         // A blank pattern matches every line, so it cannot be left live. Note this switches the reminder off
-        // rather than deleting it, unlike SwingItemsConfig which drops a valueless rule: an item rule with no
-        // value carries nothing a human typed, whereas a reminder carries a name and a message, and silently
+        // rather than deleting it, unlike SwingItemsConfig which drops a blank entry: that carries nothing a
+        // human typed, whereas a reminder carries a name and a message, and silently
         // destroying those would lose real work.
         if (reminder.trigger.kind == TriggerKind.CHAT_MATCH && reminder.trigger.value.isEmpty()) {
             reminder.enabled = false
@@ -207,19 +199,7 @@ object ReminderConfig {
         if (trigger.value == null) trigger.value = ""
 
         trigger.seconds = trigger.seconds.sane(0.0).coerceIn(0.0, Trigger.MAX_SECONDS)
-        trigger.value = when (trigger.kind) {
-            // Folded so matching is a plain `==` against the already-folded SkyblockLocation / HeldItem /
-            // Region values.
-            TriggerKind.ISLAND_ENTER, TriggerKind.ISLAND_LEAVE,
-            TriggerKind.REGION_ENTER, TriggerKind.REGION_LEAVE,
-                -> trigger.value.trim().lowercase(Locale.ROOT)
-
-            TriggerKind.HELD_ITEM -> trigger.value.trim().uppercase(Locale.ROOT)
-            // Left exactly as typed: a regular expression is case-sensitive by design, and folding one would
-            // silently change what it matches. The editor suggests `(?i)` for callers who want otherwise.
-            TriggerKind.CHAT_MATCH -> trigger.value
-            TriggerKind.TIMER, TriggerKind.WORLD_JOIN -> trigger.value
-        }
+        trigger.normalizeValue()
     }
 
     /** Replaces a NaN or infinite value — which no slider can produce but a hand-edited file can — with [fallback]. */

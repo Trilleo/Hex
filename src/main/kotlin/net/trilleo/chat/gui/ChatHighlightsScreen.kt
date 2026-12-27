@@ -66,9 +66,9 @@ class ChatHighlightsScreen(private val parent: Screen?) :
 
     /** Re-reads the rules into the list. Called after every add, delete, and return from the sub-editor. */
     fun refreshRows() {
-        val island = SkyblockLocation.current
+        val here = SkyblockLocation.here
         val all = ChatHighlightConfig.settings.highlights
-        val shown = if (hereOnly) all.filter { it.matchesIsland(island) } else all
+        val shown = if (hereOnly) all.filter { it.appliesAt(here) } else all
         val hint = if (all.isEmpty() || !hereOnly) {
             Component.translatable("hex.chat_highlights.empty")
         } else {

@@ -94,6 +94,12 @@ class FinderIndex(
 
     val isEmpty: Boolean get() = rows.isEmpty()
 
+    /** What an empty search box shows. The same every time, and it is asked for whenever the search opens. */
+    private val inOrder: List<Row> by lazy { rows.sortedWith(compareBy({ it.name }, { it.found.face.detail }, ::reach)) }
+
+    /** Prepares the tooltips for searching, on whatever thread has the time. A search that comes sooner does it itself. */
+    fun warm() = rows.forEach { it.all }
+
     /** Every item whose type is known, by that type. */
     val byType: Map<String, List<Found>> by lazy {
         rows.map { it.found }.filter { it.type != null }.groupBy { it.type!! }
@@ -109,9 +115,9 @@ class FinderIndex(
      * order. Misspelled words are only tried when nothing else matched, so they never crowd out a real result.
      */
     fun search(typed: String, group: PlaceGroup? = null): List<Found> {
-        val pool = if (group == null) rows else rows.filter { it.found.place.key.kind.group == group }
         val query = fold(typed).replace(SPACES, " ").trim()
-        if (query.isEmpty()) return pool.sortedWith(compareBy({ it.name }, { it.found.face.detail }, ::reach)).map { it.found }
+        val pool = (if (query.isEmpty()) inOrder else rows).let { all -> if (group == null) all else all.filter { it.found.place.key.kind.group == group } }
+        if (query.isEmpty()) return pool.map { it.found }
         val words = query.split(' ')
         val ranked = pool.mapNotNull { row -> rank(row, query, words)?.let { it to row } }
             .ifEmpty { pool.mapNotNull { row -> if (words.all { slip(it, row) }) 0 to row else null } }

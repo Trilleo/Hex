@@ -2,6 +2,7 @@ package net.trilleo.config
 
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
+import net.trilleo.picker.ItemScope
 
 /**
  * One configurable row inside a [ConfigCategory]. Kept as a small sealed hierarchy so a renderer switches on
@@ -167,6 +168,53 @@ class SoundEntry(
     val defaultVolume: Double,
     val getVolume: () -> Double,
     val setVolume: (Double) -> Unit,
+) : ConfigEntry
+
+/**
+ * An item setting. What the text may say (a Skyblock item, one kind of it, one single copy, a Minecraft item) is
+ * [net.trilleo.skyblock.item.ItemValue]'s to define; [scope], [vanilla] and [optional] say which of those this particular
+ * setting accepts.
+ *
+ * The renderer turns this into an icon and a button that opens [net.trilleo.picker.gui.ItemPickerScreen], so every item
+ * in the mod is chosen the same way. A feature never builds an item field of its own.
+ *
+ * Always a list here. A setting that takes one item holds a list of at most one.
+ *
+ * @param several whether this setting takes more than one item.
+ * @param optional whether an empty value is meaningful here, i.e. "no item in particular".
+ */
+class ItemEntry(
+    override val label: Component,
+    override val tooltip: Component?,
+    val default: List<String>,
+    val several: Boolean,
+    val optional: Boolean,
+    val scope: ItemScope,
+    val vanilla: Boolean,
+    val get: () -> List<String>,
+    val set: (List<String>) -> Unit,
+) : ConfigEntry
+
+/**
+ * A location setting. What the text may say (an island, an area of one, or several of those) is
+ * [net.trilleo.skyblock.LocationValue]'s to define; [several], [areas] and [optional] say which of those this particular
+ * setting accepts.
+ *
+ * The renderer turns this into a button that opens [net.trilleo.picker.gui.LocationPickerScreen], so every place in the
+ * mod is chosen the same way. A feature never builds a location field of its own.
+ *
+ * @param areas whether a single area can be chosen, or whole islands only.
+ * @param optional whether an empty value is meaningful here, i.e. "anywhere".
+ */
+class LocationEntry(
+    override val label: Component,
+    override val tooltip: Component?,
+    val default: String,
+    val several: Boolean,
+    val areas: Boolean,
+    val optional: Boolean,
+    val get: () -> String,
+    val set: (String) -> Unit,
 ) : ConfigEntry
 
 /**

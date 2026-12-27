@@ -17,7 +17,6 @@ import net.trilleo.reminder.ReminderConfig
 import net.trilleo.reminder.gui.ReminderEditScreen
 import net.trilleo.reminder.gui.RemindersScreen
 import net.trilleo.reminder.model.*
-import net.trilleo.skyblock.SkyblockNames
 import net.trilleo.title.gui.TitleEditScreen
 import java.util.*
 
@@ -115,13 +114,8 @@ class RegionEditScreen(
                 if (typed.isBlank()) Component.translatable("hex.regions.edit.name.blank") else null
             },
         )
-        text(
-            "island",
-            default = "",
-            get = { region.island },
-            set = { region.island = it.trim().lowercase(Locale.ROOT); touch() },
-            suggestions = { SkyblockNames.islands(RegionConfig.settings.regions.map { it.island }) },
-        )
+        // The island as a whole: the coordinates below already say which part of it.
+        location("island", areas = false, get = { region.island }, set = { region.island = it; touch() })
         enum(
             "shape",
             default = RegionShape.BOX,

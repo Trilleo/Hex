@@ -23,7 +23,7 @@ internal class RepoStore(private val root: Path) {
         val file = file(source)
         if (!Files.exists(file)) return null
         return try {
-            RepoArchive.read(file)
+            RepoArchive.read(file, source)
         } catch (e: Exception) {
             LOGGER.warn("Stored copy of {} is unreadable; it will be downloaded again", source.title, e)
             null
@@ -33,7 +33,7 @@ internal class RepoStore(private val root: Path) {
     fun save(source: RepoSource, snapshot: RepoSnapshot) {
         val file = file(source)
         val temp = file.resolveSibling("${file.fileName}.tmp")
-        RepoArchive.write(temp, snapshot)
+        RepoArchive.write(temp, source, snapshot)
         AtomicWrite.moveOver(temp, file)
     }
 

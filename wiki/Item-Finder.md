@@ -72,8 +72,8 @@ name when you turn it into a double chest, or break one half of it.
 ## Searching
 
 The search looks at names, Skyblock IDs, initials such as `aotv`, the enchantment on a book, the names of your chests and
-the words in tooltips. Misspelled words are matched when nothing else is found. The list on the left narrows the results
-to one kind of place.
+the words in tooltips. The words can be in any order. Misspelled words are matched when nothing else is found. The list on
+the left narrows the results to one kind of place.
 
 A reforge, stars or enchantments don't make it another item: `hyperion` finds a Heroic Hyperion ✪✪✪✪✪ first, and the
 total counts every copy. You can search for those too, such as `recombobulated`.
@@ -85,6 +85,11 @@ only those. **Recipe** opens the [crafting helper](Crafting-Helper), which shows
 of that you have. On your own items **⚒** does the same. An item without a recipe has a link to its wiki page instead.
 
 This needs the [live Skyblock data](Live-Skyblock-Data), which is on by default.
+
+## Choosing your items elsewhere
+
+What Hex has recorded is also what the [item picker](Item-Picker) offers as **Your items**, so that a
+[reminder](Reminders) or a [block protection](Block-Protection) rule can be about one copy of yours.
 
 ## Limitations
 

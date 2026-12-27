@@ -48,6 +48,10 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
     private var revision = -1
     private var inventoryChanges = -1
 
+    /** Whether something was typed since the results were last worked out. */
+    private var stale = false
+    private var untilRecheck = 0
+
     override fun init() {
         filters.clear()
         list = ItemFinderList(minecraft, width - SIDEBAR_WIDTH, height - HEADER_HEIGHT - FOOTER_HEIGHT, HEADER_HEIGHT, this)
@@ -61,7 +65,7 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
             value = query
             setResponder { text ->
                 query = text
-                refreshRows()
+                stale = true
             }
         }
         addRenderableWidget(search)
@@ -108,7 +112,16 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
         index = FinderFeature.index(minecraft)
     }
 
+    /**
+     * Searches once per frame at most. A pasted name, or a held backspace, is many changes to the text of which only the
+     * last is ever seen.
+     */
+    private fun settle() {
+        if (stale) refreshRows()
+    }
+
     private fun refreshRows() {
+        stale = false
         filters.forEach { (button, value) -> button.active = value != filter }
         val owned = if (filter.notOwned) emptyList() else index.search(query, filter.group)
         list.show(owned, if (filter.group == null) others() else emptyList(), emptyHint())
@@ -116,7 +129,7 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
 
     /** The items [query] finds that the player has none of. */
     private fun others(): List<LiveItem> =
-        data.items.search(query, MOST_OTHERS + index.byType.size).filter { it.id !in index.byType }.take(MOST_OTHERS)
+        data.items.search(query, MOST_OTHERS) { it.id !in index.byType }
 
     private fun emptyHint(): Component = when {
         filter.notOwned && data.items.size == 0 -> Component.translatable("hex.craft.empty.no_data")
@@ -130,7 +143,10 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
 
     override fun tick() {
         super.tick()
-        // Taking something out of a sack changes both without the screen being left.
+        // Taking something out of a sack changes both without the screen being left. So does farming with it open, many
+        // times a second, which is more often than anyone reads the numbers.
+        if (--untilRecheck > 0) return
+        untilRecheck = RECHECK_TICKS
         val changes = minecraft.player?.inventory?.timesChanged ?: -1
         if (data === SkyblockRepo.data && ledger === ItemStore.ledger && revision == ItemStore.ledger.revision && changes == inventoryChanges) return
         val groups = index.groups
@@ -159,6 +175,7 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
 
     override fun keyPressed(event: KeyEvent): Boolean {
         if (event.isConfirmation && search.isFocused) {
+            settle()
             list.enter()
             return true
         }
@@ -189,6 +206,7 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
     }
 
     override fun extractRenderState(extractor: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+        settle()
         // It clips and scrolls itself, so it is drawn here, beneath the other widgets.
         list.extractWidgetRenderState(extractor, mouseX, mouseY, delta)
         super.extractRenderState(extractor, mouseX, mouseY, delta)
@@ -211,7 +229,7 @@ class ItemFinderScreen(private val parent: Screen?, private var query: String) :
         private const val SEARCH_WIDTH = 220
         private const val BUTTON_WIDTH = 70
         private const val BUTTON_HEIGHT = 20
-
+        private const val RECHECK_TICKS = 5
 
         private val SEARCH_LABEL: Component = Component.translatable("hex.find.search")
 

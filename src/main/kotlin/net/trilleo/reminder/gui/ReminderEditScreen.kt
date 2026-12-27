@@ -17,7 +17,8 @@ import net.trilleo.reminder.model.ActionKind
 import net.trilleo.reminder.model.Reminder
 import net.trilleo.reminder.model.ReminderAction
 import net.trilleo.reminder.model.TriggerKind
-import net.trilleo.skyblock.SkyblockNames
+import net.trilleo.reminder.model.ValueType
+import net.trilleo.skyblock.item.ItemValue
 import net.trilleo.title.gui.TitleEditScreen
 import net.trilleo.util.Duration
 import java.util.*
@@ -116,19 +117,36 @@ class ReminderEditScreen(
             default = TriggerKind.TIMER,
             get = { reminder.trigger.kind },
             set = {
-                reminder.trigger.kind = it
+                changeKind(it)
                 touch()
                 // Which fields apply just changed, so the list has to be rebuilt under the player's cursor.
                 rebuild()
             },
         )
 
-        if (reminder.trigger.usesValue()) {
-            text(
-                triggerValueKey(),
+        when (reminder.trigger.valueType) {
+            ValueType.NONE -> Unit
+            ValueType.PLACE -> location(
+                "trigger_island",
+                several = true,
+                optional = false,
+                get = { reminder.trigger.value },
+                set = ::setValue,
+            )
+
+            ValueType.ITEM -> items(
+                "trigger_item",
+                vanilla = true,
+                optional = false,
+                get = { ItemValue.entries(reminder.trigger.value) },
+                set = { setValue(ItemValue.join(it)) },
+            )
+
+            ValueType.PATTERN, ValueType.REGION -> text(
+                if (reminder.trigger.valueType == ValueType.PATTERN) "trigger_pattern" else "trigger_region",
                 default = "",
                 get = { reminder.trigger.value },
-                set = { reminder.trigger.value = it; touch() },
+                set = ::setValue,
                 validate = { value -> validateTriggerValue(value) },
                 suggestions = ::triggerSuggestions,
             )
@@ -235,25 +253,26 @@ class ReminderEditScreen(
         }
     }
 
-    /** The label key for the trigger's payload field, so each kind names its own field properly. */
-    private fun triggerValueKey(): String = when (reminder.trigger.kind) {
-        TriggerKind.CHAT_MATCH -> "trigger_pattern"
-        TriggerKind.ISLAND_ENTER, TriggerKind.ISLAND_LEAVE -> "trigger_island"
-        TriggerKind.HELD_ITEM -> "trigger_item"
-        TriggerKind.REGION_ENTER, TriggerKind.REGION_LEAVE -> "trigger_region"
-        TriggerKind.TIMER, TriggerKind.WORLD_JOIN -> "trigger_value"
+    /** What the trigger was about under each kind of it, so that going past one on the way to another loses nothing. */
+    private val values = EnumMap<ValueType, String>(ValueType::class.java)
+
+    private fun changeKind(kind: TriggerKind) {
+        val trigger = reminder.trigger
+        values[trigger.valueType] = trigger.value
+        val before = trigger.valueType
+        trigger.kind = kind
+        // An island is no item: what the old kind was about means nothing to one that is about something else.
+        if (trigger.valueType != before) trigger.value = values[trigger.valueType].orEmpty()
     }
 
-    private fun triggerSuggestions(): List<String> {
-        val used = ReminderConfig.settings.reminders.map { it.trigger }
-            .filter { it.kind == reminder.trigger.kind && it !== reminder.trigger && it.value.isNotBlank() }.map { it.value }
-        return when (reminder.trigger.kind) {
-            TriggerKind.ISLAND_ENTER, TriggerKind.ISLAND_LEAVE -> SkyblockNames.islands(used)
-            TriggerKind.HELD_ITEM -> SkyblockNames.itemIds(used)
-            TriggerKind.REGION_ENTER, TriggerKind.REGION_LEAVE -> RegionConfig.settings.regions.map { it.name }
-            else -> emptyList()
-        }
+    private fun setValue(value: String) {
+        reminder.trigger.value = value
+        reminder.trigger.normalizeValue()
+        touch()
     }
+
+    private fun triggerSuggestions(): List<String> =
+        if (reminder.trigger.valueType == ValueType.REGION) RegionConfig.settings.regions.map { it.name } else emptyList()
 
     private fun validateTriggerValue(value: String): Component? {
         if (value.isBlank()) return Component.translatable("hex.reminders.edit.trigger_value.blank")
@@ -261,7 +280,7 @@ class ReminderEditScreen(
         // A region trigger names something that has to exist: unlike an island, which Hypixel supplies, a
         // region only exists because the player drew one, so a typo here silently never fires. Reported as a
         // warning the field still accepts, because the region may be drawn after the reminder.
-        if (reminder.trigger.kind == TriggerKind.REGION_ENTER || reminder.trigger.kind == TriggerKind.REGION_LEAVE) {
+        if (reminder.trigger.valueType == ValueType.REGION) {
             val known = RegionConfig.byName(value.trim().lowercase(Locale.ROOT)) != null
             return if (known) null else Component.translatable("hex.reminders.edit.trigger_region.unknown")
         }

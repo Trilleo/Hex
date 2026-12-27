@@ -1,7 +1,8 @@
 package net.trilleo.blockprotect
 
-import net.trilleo.blockprotect.model.HeldIdentity
 import net.trilleo.blockprotect.model.ProtectRule
+import net.trilleo.skyblock.Here
+import net.trilleo.skyblock.item.ItemIdentity
 
 /**
  * Decides whether one attempt to start breaking a block goes ahead, and holds the lock-on state between them.
@@ -27,11 +28,11 @@ class ProtectDecision(private val kindOf: (String) -> String = { it }) {
     fun decide(
         blockId: String,
         rules: List<ProtectRule>,
-        island: String?,
-        held: HeldIdentity,
+        here: Here,
+        held: ItemIdentity?,
         lockOn: Boolean,
     ): Verdict {
-        if (rules.any { it.protects(blockId, island, held) }) return Verdict.RULE
+        if (rules.any { it.protects(blockId, here, held) }) return Verdict.RULE
         if (!lockOn) return Verdict.ALLOW
         val kind = kindOf(blockId)
         val current = locked

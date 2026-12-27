@@ -38,7 +38,7 @@ A rule with an empty **Text to find** never matches anything, so a half-written 
 | Setting     | Restricts the rule to                                                                     |
 |-------------|-------------------------------------------------------------------------------------------|
 | **Channel** | One chat: public, party, guild, officer, co-op or private. **Any** listens to all of them |
-| **Islands** | One or several islands, comma-separated, completed with Tab. Blank means anywhere         |
+| **Location** | The islands or areas you choose in the [location picker](Location-Picker)               |
 
 **Channel** is what lets "my name" highlight in party chat without firing on every guild message. Hex reads the channel
 from the tag Hypixel puts at the front of the line, and it insists on a speaker before it believes one: `Guild > Steve:
@@ -49,14 +49,7 @@ all. Only an **Any** rule sees those server broadcasts — which is most of what
 Nobody can spoof their way past this by typing `Party > x: hi` in public chat: only the leading tag is read, and in
 public chat it arrives behind the speaker's own name.
 
-**Islands** takes a list, unlike [entity highlight](Entity-Highlight)'s single island, because chat follows you around
-in a way a mob does not:
-
-```
-hub, dwarven mines, crystal hollows
-```
-
-Leave it blank and the rule works everywhere, which is the normal case. The list's **All islands** / **This island**
+**Location** takes as many places as you like. With **Anywhere** the rule works everywhere, which is the normal case. The list's **All islands** / **This island**
 button filters what you are looking at without changing any rule.
 
 ## Seeing them

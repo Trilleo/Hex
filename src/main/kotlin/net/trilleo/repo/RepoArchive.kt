@@ -31,13 +31,6 @@ class RepoSnapshot(val commit: String, val files: Map<String, ByteArray>, val ou
  * No part of the game is touched here, so all of it is unit tested.
  */
 object RepoArchive {
-    /**
-     * Raised whenever [RepoSource.wants] or [RepoSource.slim] changes what a stored copy holds.
-     *
-     * 2: items with their recipes, their looks and their lore.
-     */
-    const val FORMAT = 2
-
     private const val META = ".hex.json"
 
     // Several times what either repository holds today. They are here so that an archive that is not what it claims
@@ -66,8 +59,8 @@ object RepoArchive {
         return files
     }
 
-    /** Reads a stored copy, or returns null when it was stored by a newer build than this. */
-    fun read(file: Path): RepoSnapshot? {
+    /** Reads a stored copy of [source], or returns null when it was stored by a newer build than this. */
+    fun read(file: Path, source: RepoSource): RepoSnapshot? {
         val files = HashMap<String, ByteArray>()
         var meta: JsonObject? = null
         Files.newInputStream(file).buffered().use { input ->
@@ -79,16 +72,16 @@ object RepoArchive {
         }
         val header = meta ?: throw IOException("not a stored repository")
         val format = header["format"]?.asInt ?: return null
-        if (format > FORMAT) return null
-        return RepoSnapshot(header["commit"].asString, files, outdated = format < FORMAT)
+        if (format > source.format) return null
+        return RepoSnapshot(header["commit"].asString, files, outdated = format < source.format)
     }
 
-    /** Writes [snapshot] to [file], which must be somewhere that nothing reads until this has returned. */
-    fun write(file: Path, snapshot: RepoSnapshot) {
+    /** Writes [snapshot] of [source] to [file], which must be somewhere that nothing reads until this has returned. */
+    fun write(file: Path, source: RepoSource, snapshot: RepoSnapshot) {
         Files.createDirectories(file.parent)
         ZipOutputStream(Files.newOutputStream(file).buffered()).use { zip ->
             val meta = JsonObject()
-            meta.addProperty("format", FORMAT)
+            meta.addProperty("format", source.format)
             meta.addProperty("commit", snapshot.commit)
             zip.putNextEntry(ZipEntry(META))
             zip.write(meta.toString().toByteArray(Charsets.UTF_8))

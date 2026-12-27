@@ -1,5 +1,6 @@
 package net.trilleo.notebook.model
 
+import net.trilleo.skyblock.item.ItemValue
 import java.util.*
 
 /**
@@ -29,7 +30,7 @@ class NoteMeta {
     /** `"#RRGGBB"` for the list row's colour bar, or blank for the theme default. */
     var color: String = ""
 
-    /** An item id drawn as the note's icon, e.g. `"minecraft:writable_book"`. Blank for the default book. */
+    /** The item drawn as the note's icon, as an [net.trilleo.skyblock.item.ItemValue]. Blank for the default book. */
     var icon: String = ""
 
     var pinned: Boolean = false
@@ -112,7 +113,7 @@ class NoteMeta {
         title = title.trim().ifEmpty { fallbackTitle }
         folder = folder.trim().trim('/').lowercase(Locale.ROOT)
         color = color.trim()
-        icon = icon.trim().lowercase(Locale.ROOT)
+        icon = ItemValue.normalizeIcon(icon)
         tags = tags.mapNotNull { it?.trim()?.lowercase(Locale.ROOT)?.ifEmpty { null } }
             .distinct()
             .toMutableList()

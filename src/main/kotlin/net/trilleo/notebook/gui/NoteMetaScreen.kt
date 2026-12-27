@@ -6,9 +6,9 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfigEntryList
-import net.trilleo.notebook.NoteIcon
 import net.trilleo.notebook.Notebook
 import net.trilleo.notebook.model.NoteDocument
+import net.trilleo.picker.ItemScope
 import java.util.*
 
 /**
@@ -78,17 +78,12 @@ class NoteMetaScreen(
             get = { document.meta.color },
             set = { document.meta.color = it.trim(); Notebook.markDirty(document) },
         )
-        text(
+        item(
             "icon",
-            default = "",
+            scope = ItemScope.KINDS,
+            vanilla = true,
             get = { document.meta.icon },
-            set = { document.meta.icon = it.trim().lowercase(Locale.ROOT); Notebook.markDirty(document) },
-            // Reported rather than refused, for the reason ItemCustomizeScreen's model row documents: an id
-            // that names nothing falls back to the default book, which is signal enough, and blocking the
-            // value would make a typo mid-word impossible to type through.
-            validate = {
-                if (NoteIcon.known(it)) null else Component.translatable("hex.config.notebook_meta.icon.invalid")
-            },
+            set = { document.meta.icon = it; Notebook.markDirty(document) },
         )
         toggle(
             "pinned",

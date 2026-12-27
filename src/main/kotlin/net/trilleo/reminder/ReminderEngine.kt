@@ -6,6 +6,7 @@ import net.trilleo.reminder.ReminderEngine.NO_CATCH_UP
 import net.trilleo.reminder.ReminderEngine.settle
 import net.trilleo.reminder.hud.ReminderHudModel
 import net.trilleo.reminder.model.Reminder
+import net.trilleo.reminder.model.Trigger
 import net.trilleo.reminder.model.TriggerKind
 import net.trilleo.util.Notify
 import org.slf4j.LoggerFactory
@@ -85,7 +86,7 @@ object ReminderEngine {
             catchUp(client)
         }
 
-        ReminderTriggers.tick { kind, value -> armMatching(kind, value, now) }
+        ReminderTriggers.tick { test -> armMatching(now, test) }
 
         ReminderConfig.settings.reminders.forEach { reminder ->
             if (!reminder.enabled) return@forEach
@@ -105,7 +106,7 @@ object ReminderEngine {
 
     /** Called on world join — arms the reminders that wait for one, and reseeds the edge detectors. */
     fun onWorldJoin() {
-        ReminderTriggers.reset()
+        ReminderTriggers.joined()
         // Scheduled rather than run now: the sidebar this depends on is not populated yet. See the constant.
         catchUpIn = CATCH_UP_DELAY_TICKS
         val now = System.currentTimeMillis()
@@ -164,15 +165,13 @@ object ReminderEngine {
         }.onFailure { LOGGER.error("Reminder chat handling failed", it) }
     }
 
-    /** Arms every enabled reminder whose trigger is [kind] and whose payload equals [value]. */
-    private fun armMatching(kind: TriggerKind, value: String, now: Long) {
+    /** Arms every enabled reminder whose trigger passes [test]. */
+    private fun armMatching(now: Long, test: (Trigger) -> Boolean) {
         ReminderConfig.settings.reminders.forEach { reminder ->
-            if (!reminder.enabled) return@forEach
-            if (reminder.trigger.kind != kind || reminder.trigger.value != value) return@forEach
+            if (!reminder.enabled || !test(reminder.trigger)) return@forEach
             if (ReminderState.of(reminder.id).phase != Phase.IDLE) return@forEach
             arm(reminder, now, null)
         }
-        ReminderState.markDirty()
     }
 
     /** Starts [reminder]'s countdown, resolving its text against [groups] once and for all. */

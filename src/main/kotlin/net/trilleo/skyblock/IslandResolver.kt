@@ -178,7 +178,10 @@ object IslandResolver {
         val obj = JsonParser.parseString(json).asJsonObject
         // Only Skyblock has islands worth naming; guarding on gametype also rejects a reply from another game.
         if (!"SKYBLOCK".equals(stringField(obj, "gametype"), ignoreCase = true)) return@runCatching null
-        stringField(obj, "map")?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
+        val map = stringField(obj, "map")?.trim()?.takeIf { it.isNotBlank() }
+        // The mode outlives the name, so this is how a rule made before a renaming is still understood after it.
+        stringField(obj, "mode")?.let { mode -> if (map != null) Islands.heard(mode, map) }
+        map?.lowercase(Locale.ROOT)
     }.getOrNull()
 
     /** The server id named by a `/locraw` reply, whatever the game — a lobby is a lobby. */

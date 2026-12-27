@@ -18,6 +18,8 @@ import net.trilleo.highlight.HighlightTracker.nameTagFor
 import net.trilleo.highlight.HighlightTracker.wearerOf
 import net.trilleo.highlight.model.Highlight
 import net.trilleo.highlight.model.HighlightMatch
+import net.trilleo.skyblock.Here
+import net.trilleo.skyblock.LocationValue
 import net.trilleo.skyblock.SkyblockLocation
 import net.trilleo.util.TextClean
 import java.util.*
@@ -105,7 +107,7 @@ object HighlightTracker {
 
     /** The rules that apply where the player is now, recomputed only when the island or the config changes. */
     private var candidates: List<Highlight> = emptyList()
-    private var candidateIsland: String? = null
+    private var candidatePlace: Here? = null
     private var candidateRevision: Int = -1
 
     /** The glow and label for the entity with this id, or null. The render thread's only entry point. */
@@ -137,7 +139,7 @@ object HighlightTracker {
         announced.clear()
         quietUntil.clear()
         sinceScan = 0
-        candidateIsland = null
+        candidatePlace = null
         candidateRevision = -1
     }
 
@@ -169,7 +171,7 @@ object HighlightTracker {
         if (++sinceScan < HighlightConfig.settings.scanIntervalTicks) return
         sinceScan = 0
 
-        val rules = candidatesFor(SkyblockLocation.current)
+        val rules = candidatesFor(SkyblockLocation.here)
         if (rules.isEmpty()) {
             clearTable()
             return
@@ -445,18 +447,18 @@ object HighlightTracker {
     }
 
     /**
-     * The enabled rules that could apply on [island], cached until the island or the config changes.
+     * The enabled rules that could apply at [here], cached until the player gets somewhere else or the config changes.
      *
-     * A rule with no island matches anywhere, which is what makes highlights work in singleplayer and off
+     * A rule with no place matches anywhere, which is what makes highlights work in singleplayer and off
      * Skyblock; every other one is filtered out here so the scan only walks plausible candidates.
      */
-    private fun candidatesFor(island: String?): List<Highlight> {
-        if (island == candidateIsland && HighlightConfig.revision == candidateRevision) return candidates
+    private fun candidatesFor(here: Here): List<Highlight> {
+        if (here == candidatePlace && HighlightConfig.revision == candidateRevision) return candidates
 
-        candidateIsland = island
+        candidatePlace = here
         candidateRevision = HighlightConfig.revision
         candidates = HighlightConfig.settings.highlights.filter { highlight ->
-            highlight.enabled && (highlight.island.isEmpty() || highlight.island == island)
+            highlight.enabled && LocationValue.allows(highlight.island, here)
         }
         return candidates
     }

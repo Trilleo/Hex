@@ -10,6 +10,7 @@ import net.trilleo.region.model.Region
 import net.trilleo.region.model.RegionShape
 import net.trilleo.reminder.model.ActionKind
 import net.trilleo.reminder.model.ReminderAction
+import net.trilleo.skyblock.LocationValue
 import net.trilleo.util.Chroma
 import java.util.*
 
@@ -209,8 +210,8 @@ object RegionConfig {
             seenIds.add(region.id)
         }
 
-        // Folded so a reminder's REGION_ENTER trigger can match with a plain `==`, exactly as island names are.
-        region.island = region.island.trim().lowercase(Locale.ROOT)
+        region.island = LocationValue.normalize(region.island)
+        // Folded so a reminder's REGION_ENTER trigger can match with a plain `==`.
         region.name = region.name.trim().lowercase(Locale.ROOT)
         if (region.name.isBlank()) region.name = "region"
         // Two regions with one name would make a trigger naming it ambiguous.

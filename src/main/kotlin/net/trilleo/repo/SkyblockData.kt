@@ -1,5 +1,6 @@
 package net.trilleo.repo
 
+import net.trilleo.suggest.model.Near
 import net.trilleo.sync.ShardText
 import java.util.*
 
@@ -59,8 +60,25 @@ class LiveWarp(val names: List<String>, val island: String?, val arrival: Boolea
 /**
  * @property mode Hypixel's own id for the kind of server (`mining_3`), which stays when the name changes.
  * @property name what it is called, lower-cased: `dwarven mines`.
+ * @property title the same as it is written: `Dwarven Mines`.
+ * @property names everything any source calls it, lower-cased. They do not always agree: `garden`, `the garden`.
+ * @property areas the areas on it, by name. Empty when they are not known, or when there are none.
  */
-class LiveIsland(val mode: String, val name: String)
+class LiveIsland(
+    val mode: String,
+    val name: String,
+    val title: String = name,
+    val names: Set<String> = setOf(name),
+    val areas: List<LiveArea> = emptyList(),
+)
+
+/**
+ * A part of an island with a name of its own.
+ *
+ * @property name as it is written: `Divan's Gateway`.
+ * @property small whether it is a single house or room rather than a stretch of land.
+ */
+data class LiveArea(val name: String, val small: Boolean)
 
 /**
  * Something that can be mined.
@@ -135,52 +153,133 @@ data class ItemLook(
     val glint: Boolean = false,
 )
 
-/** Every item, by id and by what a player would type to find it. */
+/**
+ * Every item, by id and by what a player would type to find it.
+ *
+ * Searched on every keystroke, so all that can be worked out beforehand is, and a search looks at each item once
+ * without creating anything. Built on the repository's own thread.
+ */
 class ItemIndex(items: Collection<LiveItem>) {
+
+    /** One item and what of it is searched. */
+    private class Row(val item: LiveItem) {
+        val name = plain(item.name)
+        val initials = name.split(' ').mapNotNull { it.firstOrNull() }.joinToString("")
+    }
+
     val all: List<LiveItem> = items.sortedBy { it.id }
     private val byId: Map<String, LiveItem> = all.associateBy { it.id }
-    private val folded: List<String> = all.map { plain(it.name) }
     private val byName: Map<String, List<LiveItem>> = all.groupBy { plain(it.name) }
-    private val initials: List<String> = folded.map { name -> name.split(' ').mapNotNull { it.firstOrNull() }.joinToString("") }
+
+    /** Shorter names first, which is the order within a rank. That way a search never has to sort. */
+    private val rows: Array<Row> =
+        all.sortedWith(compareBy({ it.name.length }, { it.id.length }, { it.id })).map(::Row).toTypedArray()
 
     val size: Int get() = all.size
 
-    operator fun get(id: String): LiveItem? = byId[id.uppercase(Locale.ROOT)]
+    operator fun get(id: String): LiveItem? = byId[id] ?: byId[id.uppercase(Locale.ROOT)]
 
     /** The item called exactly [name], or null when none is, or more than one: a pet has one name in every rarity. */
     fun named(name: String): LiveItem? = byName[plain(name)]?.singleOrNull()
 
     /**
-     * The items [typed] could mean, best first.
+     * The items [typed] could mean, best first, out of those [keep] lets through.
      *
      * By name as well as by id, because that is what players know: nobody would guess that Storm's Chestplate is
-     * `WISE_WITHER_CHESTPLATE`. Initials count from three letters on, for `aotv`. Within a rank the shorter name comes first, so `hyper` finds the Hyperion before a
-     * thing that merely belongs to it.
+     * `WISE_WITHER_CHESTPLATE`. Initials count from three letters on, for `aotv`. Several words may stand anywhere in the
+     * name, so `storm chest` finds it too. Within a rank the shorter name comes first, so `hyper` finds the Hyperion
+     * before a thing that merely belongs to it. Misspelled words are only tried when nothing else matched.
      */
-    fun search(typed: String, limit: Int): List<LiveItem> {
+    fun search(typed: String, limit: Int, keep: (LiveItem) -> Boolean = { true }): List<LiveItem> {
         val name = plain(typed)
         if (name.isEmpty() || limit <= 0) return emptyList()
         val id = typed.trim().uppercase(Locale.ROOT).replace(' ', '_')
-        val found = ArrayList<Pair<Int, LiveItem>>()
-        all.forEachIndexed { i, item ->
-            val called = folded[i]
-            val rank = when {
-                item.id == id || called == name -> 0
-                called.startsWith(name) || item.id.startsWith(id) || name.length >= 3 && initials[i] == name -> 1
-                " $name" in called || "_$id" in item.id -> 2
-                name in called || id in item.id -> 3
-                else -> return@forEachIndexed
-            }
-            found += rank to item
+        val words = name.split(' ').filter { it.isNotEmpty() }
+        val ranks = arrayOfNulls<ArrayList<LiveItem>>(RANKS)
+        for (row in rows) {
+            val rank = rank(row, name, id, words)
+            if (rank < 0) continue
+            val found = ranks[rank] ?: ArrayList<LiveItem>().also { ranks[rank] = it }
+            if (found.size < limit && keep(row.item)) found += row.item
         }
-        return found.sortedWith(compareBy({ it.first }, { it.second.name.length }, { it.second.id.length }, { it.second.id }))
-            .take(limit).map { it.second }
+        val found = ArrayList<LiveItem>()
+        for (rank in ranks) for (item in rank ?: continue) if (found.size < limit) found += item
+        return found.ifEmpty { misspelled(words, limit, keep) }
+    }
+
+    /** How well [row] fits, 0 being best, or -1 when it does not. */
+    private fun rank(row: Row, name: String, id: String, words: List<String>): Int {
+        val inName = place(row.name, name, ' ')
+        val inId = place(row.item.id, id, '_')
+        return when {
+            inName == EXACT || inId == EXACT -> 0
+            inName == START || inId == START || name.length >= SHORTEST_INITIALS && row.initials == name -> 1
+            inName == WORD || inId == WORD -> 2
+            inName == INSIDE || inId == INSIDE -> 3
+            words.size > 1 && words.all { word -> place(row.name, word, ' ').let { it in EXACT..WORD } } -> 4
+            else -> -1
+        }
+    }
+
+    /** Where [part] first stands in [text] with the best footing: all of it, its start, the start of a word, or anywhere. */
+    private fun place(text: String, part: String, gap: Char): Int {
+        var at = text.indexOf(part)
+        if (at < 0) return NOWHERE
+        if (at == 0) return if (text.length == part.length) EXACT else START
+        while (at > 0) {
+            if (text[at - 1] == gap) return WORD
+            at = text.indexOf(part, at + 1)
+        }
+        return INSIDE
+    }
+
+    /** What [words] may have been meant to be. The first letter has to be right, as it nearly always is. */
+    private fun misspelled(words: List<String>, limit: Int, keep: (LiveItem) -> Boolean): List<LiveItem> {
+        if (words.sumOf { it.length } < SHORTEST_GUESS) return emptyList()
+        val found = ArrayList<LiveItem>()
+        for (row in rows) {
+            if (words.all { slip(it, row.name) } && keep(row.item)) found += row.item
+            if (found.size >= limit) break
+        }
+        return found
+    }
+
+    private fun slip(word: String, name: String): Boolean {
+        val budget = Near.budget(word.length)
+        var start = 0
+        while (start < name.length) {
+            val end = name.indexOf(' ', start).let { if (it < 0) name.length else it }
+            if (name[start] == word[0]) {
+                if (name.startsWith(word, start)) return true
+                if (budget > 0 && end - start >= word.length - budget) {
+                    val offered = name.substring(start, end)
+                    if (Near.distance(word, offered, budget) != null) return true
+                    if (offered.length > word.length && Near.distance(word, offered.take(word.length), budget) != null) return true
+                }
+            }
+            start = end + 1
+        }
+        return false
     }
 
     companion object {
         val EMPTY = ItemIndex(emptyList())
 
+        private const val RANKS = 5
+        private const val SHORTEST_INITIALS = 3
+        private const val SHORTEST_GUESS = 4
+
+        // Where one text stands in another, best first.
+        private const val EXACT = 0
+        private const val START = 1
+        private const val WORD = 2
+        private const val INSIDE = 3
+        private const val NOWHERE = 4
+
+        private val SPACES = Regex("\\s+")
+
         /** Lower-cased, and without the apostrophes nobody types. */
-        private fun plain(text: String): String = text.trim().lowercase(Locale.ROOT).replace("'", "").replace("’", "")
+        private fun plain(text: String): String =
+            text.trim().lowercase(Locale.ROOT).replace("'", "").replace("’", "").replace(SPACES, " ")
     }
 }

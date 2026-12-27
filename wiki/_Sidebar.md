@@ -15,6 +15,8 @@
 
 - [Colour picker](Colour-Picker)
 - [Sound picker](Sound-Picker)
+- [Item picker](Item-Picker)
+- [Location picker](Location-Picker)
 - [Sound sequences](Sound-Sequences)
 - [Config profiles](Config-Profiles)
 - [Keybind shortcuts](Keybind-Shortcuts)

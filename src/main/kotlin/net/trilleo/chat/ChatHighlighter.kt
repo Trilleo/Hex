@@ -9,6 +9,7 @@ import net.trilleo.chat.ChatHighlighter.restyle
 import net.trilleo.chat.model.ChatHighlight
 import net.trilleo.chat.model.ChatScope
 import net.trilleo.color.ColorValue
+import net.trilleo.skyblock.Here
 import net.trilleo.skyblock.SkyblockLocation
 import net.trilleo.util.Chroma
 import net.trilleo.util.TextClean
@@ -80,7 +81,7 @@ object ChatHighlighter {
         }
     }
 
-    private var candidateIsland: String? = null
+    private var candidatePlace: Here? = null
     private var candidateRevision: Int = -1
     private var candidates: List<ChatHighlight> = emptyList()
 
@@ -129,7 +130,7 @@ object ChatHighlighter {
 
     /** Forgets the cached candidates, the stash and every cooldown. Called when the world goes away. */
     fun reset() {
-        candidateIsland = null
+        candidatePlace = null
         candidateRevision = -1
         candidates = emptyList()
         stashedFor = null
@@ -175,7 +176,7 @@ object ChatHighlighter {
         val subject = message.string
         if (subject.isEmpty()) return Outcome.none(message)
 
-        val rules = candidatesFor(SkyblockLocation.current)
+        val rules = candidatesFor(SkyblockLocation.here)
         if (rules.isEmpty()) return Outcome.none(message)
 
         // Stripped, because the channel tag sits behind Hypixel's padding — and free of the offset problem the
@@ -212,17 +213,17 @@ object ChatHighlighter {
     }
 
     /**
-     * The rules that could apply on [island], cached until the island or the config changes.
+     * The rules that could apply at [here], cached until the player gets somewhere else or the config changes.
      *
      * The same shape [net.trilleo.highlight.HighlightTracker] uses, and for the same reason: this runs on every
      * chat line, and the common case has to be one comparison rather than a walk of the whole list.
      */
-    private fun candidatesFor(island: String?): List<ChatHighlight> {
-        if (island == candidateIsland && ChatHighlightConfig.revision == candidateRevision) return candidates
-        candidateIsland = island
+    private fun candidatesFor(here: Here): List<ChatHighlight> {
+        if (here == candidatePlace && ChatHighlightConfig.revision == candidateRevision) return candidates
+        candidatePlace = here
         candidateRevision = ChatHighlightConfig.revision
         candidates = ChatHighlightConfig.settings.highlights.filter { rule ->
-            rule.enabled && rule.text.isNotEmpty() && rule.matchesIsland(island)
+            rule.enabled && rule.text.isNotEmpty() && rule.appliesAt(here)
         }
         return candidates
     }

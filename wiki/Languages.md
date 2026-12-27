@@ -8,13 +8,12 @@ a translation has not caught up with falls back to English rather than going bla
 
 ## What stays in English on purpose
 
-Three kinds of text are **matched against Hypixel** rather than read by you, so translating them would produce something
-that cannot match anything:
+Three kinds of text are Hypixel's own, and Hypixel only has them in English:
 
 | Where                                                                                              | Example                  | Why                                                |
 |----------------------------------------------------------------------------------------------------|--------------------------|----------------------------------------------------|
-| **Island names** — a reminder's Island field, an **On island** condition, a profile's island rule  | `dwarven mines`          | Compared to what Hypixel reports, which is English |
-| **Skyblock item IDs** — the [per-item swing](Per-Item-Swing) list, the **Holding an item** trigger | `HYPERION`               | Hypixel's own identifiers                          |
+| **Islands and areas** — the [location picker](Location-Picker), and wherever a chosen place is shown | `Dwarven Mines`        | Compared to what Hypixel reports                   |
+| **Skyblock items** — the [item picker](Item-Picker), and wherever a chosen item is shown           | `Hyperion`, `HYPERION`   | Hypixel's own names and identifiers                |
 | **Chat patterns** — a chat-triggered [reminder](Reminders)                                         | `on cooldown for (\d+)s` | Must match the message as the server sent it       |
 
 Region and reminder **names** are yours: they are stored exactly as you type them, in any language, and the panel and

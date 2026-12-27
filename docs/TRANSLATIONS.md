@@ -31,11 +31,10 @@ Alongside that:
 Some strings are not language and stay identical in every file:
 
 - The mod name (`Hex`) and Minecraft/Fabric identifiers.
-- Skyblock item IDs and their hint text — `HYPERION`, `UUID`.
+- Skyblock item IDs — `HYPERION`, `UUID`.
 - Key names printed as-is — `Tab`.
-- **Anything matched against Hypixel's own text.** The island hints (`private island`, `dwarven mines`) are examples of
-  what the player types into a field that is compared to the English scoreboard. Translating them would produce a hint
-  that cannot match anything.
+- **Hypixel's own names.** Islands, areas and Skyblock items come from Hypixel or the live data in English, and are shown
+  as they are: they never have a key.
 
 ## Adding a user-visible string
 

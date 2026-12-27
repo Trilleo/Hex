@@ -80,9 +80,9 @@ class RegionsScreen(private val parent: Screen?) :
 
     /** Re-reads the regions into the list. Called after every add, delete, and return from the sub-editor. */
     fun refreshRows() {
-        val island = SkyblockLocation.current
+        val here = SkyblockLocation.here
         val all = RegionConfig.settings.regions
-        val shown = if (showAll) all else all.filter { it.island.isEmpty() || it.island == island }
+        val shown = if (showAll) all else all.filter { it.isOn(here) }
         val hint = if (all.isEmpty() || showAll) {
             Component.translatable("hex.regions.empty")
         } else {

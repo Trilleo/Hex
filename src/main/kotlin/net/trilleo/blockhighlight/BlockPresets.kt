@@ -4,7 +4,7 @@ import net.minecraft.network.chat.Component
 import net.trilleo.blockhighlight.model.BlockRule
 import net.trilleo.repo.LiveMaterial
 import net.trilleo.repo.SkyblockRepo
-import net.trilleo.skyblock.IslandList
+import net.trilleo.skyblock.LocationValue
 import java.util.*
 
 /**
@@ -25,7 +25,7 @@ object BlockPresets {
      * One preset. [key] names it in the language file, as `hex.block_highlights.preset.<key>`.
      *
      * @property name its English name, for a material newer than the language files.
-     * @property island where it applies, as an [net.trilleo.skyblock.IslandList].
+     * @property island where it applies, as a [LocationValue].
      */
     class Preset(
         val key: String,
@@ -150,7 +150,7 @@ object BlockPresets {
     fun merge(materials: List<LiveMaterial>): List<Preset> {
         val live = materials.associateBy { it.key }
         val known = bundled.mapTo(HashSet()) { it.key }
-        fun LiveMaterial.where() = IslandList.normalize(islands.joinToString(","))
+        fun LiveMaterial.where() = LocationValue.normalize(islands.joinToString(","))
         return bundled.map { preset ->
             val material = live[preset.key] ?: return@map preset
             Preset(preset.key, preset.group, material.where(), preset.color, material.blocks, material.name)

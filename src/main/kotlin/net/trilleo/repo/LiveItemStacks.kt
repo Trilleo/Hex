@@ -7,6 +7,7 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.NbtOps
+import net.minecraft.nbt.Tag
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.util.datafix.DataFixers
@@ -19,6 +20,7 @@ import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.component.TooltipDisplay
 import net.trilleo.itemcustom.ItemCustomizer
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Turns a [LiveItem] into a stack that looks like the real thing, for an item the player has never held.
@@ -31,10 +33,31 @@ import java.util.*
  */
 object LiveItemStacks {
 
-    /** What an item from 1.8 is called now, as `skull/3` to `minecraft:player_head`. */
+    /**
+     * What an item from 1.8 is saved as now, `skull/3` as a player head. Filled in by [prepare], since the first such
+     * question takes Minecraft close to half a second to answer.
+     */
+    private val upgraded = ConcurrentHashMap<String, Tag>()
+
+    /** The same as stacks, on the client thread only. */
     private val modern = HashMap<String, ItemStack>()
 
-    fun of(item: LiveItem): ItemStack = runCatching { build(item) }.getOrElse { ItemStack(Items.PAPER) }
+    /**
+     * Whether stacks can be made at all. On the title screen they can't until a world has been joined once, since that is
+     * when Minecraft learns what its items are made of.
+     */
+    val ready: Boolean get() = BuiltInRegistries.ITEM.wrapAsHolder(Items.PAPER).areComponentsBound()
+
+    /** Empty while they are not [ready]. */
+    fun of(item: LiveItem): ItemStack =
+        if (ready) runCatching { build(item) }.getOrElse { ItemStack(Items.PAPER) } else ItemStack.EMPTY
+
+    /** Does the slow part of [of] for all of [items]. Runs on the repository's thread, before anyone gets to see them. */
+    fun prepare(items: Iterable<LiveItem>) {
+        items.asSequence().mapNotNull { it.look }.filter { it.damage != 0 || !isItem(it.model) }.distinctBy(::key).forEach { look ->
+            if (!upgraded.containsKey(key(look))) runCatching { upgrade(look) }.getOrNull()?.let { upgraded[key(look)] = it }
+        }
+    }
 
     private fun build(item: LiveItem): ItemStack {
         val look = item.look ?: return named(ItemStack(Items.PAPER), item)
@@ -63,24 +86,29 @@ object LiveItemStacks {
         // Nearly always the item is named after its model, which is the shorter way there. A damage value says more than
         // that: which potion it is, for one.
         if (look.damage == 0) item(model)?.let { return it }
-        return modern.getOrPut("${look.item}/${look.damage}") {
-            upgrade(look) ?: item(Identifier.tryParse(look.item)) ?: ItemStack(Items.PAPER)
+        return modern.getOrPut(key(look)) {
+            val saved = upgraded[key(look)] ?: upgrade(look)
+            ItemStack.CODEC.parse(NbtOps.INSTANCE, saved).result().orElse(null) ?: item(Identifier.tryParse(look.item)) ?: ItemStack(Items.PAPER)
         }.copy()
     }
+
+    private fun key(look: ItemLook): String = "${look.item}/${look.damage}"
+
+    private fun isItem(model: String): Boolean =
+        model.isNotEmpty() && Identifier.tryParse(model)?.let(BuiltInRegistries.ITEM::containsKey) == true
 
     private fun item(id: Identifier?): ItemStack? =
         id?.takeIf(BuiltInRegistries.ITEM::containsKey)?.let { ItemStack(BuiltInRegistries.ITEM.getValue(it)) }
 
     /** Asks Minecraft what it would make of the item in a world saved by 1.8. */
-    private fun upgrade(look: ItemLook): ItemStack? {
+    private fun upgrade(look: ItemLook): Tag {
         val old = CompoundTag().apply {
             putString("id", look.item)
             putByte("Count", 1)
             putShort("Damage", look.damage.toShort())
         }
         val now = SharedConstants.getCurrentVersion().dataVersion().version()
-        val new = DataFixers.getDataFixer().update(References.ITEM_STACK, Dynamic(NbtOps.INSTANCE, old), BEFORE_VERSIONS, now)
-        return ItemStack.CODEC.parse(new).result().orElse(null)
+        return DataFixers.getDataFixer().update(References.ITEM_STACK, Dynamic(NbtOps.INSTANCE, old), BEFORE_VERSIONS, now).value
     }
 
     /** The item's name in the colour of its rarity. */

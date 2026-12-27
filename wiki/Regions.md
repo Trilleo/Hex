@@ -102,8 +102,8 @@ island.
 
 Each region records the island it was made on and **only fires there** — coordinates repeat across islands, so a region
 without one would go off in places you have never been. A region made **off Skyblock** has no island and matches
-anywhere, which is what makes them work in singleplayer. The **Island** field completes the names of Skyblock's islands
-as you type.
+anywhere, which is what makes them work in singleplayer. **Island** in the region editor opens the
+[location picker](Location-Picker).
 
 Regions live in `config/hex/regions.json` and take part in [config profiles](Config-Profiles) and clipboard sharing, so
 a set of regions is something you can hand to someone else.

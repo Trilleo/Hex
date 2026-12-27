@@ -43,15 +43,14 @@ Auto-switching is skipped when:
 - You **switched by hand** this session — that turns it off until you disconnect.
 - A profile **higher in the list** claims the same place.
 
-Island rules also resolve a moment *after* you join, so the switch lands a beat late by design. Island names must be
-typed in **English** (`dwarven mines`), because they are compared to what Hypixel reports.
+Island rules also resolve a moment *after* you join, so the switch lands a beat late by design.
 
 ## A chat-triggered reminder never fires
 
 1. **Test the pattern.** Turn on **Plain text** if you meant to match words rather than write a regex.
 2. **Case matters.** Put `(?i)` at the start of the pattern to ignore case.
 3. **Match what the server actually sends**, in English, including any prefix.
-4. **Check its conditions.** They are evaluated when it *fires*, not when it started — an **On island** condition
+4. **Check its conditions.** They are evaluated when it *fires*, not when it started — an **In location** condition
    silences the reminder if you have left.
 5. **Was it switched off automatically?** A pattern expensive enough to slow the game down is disabled, and Hex says
    which one in chat.

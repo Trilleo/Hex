@@ -31,13 +31,13 @@ class BlockRuleTest {
     @Test
     fun `the summary names a single block and counts several`() {
         val one = BlockRule().apply { blocks = mutableListOf("minecraft:polished_diorite") }
-        assertTrue(one.summary().startsWith("polished_diorite — any island"))
+        assertTrue(one.summary().startsWith("polished_diorite — "))
 
         val many = BlockRule().apply {
             blocks = mutableListOf("minecraft:a", "minecraft:b")
             island = "dwarven mines"
         }
-        assertTrue(many.summary().startsWith("2 blocks — dwarven mines"))
+        assertTrue(many.summary().startsWith("2 blocks — Dwarven Mines"))
     }
 
     @Test

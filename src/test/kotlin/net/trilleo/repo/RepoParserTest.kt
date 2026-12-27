@@ -19,6 +19,19 @@ class RepoParserTest {
     }
 
     @Test
+    fun `an island has the areas of every graph it is kept in`() {
+        fun areas(name: String) = data.islands.first { it.name == name }.areas.map { it.name to it.small }
+        assertEquals(listOf("Village" to false, "Graveyard" to false, "Bank" to true), areas("hub"), "without the name that could not be stored")
+        assertEquals(setOf("Royal Mines", "The Forge", "Glacite Tunnels"), areas("dwarven mines").map { it.first }.toSet())
+        assertEquals(3, areas("dwarven mines").size)
+    }
+
+    @Test
+    fun `a broken graph costs its own areas only`() {
+        assertEquals(emptyList<LiveArea>(), data.islands.first { it.name == "critter safari" }.areas)
+    }
+
+    @Test
     fun `a warp is only a warp if it is on the list of them`() {
         assertEquals(listOf("forge"), warp("forge").names, "/warpforge is a command of its own")
         assertFalse("crystal_nucleus" in data.warpNames)
@@ -87,6 +100,21 @@ class RepoParserTest {
         assertEquals("HYPERION", first("HYPERION"))
         assertNull(first("nothing like it"))
         assertNull(first("  "))
+    }
+
+    @Test
+    fun `several words are found in any order, and a slip of the finger is forgiven`() {
+        fun first(typed: String) = data.items.search(typed, 5).firstOrNull()?.id
+        assertEquals("ASPECT_OF_THE_VOID", first("void aspect"))
+        assertEquals("WISE_WITHER_CHESTPLATE", first("storm chest"))
+        assertEquals("HYPERION", first("hyperoin"))
+        assertEquals(null, first("zzzzzz"))
+    }
+
+    @Test
+    fun `a search only counts what it may keep`() {
+        assertEquals(listOf("COAL"), data.items.search("coal", 1) { it.id == "COAL" }.map { it.id })
+        assertEquals(emptyList<String>(), data.items.search("coal", 5) { false }.map { it.id })
     }
 
     @Test

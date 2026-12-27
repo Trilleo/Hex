@@ -56,7 +56,7 @@ without knowing a name to start from. It is read from the game's own registry ra
 drift from what a rule can actually match, and anything another mod registers is in it.
 
 A **name** completes from the mobs, bosses and NPCs in the [live Skyblock data](Live-Skyblock-Data): type `jaw` for
-`Lord Jawbus`. It is only a help with spelling, and any other text works too. **Island** completes the same way.
+`Lord Jawbus`. It is only a help with spelling, and any other text works too.
 
 ### Names on Hypixel
 
@@ -73,8 +73,8 @@ name-tagged mob in singleplayer does, is always taken at its word over a marker 
 
 **Range** decides how far away a match still counts. Past it the entity neither glows nor announces itself.
 
-**Island** restricts a rule to one place, as it appears on the scoreboard, for when the same name means something
-different elsewhere. Leave it blank and the rule works everywhere, which is the normal case — unlike a
+**Location** restricts a rule to the islands or areas you choose in the [location picker](Location-Picker), for when the same
+name means something different elsewhere. With **Anywhere** the rule works everywhere, which is the normal case — unlike a
 [region](Regions), whose island is close to mandatory because coordinates repeat and names do not.
 
 The list's **All islands** / **This island** button filters what you are looking at without changing any rule.

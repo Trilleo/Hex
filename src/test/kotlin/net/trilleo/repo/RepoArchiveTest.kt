@@ -95,6 +95,23 @@ class RepoArchiveTest {
         assertFalse(store.load(RepoSource.NEU)!!.outdated)
     }
 
+    @Test
+    fun `new needs of one source don't make the other's copy an old one`(@TempDir dir: Path) {
+        val store = RepoStore(dir)
+        for (source in RepoSource.entries) {
+            Files.write(dir.resolve("${source.name.lowercase()}.zip"), zip(".hex.json" to """{"format": 2, "commit": "abc"}"""))
+        }
+        assertTrue(store.load(RepoSource.SKYHANNI)!!.outdated, "it has no areas yet")
+        assertFalse(store.load(RepoSource.NEU)!!.outdated, "and the large one stays as it is")
+    }
+
+    @Test
+    fun `an island's graph is kept as the names of its areas`() {
+        val graph = """{"1": {"Position": "0:0:0", "Name": "Village", "Tags": ["area"]}}"""
+        val files = RepoArchive.unpack(zip("x/constants/island_graphs/HUB.json" to graph, "x/constants/Warps.json" to "{}").inputStream(), RepoSource.SKYHANNI)
+        assertEquals("""{"areas":["Village"],"small":[]}""", text(files["constants/island_graphs/HUB.json"]))
+    }
+
     // ---- small updates ---------------------------------------------------------------------------------
 
     private fun delta(status: String, vararg files: String): RepoDelta? = RepoDelta.parse(

@@ -13,7 +13,7 @@ import java.util.*
  * of it is what the item looks like, in the few words that takes. Recipes come in one shape per kind upstream, and
  * leave here in one shape for all.
  *
- * [RepoParser] reads what this writes. A change here means raising [RepoArchive.FORMAT].
+ * [RepoParser] reads what this writes. A change here means raising [RepoSource.format].
  */
 internal object SlimItem {
     private const val BOOK = "Enchanted Book"

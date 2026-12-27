@@ -9,6 +9,7 @@ import net.trilleo.highlight.model.Highlight
 import net.trilleo.highlight.model.HighlightMatch
 import net.trilleo.reminder.model.ActionKind
 import net.trilleo.reminder.model.ReminderAction
+import net.trilleo.skyblock.LocationValue
 import net.trilleo.util.Chroma
 import java.util.*
 
@@ -216,7 +217,7 @@ object HighlightConfig {
             seenIds.add(highlight.id)
         }
 
-        highlight.island = highlight.island.trim().lowercase(Locale.ROOT)
+        highlight.island = LocationValue.normalize(highlight.island)
         highlight.name = highlight.name.trim().lowercase(Locale.ROOT)
         if (highlight.name.isBlank()) highlight.name = "highlight"
         // Two rules with one name would make either one unidentifiable in chat and on its label.

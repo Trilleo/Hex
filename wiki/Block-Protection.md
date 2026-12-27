@@ -21,8 +21,8 @@ Block Protection** under Options → Controls → **Hex**.
 | Run `/hexa protect preset <name>`                | The same, from chat — Tab completes the preset names        |
 | Press **Add empty**                              | A blank rule, for when you know which blocks you want       |
 
-A rule made from a block you are looking at starts on the island you are standing on; clear the **Island** field to
-protect the block everywhere. If a rule already has that block, Hex opens that rule instead of making a second one.
+A rule made from a block you are looking at starts on the island you are standing on; set **Location** to
+**Anywhere** to protect the block everywhere. If a rule already has that block, Hex opens that rule instead of making a second one.
 
 The presets are **Crop stems** (melon and pumpkin stems, attached or not), **Farmland**, and **Storage** (chests,
 trapped chests, barrels, ender chests, hoppers).
@@ -32,13 +32,12 @@ trapped chests, barrels, ender chests, hoppers).
 | Setting                | What it does                                                                                 |
 |------------------------|----------------------------------------------------------------------------------------------|
 | **Blocks (n)…**        | Opens the block picker — the same one [Block highlight](Block-Highlight) uses. Search, click to add or remove |
-| **Island**             | The islands the rule works on, separated by commas. Blank means everywhere. Tab completes    |
-| **Only while holding** | Item IDs, separated by commas. The rule only protects while your main hand holds one of them. Blank means whatever you hold |
+| **Location**           | The islands or areas the rule protects in, from the [location picker](Location-Picker)       |
+| **Only while holding** | The rule only protects while your main hand holds one of these items. With none, it protects whatever you hold |
 
-**Only while holding** takes Skyblock item IDs like `MELON_DICER`, and Minecraft IDs like `minecraft:diamond_hoe` for
-vanilla items. The **Add held item** button in the rule editor adds whatever is in your hand, so you never have to type
-an ID; if you do, it completes as you type. Use it to protect stems only while farming with your melon tool and leave
-them breakable otherwise.
+**Only while holding** opens the [item picker](Item-Picker). Choose every copy of an item, one copy of yours, or a Minecraft
+item such as any diamond hoe. The **Add held item** button in the rule editor adds whatever is in your hand. Use it to
+protect stems only while farming with your melon tool and leave them breakable otherwise.
 
 The editor's **Add this block** adds the block under your crosshair to the rule without leaving the screen.
 

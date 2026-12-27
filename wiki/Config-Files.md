@@ -32,6 +32,7 @@ touch these — the [config menu](Configuration) covers everything — but they 
 | `vanilla_keys.json`   | Minecraft's own key bindings, when **MC keys** is on                               | ✅                               |
 | `item_custom.json`    | [Item customizations](Item-Customization)                                          | ❌ per installation              |
 | `colors.json`         | The [colour picker](Colour-Picker)'s recent colours                                | ❌ per installation              |
+| `pickers.json`        | What you chose recently in the [item](Item-Picker) and [location picker](Location-Picker), and the areas you have been to | ❌ per installation              |
 | `update.json`         | [Auto-updater](Updating) settings                                                  | ❌ per installation              |
 | `privacy.json`        | Whether [privacy mode](Privacy-Mode) is on                                         | ❌ per installation              |
 | `repo.json`           | [Live Skyblock data](Live-Skyblock-Data) settings                                  | ❌ per installation              |
@@ -67,7 +68,7 @@ The distinction is **loadout versus installation**:
   profiles should swap all of it.
 - An **installation** property describes *you and your machine*, not a setup. Whether Hex updates itself, which of your
   items you have reskinned, how far into a four-day cookie you are, which commands you personally type, which colours
-  you have reached for lately, and what you have written down are all in this group.
+  and items you have reached for lately, and what you have written down are all in this group.
 
 Swapping those on a profile switch would be actively wrong: it would silently turn the updater off, hand your command
 history and your notes to anyone you shared settings with, and reset a countdown you were relying on. So they stay put.
@@ -83,6 +84,25 @@ The same split decides what **Copy to clipboard** contains: profiled files only.
   are saved.
 - **Unknown fields are ignored**, and missing ones are repaired to sane values, so a file from a slightly different
   version usually loads fine.
+
+## How items and places are written
+
+Settings that hold an item or a place keep it as text, which is useful to know when you edit a file:
+
+| Text                                     | Means                                                             |
+|------------------------------------------|-------------------------------------------------------------------|
+| `HYPERION`                               | Every copy of a Skyblock item, by its ID                          |
+| `AMMONITE;4`, `SHARPNESS;7`              | A pet of one rarity, or a book with one enchantment and level     |
+| `PET`                                    | Every pet                                                         |
+| `uuid:3f2a…\|Heroic Hyperion`            | One single copy. What follows the bar is only there to be read    |
+| `minecraft:diamond_hoe`                  | Anything that is this Minecraft item underneath                   |
+| `dwarven mines`                          | A whole island                                                    |
+| `hub/village`                            | One area of an island                                             |
+| `hub, the end/dragon's nest`             | Any of several places                                             |
+
+Files from before Hex had the [item picker](Item-Picker) and the [location picker](Location-Picker) are still read. They are
+brought into this form by themselves, as are old profiles and settings pasted from the clipboard. `swing_items.json` is the
+one file that changed its shape: its `rules` are now a plain list of `items`.
 
 ## Backing up and moving between machines
 

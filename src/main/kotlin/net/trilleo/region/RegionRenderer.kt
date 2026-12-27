@@ -88,10 +88,8 @@ object RegionRenderer {
         if (focus != null) return listOf(focus)
         if (!previewAll || !RegionConfig.active) return emptyList()
 
-        val island = SkyblockLocation.current
-        return RegionConfig.settings.regions.filter { region ->
-            region.enabled && (region.island.isEmpty() || region.island == island)
-        }
+        val here = SkyblockLocation.here
+        return RegionConfig.settings.regions.filter { it.enabled && it.isOn(here) }
     }
 
     private fun emit(client: Minecraft, region: Region) {

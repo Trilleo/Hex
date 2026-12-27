@@ -8,12 +8,11 @@ import net.minecraft.network.chat.Component
 import net.trilleo.blockhighlight.BlockHighlightCapture
 import net.trilleo.blockhighlight.gui.BlockPickerScreen
 import net.trilleo.blockprotect.BlockProtectConfig
-import net.trilleo.blockprotect.BlockProtectFeature
 import net.trilleo.blockprotect.model.ProtectRule
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfigEntryList
-import net.trilleo.skyblock.IslandList
-import net.trilleo.skyblock.SkyblockNames
+import net.trilleo.skyblock.item.ItemIdentity
+import net.trilleo.skyblock.item.ItemValue
 
 /**
  * Edits one protection rule on a throwaway [ConfigCategory], the pattern
@@ -100,21 +99,12 @@ class ProtectRuleEditScreen(
                 },
             )
         }
-        text(
-            "island",
-            default = "",
-            get = { rule.island },
-            set = { rule.island = IslandList.normalize(it); touch() },
-            suggestions = { SkyblockNames.islands(BlockProtectConfig.settings.rules.map { it.island }) },
-            several = true,
-        )
-        text(
+        location("island", several = true, get = { rule.island }, set = { rule.island = it; touch() })
+        items(
             "held_items",
-            default = "",
-            get = { rule.heldItems.joinToString(", ") },
-            set = { rule.heldItems = ProtectRule.parseHeld(it); touch() },
-            suggestions = SkyblockNames::itemIds,
-            several = true,
+            vanilla = true,
+            get = { rule.heldItems },
+            set = { rule.heldItems = it.toMutableList(); touch() },
         )
     }
 
@@ -128,12 +118,12 @@ class ProtectRuleEditScreen(
         rebuild()
     }
 
-    /** Adds what the main hand holds to the held-item filter: its Skyblock id, else its vanilla id. */
+    /** Adds what the main hand holds to the held-item filter: that kind of item, not just the one copy. */
     private fun addHeld() {
         val stack = minecraft.player?.mainHandItem ?: return
-        val held = BlockProtectFeature.heldIdentity(stack)
-        val value = held.skyblockId ?: held.itemId ?: return
-        if (value in rule.heldItems) return
+        val held = ItemIdentity.of(stack) ?: return
+        val value = ItemValue.of(held, "", single = false, vanilla = true)
+        if (value.isEmpty() || value in rule.heldItems) return
         rule.heldItems.add(value)
         rule.normalizeHeldItems()
         BlockProtectConfig.save()

@@ -87,7 +87,7 @@ internal object RepoFetcher {
         // Where github.com's own download links lead. Asked directly, because on some networks github.com itself is
         // hard to reach when the hosts beside it are not.
         val uri = URI.create("https://codeload.github.com/${source.owner}/${source.repo}/zip/$commit")
-        return get(uri, "*/*") { RepoSnapshot(commit, RepoArchive.unpack(it, source)) }
+        return get(uri, "*/*", Duration.ofMinutes(PATIENCE_MINUTES)) { RepoSnapshot(commit, RepoArchive.unpack(it, source)) }
     }
 
     /** A small answer. Tried twice, so that one dropped connection among many files does not cost the whole archive. */
@@ -104,11 +104,11 @@ internal object RepoFetcher {
         }
     }
 
-    private fun <T> get(uri: URI, accept: String, read: (InputStream) -> T): T {
+    private fun <T> get(uri: URI, accept: String, patience: Duration = Duration.ofSeconds(20), read: (InputStream) -> T): T {
         val request = HttpRequest.newBuilder(uri)
             .header("User-Agent", USER_AGENT)
             .header("Accept", accept)
-            .timeout(Duration.ofSeconds(20))
+            .timeout(patience)
             .GET()
             .build()
         val response = client.send(request, HttpResponse.BodyHandlers.ofInputStream())
@@ -118,8 +118,9 @@ internal object RepoFetcher {
                 403, 429 -> throw RepoLimitedException()
                 else -> throw IOException("HTTP $status from ${uri.host}")
             }
-            // The request's own timeout ends when the answer begins. After this one the body is closed, which a reader
-            // takes for the end of it, so what was read by then must not be mistaken for the whole.
+            // An archive is given longer because from Java 26 on the request's own timeout covers the whole answer. Before
+            // that it ends when the answer begins, so this one closes the body, which a reader takes for the end of it.
+            // What was read by then must not be mistaken for the whole.
             val late = AtomicBoolean()
             CompletableFuture.delayedExecutor(PATIENCE_MINUTES, TimeUnit.MINUTES).execute {
                 late.set(true)

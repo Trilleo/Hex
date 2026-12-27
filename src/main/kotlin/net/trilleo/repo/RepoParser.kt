@@ -40,8 +40,7 @@ object RepoParser {
 
         val sky = part(RepoSource.SKYHANNI, RepoSource.ISLANDS, emptyMap(), ::islandTypes)
         val neu = part(RepoSource.NEU, RepoSource.NEU_ISLANDS, emptyList()) { _, json -> areaNames(json) }
-        // SkyHanni's names are the ones the game shows today; NEU's fill in for any island it has not got.
-        val islands = (sky.values.filterNotNull() + neu).distinctBy { it.mode }
+        val islands = islands(sky, neu, snapshots[RepoSource.SKYHANNI]?.let { areas(it, problems) } ?: emptyMap())
         val nameOf = islands.associate { it.mode to it.name }
 
         var warps = part(RepoSource.SKYHANNI, RepoSource.WARPS, Warps.NONE) { _, json -> warps(json, sky) }
@@ -84,14 +83,42 @@ object RepoParser {
             key to island(island.text("api_name"), island.text("name"))
         }.atLeast(FEWEST_ISLANDS) { it.values.count { island -> island != null } }
 
+    /** SkyHanni's names are the ones the game shows today. NEU's fill in for any island it has not got. */
+    private fun islands(sky: Map<String, LiveIsland?>, neu: List<LiveIsland>, areas: Map<String, List<LiveArea>>): List<LiveIsland> {
+        val others = neu.associateBy { it.mode }
+        val first = sky.mapNotNull { (key, island) ->
+            island?.let { LiveIsland(it.mode, it.name, it.title, it.names + others[it.mode]?.names.orEmpty(), areas[key].orEmpty()) }
+        }
+        return (first + neu).distinctBy { it.mode }
+    }
+
+    /** The areas of every island that has any, by SkyHanni's name for it. Written by [SlimGraph]. */
+    private fun areas(snapshot: RepoSnapshot, problems: MutableList<String>): Map<String, List<LiveArea>> {
+        val found = HashMap<String, List<LiveArea>>()
+        snapshot.files.keys.filter { it.startsWith(RepoSource.GRAPHS) }.sorted().forEach { path ->
+            runCatching {
+                val json = JsonParser.parseString(snapshot.text(path)).asJsonObject
+                fun read(key: String, small: Boolean) = json[key]?.asJsonArray.orEmpty().map { it.asString.trim() }
+                    .filter(AREA::matches).map { LiveArea(it.replaceFirstChar(Char::uppercaseChar), small) }
+
+                val key = path.removePrefix(RepoSource.GRAPHS).removeSuffix(".json")
+                found.merge(PARTS[key] ?: key, read("areas", small = false) + read("small", small = true)) { a, b ->
+                    (a + b).distinctBy { it.name }
+                }
+            }.onFailure { problems += "SkyHanni $path: ${it.message ?: it.javaClass.simpleName}" }
+        }
+        return found
+    }
+
     private fun areaNames(json: JsonObject): List<LiveIsland> =
         json.getAsJsonObject("area_names").entrySet().mapNotNull { (mode, name) -> island(mode, name.asString) }
             .atLeast(FEWEST_ISLANDS) { it.size }
 
     private fun island(mode: String?, name: String?): LiveIsland? {
         if (mode == null || !WORD.matches(mode)) return null
-        val called = TextClean.strip(name.orEmpty()).lowercase(Locale.ROOT)
-        return if (ISLAND.matches(called)) LiveIsland(mode, called) else null
+        val title = TextClean.strip(name.orEmpty())
+        val called = title.lowercase(Locale.ROOT)
+        return if (ISLAND.matches(called)) LiveIsland(mode, called, title) else null
     }
 
     private class Warps(val places: List<LiveWarp>, val names: Set<String>) {
@@ -334,6 +361,12 @@ object RepoParser {
     /** One word of a command, or an id made like one. */
     private val WORD = Regex("[a-z0-9_]{1,32}")
     private val ISLAND = Regex("[a-z][a-z' ]{1,39}")
+
+    /** Free of what separates one place from the next in a config: see [net.trilleo.skyblock.LocationValue]. */
+    private val AREA = Regex("(?=.*\\p{L})[\\p{L}\\p{N} '\"&.()\\-]{2,40}")
+
+    /** Islands that SkyHanni keeps in more than one graph, which are one place to Hypixel. */
+    private val PARTS = mapOf("GLACITE_TUNNELS" to "DWARVEN_MINES")
     private val ITEM_ID = Regex("[A-Z0-9_:;.\\-]{1,80}")
     private val SHARD_ID = Regex("SHARD_[A-Z0-9_]{1,60}")
     private val BLOCK = Regex("minecraft:[a-z0-9_]{1,60}")

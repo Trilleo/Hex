@@ -4,8 +4,7 @@ package net.trilleo.reminder.model
  * One user-defined reminder: what arms it, what has to be true for it to speak up, and what it does.
  *
  * A deliberately plain class rather than a data class, so equality is identity — the editor screens hold rows
- * by reference to delete them, exactly as [net.trilleo.skyblock.item.ItemRule] and
- * [net.trilleo.keybind.Keybind] do. `var`-only with a no-arg constructor because GSON instantiates it
+ * by reference to delete them, exactly as [net.trilleo.keybind.Keybind] does. `var`-only with a no-arg constructor because GSON instantiates it
  * reflectively and never runs Kotlin's defaults.
  *
  * Note that nothing about the reminder's *current* state lives here. Whether it is counting down, and until
@@ -62,7 +61,7 @@ class Reminder {
     /** A short description of what arms this, for the editor list and `/hexa remind list`. */
     fun triggerSummary(): String {
         val kind = trigger.kind.name.lowercase().replace('_', ' ')
-        return if (trigger.usesValue() && trigger.value.isNotEmpty()) "$kind: ${trigger.value}" else kind
+        return if (trigger.usesValue() && trigger.value.isNotEmpty()) "$kind: ${trigger.valueType.describe(trigger.value)}" else kind
     }
 
     /** A copy carrying a fresh [id] and no preset provenance — used when duplicating a reminder. */

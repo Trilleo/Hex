@@ -19,13 +19,14 @@ Every reminder counts down; the trigger decides when the countdown begins.
 |--------------------------------------|---------------------------------------------------------|
 | **Timer**                            | You start it, or it repeats on its own                  |
 | **Chat message**                     | A line of chat matches your pattern                     |
-| **Arriving at** / **Leaving island** | You reach or leave a named island, e.g. `dwarven mines` |
+| **Arriving at** / **Leaving location** | You reach or leave an island or an area of one        |
 | **Entering** / **Leaving a region**  | You cross the boundary of a [region](Regions) you drew  |
 | **Joining a world**                  | You log in                                              |
-| **Holding an item**                  | You put a particular Skyblock item in your main hand    |
+| **Holding an item**                  | You put a particular item in your main hand             |
 
-Islands, item IDs and regions complete as you type, here and in the conditions. Item IDs come from the
-[live Skyblock data](Live-Skyblock-Data).
+Locations are chosen in the [location picker](Location-Picker), and items in the [item picker](Item-Picker), which can also
+single out one copy you own. The conditions use the same pickers. You can choose several, and any of them counts. Going
+from one chosen location straight to another does not start the reminder again.
 
 **Chat message is the powerful one.** It can watch for "your potion has expired" or "this ability is on cooldown for
 30s" and start counting from there — see [Chat patterns](#chat-patterns).
@@ -37,8 +38,8 @@ Islands, item IDs and regions complete as you type, here and in the conditions. 
 - **Repeat** — the reminder starts itself again each time it fires.
 - **Conditions…** — limit where it is allowed to fire, so a reminder that only matters in the Dwarven Mines stays quiet
   everywhere else. Conditions are checked **at the moment it fires**, not when it started, so leaving an island
-  *silences* its reminders rather than losing them. A condition can test a [region](Regions) as well as an island, so a
-  reminder can be limited to one room.
+  *silences* its reminders rather than losing them. A condition can test a [region](Regions) as well as an island or area,
+  so a reminder can be limited to one room.
 
 ### 3. What it does
 

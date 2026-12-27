@@ -18,8 +18,8 @@ Highlights** under Options → Controls → **Hex**.
 | Run `/hexa blocks preset <name>`                  | The same, from chat — Tab completes the preset names        |
 | Press **Add empty**                               | A blank rule, for when you know which blocks you want       |
 
-A rule made from a block you are looking at starts on the island you are standing on; clear the **Island** field to
-make it work everywhere. If a rule already has that block, Hex opens that rule instead of making a second one.
+A rule made from a block you are looking at starts on the island you are standing on; set **Location** to
+**Anywhere** to make it work everywhere. If a rule already has that block, Hex opens that rule instead of making a second one.
 
 ## Choosing blocks
 
@@ -59,7 +59,7 @@ is tied to the preset any more, updates included.
 | **Enabled**                   | Switch the rule on or off; the list's ✔ / ✖ button does the same                    |
 | **Name**                      | How the rule is shown in the list and in chat                                       |
 | **Blocks (n)…**               | Opens the block picker                                                              |
-| **Island**                    | The islands the rule works on, separated by commas. Blank = everywhere. Tab completes |
+| **Location**                  | The islands or areas the rule works in, from the [location picker](Location-Picker) |
 | **Outline colour**            | The box colour, or Chroma for one that flows through the rainbow                    |
 | **Range**                     | How far away a block is still outlined, 8 to 192 blocks                             |
 | **See through walls (X-ray)** | Off by default — see below                                                          |

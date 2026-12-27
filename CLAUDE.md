@@ -17,7 +17,7 @@ Before finishing any task that changes the mod, do all of the following:
       item IDs, numbers, symbols like `✎`.
     - Keep `%s` and `%d` placeholders, their count and their order identical across files.
     - Leave untranslated only what is genuinely not language: the mod name, item IDs (`HYPERION`), key names (`Tab`),
-      and text matched against Hypixel's English scoreboard (`private island`, `dwarven mines`).
+      and Hypixel's own names for islands, areas and items (`Dwarven Mines`), which only exist in English.
     - See [docs/TRANSLATIONS.md](docs/TRANSLATIONS.md) for the full rules and the parity check.
 
 2. **Update the changelog** — add an entry for the change under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md).
@@ -83,6 +83,17 @@ Before finishing any task that changes the mod, do all of the following:
       a parallel "sequence" field beside a sound one.
     - Pass `optional = true` only where a blank value genuinely survives the owning model's normalizer.
       `ReminderAction.normalize` rewrites a blank sound back to its default, so `optional = false` there.
+- **Every item and every place goes through the universal pickers.** A feature asks for an item with
+  `ConfigCategory.Builder.item(...)` or `.items(...)`, and for an island or area with `.location(...)`, and gets the whole
+  picker — every Skyblock item, the copies the player owns, every island and its areas, search and recent choices — for
+  free. Never hand-roll an ID or island text field, or a second list of items or islands. See
+  [wiki/Item-Picker.md](wiki/Item-Picker.md) and [wiki/Location-Picker.md](wiki/Location-Picker.md).
+    - **Both are a value, not a field.** One string says which item or place, one copy or one area included — see
+      `net.trilleo.skyblock.item.ItemValue` and `net.trilleo.skyblock.LocationValue`. Never add a "UUID" or "area" field
+      beside one.
+    - Compare with `ItemValue.matches` and `LocationValue.allows`, never with `==`: Hypixel renames islands, and
+      `net.trilleo.skyblock.Islands` knows which names mean the same one. Pass what a config loads through `normalize`.
+    - Pass `scope = ItemScope.KINDS` where the setting is not compared with an actual item, such as an icon.
 - **Every network request goes through `net.trilleo.privacy.HexNet`.** Privacy mode (`PrivacySettings.offline`)
   promises the player that Hex contacts no external service, and `HexNet` is the one place that keeps that promise.
   A feature that talks to the internet gets its client from `HexNet.client { … }` — never `HttpClient.newBuilder()`,

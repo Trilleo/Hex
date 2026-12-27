@@ -18,6 +18,9 @@ Pick a key you never press in a chest.
 **The other way.** Open the **Item Customization** tab of `/hexa config` → **Customized items…** → **Add held item**.
 `/hexa item list` opens the same screen.
 
+**From anywhere.** **Choose an item…** on that screen opens the [item picker](Item-Picker) with every unique item Hex knows you
+own, so you can customize one without going to get it.
+
 ## The editor
 
 It shows the item **before and after side by side**, with its live name underneath, and offers:

@@ -37,11 +37,12 @@ A profile can activate by itself when you arrive somewhere. Open **✎** on the 
 
 - **A server** — matches the address you connected to. `hypixel.net` also matches `mc.hypixel.net`.
 - **Singleplayer** — any single-player world.
-- **A Skyblock island** — matches the island you are on, e.g. `private island` or `hub`.
+- **A Skyblock island** — matches while you are on any of the islands you choose in the
+  [location picker](Location-Picker).
 
-Hex asks Hypixel which island you are on rather than reading the scoreboard, so an island rule names the **whole
-island** (`hub`), not the smaller area you happen to be standing in (`village`). It resolves a moment after you join, so
-a switch lands a beat after the world loads.
+Hex asks Hypixel which island you are on rather than reading the scoreboard, so a profile is for **whole islands**, not for
+the smaller area you happen to be standing in. It resolves a moment after you join, so a switch lands a beat after the world
+loads.
 
 Three things shape how this behaves:
 
@@ -49,8 +50,6 @@ Three things shape how this behaves:
 - **A manual switch turns auto-switching off** until you disconnect, so it never overrides a deliberate choice.
 - **Unsaved changes block it entirely.** You get a message instead of a switch — losing an unsaved setup to a warp would
   be worse than not switching.
-
-Island names are typed in **English**, because they are compared to what Hypixel reports. See [Languages](Languages).
 
 ## Minecraft's key bindings
 

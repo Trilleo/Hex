@@ -1,6 +1,6 @@
 package net.trilleo.blockhighlight.model
 
-import net.trilleo.skyblock.IslandList
+import net.trilleo.skyblock.LocationValue
 import java.util.*
 
 /**
@@ -28,7 +28,7 @@ class BlockRule {
      */
     var blocks: MutableList<String> = mutableListOf()
 
-    /** The Skyblock islands this rule applies on, or `""` for "anywhere". See [IslandList]. */
+    /** Where this rule applies: islands, areas of them, or `""` for anywhere. See [LocationValue]. */
     var island: String = ""
 
     /** `"#RRGGBB"`, `"chroma"`, or `""` for the tab's default. See [net.trilleo.color.ColorValue]. */
@@ -53,7 +53,7 @@ class BlockRule {
             1 -> blocks[0].removePrefix("minecraft:")
             else -> "${blocks.size} blocks"
         }
-        val where = island.ifBlank { "any island" }
+        val where = LocationValue.phrase(island)
         val xray = if (seeThrough) " — x-ray" else ""
         return String.format(Locale.ROOT, "%s — %s — %.0fm%s", what, where, maxDistance, xray)
     }

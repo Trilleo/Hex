@@ -8,10 +8,18 @@ import net.minecraft.client.gui.components.*
 import net.minecraft.client.gui.narration.NarratableEntry
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
+import net.minecraft.world.item.ItemStack
 import net.trilleo.color.ColorValue
 import net.trilleo.color.gui.ColorPickerScreen
 import net.trilleo.config.*
 import net.trilleo.keybind.KeybindFormat
+import net.trilleo.picker.gui.ItemIcons
+import net.trilleo.picker.gui.ItemPickerScreen
+import net.trilleo.picker.gui.LocationPickerScreen
+import net.trilleo.repo.SkyblockData
+import net.trilleo.repo.SkyblockRepo
+import net.trilleo.skyblock.LocationValue
+import net.trilleo.skyblock.item.ItemValue
 import net.trilleo.sound.SoundPlayer
 import net.trilleo.sound.SoundValue
 import net.trilleo.sound.gui.SoundPickerScreen
@@ -198,6 +206,8 @@ class ConfigEntryList(
         is TextEntry -> TextRow(entry)
         is ColorEntry -> ColorRow(entry, screen)
         is SoundEntry -> SoundRow(entry, screen)
+        is ItemEntry -> ItemRow(entry, screen)
+        is LocationEntry -> LocationRow(entry, screen)
         is KeybindEntry -> KeybindRow(entry)
     }
 
@@ -781,6 +791,93 @@ class ConfigEntryList(
         }
     }
 
+    /** An item setting: what is chosen as an icon and a button, which opens [ItemPickerScreen]. */
+    private class ItemRow(private val entry: ItemEntry, private val screen: Screen) : ResettableRow(
+        entry.label,
+        entry.tooltip,
+        isDefault = { entry.get() == entry.default },
+        onReset = { entry.set(entry.default) },
+    ) {
+        private val choose: Button = Button.builder(Component.empty()) { open() }
+            .bounds(0, 0, CONTROL_WIDTH - ICON - GAP, WIDGET_HEIGHT).build()
+
+        override val widgets: List<AbstractWidget> = listOf(choose, resetButton)
+
+        /** What the icon and the button are about, since neither is quick enough to work out for every frame. */
+        private var shown: List<String>? = null
+        private var data: SkyblockData? = null
+        private var icon: ItemStack = ItemStack.EMPTY
+
+        private fun open() {
+            Minecraft.getInstance().gui.setScreen(
+                ItemPickerScreen(screen, entry.label, entry.get(), entry.several, entry.optional, entry.scope, entry.vanilla, entry.set),
+            )
+        }
+
+        private fun update() {
+            val values = entry.get()
+            if (values == shown && data === SkyblockRepo.data) return
+            shown = values.toList()
+            data = SkyblockRepo.data
+            icon = values.firstOrNull()?.let(ItemIcons::of) ?: ItemStack.EMPTY
+            choose.message = if (values.isEmpty() && !entry.optional) Component.translatable("hex.picker.choose") else ItemValue.describe(values)
+            choose.setTooltip(Tooltip.create(listing(entry.tooltip, values.map(ItemValue::name))))
+        }
+
+        override fun layout(extractor: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+            update()
+            if (!icon.isEmpty) extractor.item(icon, controlX() + 1, contentYMiddle - ICON / 2)
+            place(choose, controlX() + ICON + GAP, CONTROL_WIDTH - ICON - GAP)
+            draw(choose, extractor, mouseX, mouseY, delta)
+            drawReset(extractor, mouseX, mouseY, delta)
+        }
+
+        private companion object {
+            const val ICON = 16
+        }
+    }
+
+    /** A location setting: a button that says what is chosen and opens [LocationPickerScreen]. */
+    private class LocationRow(private val entry: LocationEntry, private val screen: Screen) : ResettableRow(
+        entry.label,
+        entry.tooltip,
+        isDefault = { entry.get() == entry.default },
+        onReset = { entry.set(entry.default) },
+    ) {
+        private val choose: Button = Button.builder(Component.empty()) { open() }
+            .bounds(0, 0, CONTROL_WIDTH, WIDGET_HEIGHT).build()
+
+        override val widgets: List<AbstractWidget> = listOf(choose, resetButton)
+
+        private var shown: String? = null
+        private var data: SkyblockData? = null
+
+        private fun open() {
+            Minecraft.getInstance().gui.setScreen(
+                LocationPickerScreen(screen, entry.label, entry.get(), entry.several, entry.optional, entry.areas, entry.set),
+            )
+        }
+
+        private fun update() {
+            val value = entry.get()
+            if (value == shown && data === SkyblockRepo.data) return
+            shown = value
+            data = SkyblockRepo.data
+            // Where nowhere in particular is not an answer, an empty setting is one that still has to be made.
+            choose.message = if (value.isEmpty() && !entry.optional) Component.translatable("hex.picker.choose") else LocationValue.describe(value)
+            choose.setTooltip(
+                Tooltip.create(listing(entry.tooltip, LocationValue.entries(value).map { Component.literal(LocationValue.title(it)) })),
+            )
+        }
+
+        override fun layout(extractor: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+            update()
+            place(choose, controlX(), CONTROL_WIDTH)
+            draw(choose, extractor, mouseX, mouseY, delta)
+            drawReset(extractor, mouseX, mouseY, delta)
+        }
+    }
+
     /**
      * Captures a key combination in place: click to arm, then the next key press is taken, with Escape
      * cancelling. Modifiers held at the time are recorded alongside the key.
@@ -867,6 +964,23 @@ class ConfigEntryList(
         private const val POPUP_SELECTED = 0xFF3A5A8A.toInt()
         private const val POPUP_TEXT = 0xFFB0B0B0.toInt()
         private const val POPUP_SELECTED_TEXT = 0xFFFFFFFF.toInt()
+
+        /** How many of the things chosen a tooltip names before it stops. */
+        private const val MOST_LISTED = 12
+
+        /** [tooltip] with what is chosen below it, since a button has room for one thing at most. */
+        private fun listing(tooltip: Component?, chosen: List<Component>): Component {
+            val text = Component.empty()
+            tooltip?.let { text.append(it) }
+            if (chosen.isEmpty()) return text
+            if (tooltip != null) text.append("\n\n")
+            chosen.take(MOST_LISTED).forEachIndexed { i, name ->
+                if (i > 0) text.append("\n")
+                text.append(Component.literal("• ").append(name).withStyle(ChatFormatting.GRAY))
+            }
+            if (chosen.size > MOST_LISTED) text.append("\n").append(Component.literal("…").withStyle(ChatFormatting.GRAY))
+            return text
+        }
 
         /** Whether an entry matches a search query, tested against its label and tooltip. */
         fun matches(entry: ConfigEntry, query: String): Boolean {

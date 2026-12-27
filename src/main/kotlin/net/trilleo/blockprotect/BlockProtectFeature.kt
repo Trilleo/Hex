@@ -10,24 +10,21 @@ import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
-import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.player.Player
-import net.minecraft.world.item.ItemStack
 import net.trilleo.Hex
 import net.trilleo.blockhighlight.BlockHighlightCapture
 import net.trilleo.blockhighlight.BlockIds
 import net.trilleo.blockprotect.gui.ProtectPresetsScreen
 import net.trilleo.blockprotect.gui.ProtectRuleEditScreen
 import net.trilleo.blockprotect.gui.ProtectRulesScreen
-import net.trilleo.blockprotect.model.HeldIdentity
 import net.trilleo.blockprotect.model.ProtectRule
 import net.trilleo.command.Commands
 import net.trilleo.config.ConfigCategory
 import net.trilleo.feature.Feature
 import net.trilleo.skyblock.SkyblockLocation
-import net.trilleo.skyblock.item.SkyblockItem
+import net.trilleo.skyblock.item.ItemIdentity
 import net.trilleo.sound.SoundPlayer
 import net.trilleo.sound.SoundSlot
 import net.trilleo.util.Notify
@@ -94,19 +91,10 @@ object BlockProtectFeature : Feature {
 
         val blockId = BlockIds.idOf(state.block)
         // Reading the Skyblock id copies the item's tag, so only pay for it when some rule asks what is held.
-        val held = if (settings.rules.any { it.enabled && it.heldItems.isNotEmpty() }) {
-            heldIdentity(player.mainHandItem)
-        } else {
-            HeldIdentity.EMPTY
-        }
-        val verdict = decision.decide(blockId, settings.rules, SkyblockLocation.current, held, settings.lockOn)
+        val asked = settings.rules.any { it.enabled && it.heldItems.isNotEmpty() }
+        val held = if (asked) ItemIdentity.of(player.mainHandItem) else null
+        val verdict = decision.decide(blockId, settings.rules, SkyblockLocation.here, held, settings.lockOn)
         return verdict != ProtectDecision.Verdict.ALLOW
-    }
-
-    /** What [stack] is, by Skyblock id and by vanilla item id. */
-    fun heldIdentity(stack: ItemStack): HeldIdentity {
-        if (stack.isEmpty) return HeldIdentity.EMPTY
-        return HeldIdentity(SkyblockItem.idOf(stack), BuiltInRegistries.ITEM.getKey(stack.item).toString())
     }
 
     // ---- capture -----------------------------------------------------------------------------------------

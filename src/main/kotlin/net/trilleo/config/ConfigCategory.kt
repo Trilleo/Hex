@@ -1,6 +1,8 @@
 package net.trilleo.config
 
 import net.minecraft.client.gui.screens.Screen
+import net.trilleo.picker.ItemScope
+import net.trilleo.skyblock.item.ItemValue
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import java.util.*
@@ -249,6 +251,71 @@ class ConfigCategory(
                 getVolume ?: { 1.0 },
                 setVolume ?: {},
             )
+        }
+
+        /**
+         * Add an item row: the item's icon, and a button that opens the mod's item picker.
+         *
+         * This and [items] are the only ways a feature should ask for an item. Everything the picker offers (every
+         * Skyblock item, the copies the player owns, search, what was chosen lately) comes with the row. Compare what it
+         * stores with [net.trilleo.skyblock.item.ItemValue.matches], and put what is read from a file through its
+         * `normalize`.
+         *
+         * @param scope whether one single copy can be chosen as well as a kind of item. Only for a setting that is
+         *   compared with an actual item, which has a uuid to compare.
+         * @param vanilla whether plain Minecraft items can be chosen as well.
+         * @param optional an empty value means "no item in particular", which the picker offers as **None**.
+         */
+        fun item(
+            key: String,
+            default: String = "",
+            scope: ItemScope = ItemScope.KINDS_AND_COPIES,
+            vanilla: Boolean = false,
+            optional: Boolean = default.isBlank(),
+            get: () -> String,
+            set: (String) -> Unit,
+        ) {
+            entries += ItemEntry(
+                label(key), tooltip(key), ItemValue.entries(default), several = false, optional, scope, vanilla,
+                { ItemValue.entries(get()) }, { set(it.firstOrNull().orEmpty()) },
+            )
+        }
+
+        /** Add a row for any number of items. See [item]. */
+        fun items(
+            key: String,
+            default: List<String> = emptyList(),
+            scope: ItemScope = ItemScope.KINDS_AND_COPIES,
+            vanilla: Boolean = false,
+            optional: Boolean = true,
+            get: () -> List<String>,
+            set: (List<String>) -> Unit,
+        ) {
+            entries += ItemEntry(label(key), tooltip(key), default, several = true, optional, scope, vanilla, get, set)
+        }
+
+        /**
+         * Add a location row: a button that opens the mod's location picker.
+         *
+         * This is the only way a feature should ask for a place. Every island and area comes with the row, under the
+         * names they have today. Compare what it stores with [net.trilleo.skyblock.LocationValue.allows], never with
+         * `==`: an island can be renamed.
+         *
+         * @param several this setting takes any number of places. What it stores is then a list with commas in between.
+         * @param areas single areas can be chosen as well as whole islands. Pass false for a setting that is about the
+         *   island as such, like the one a set of coordinates is on.
+         * @param optional an empty value means "anywhere", which the picker offers by that name.
+         */
+        fun location(
+            key: String,
+            default: String = "",
+            several: Boolean = false,
+            areas: Boolean = true,
+            optional: Boolean = default.isBlank(),
+            get: () -> String,
+            set: (String) -> Unit,
+        ) {
+            entries += LocationEntry(label(key), tooltip(key), default, several, areas, optional, get, set)
         }
 
         /** Add a key-combination capture row. */

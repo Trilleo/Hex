@@ -16,7 +16,6 @@ import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfigEntryList
 import net.trilleo.reminder.model.ActionKind
 import net.trilleo.reminder.model.ReminderAction
-import net.trilleo.skyblock.SkyblockNames
 import net.trilleo.title.gui.TitleEditScreen
 import java.util.*
 
@@ -148,14 +147,7 @@ class ChatHighlightEditScreen(
             get = { rule.channel },
             set = { rule.channel = it; touch() },
         )
-        text(
-            "islands",
-            default = "",
-            get = { rule.islands },
-            set = { rule.islands = ChatHighlight.normalizeIslands(it); touch() },
-            suggestions = { SkyblockNames.islands(ChatHighlightConfig.settings.highlights.map { it.islands }) },
-            several = true,
-        )
+        location("islands", several = true, get = { rule.islands }, set = { rule.islands = it; touch() })
 
         // ---- how it looks --------------------------------------------------------------------------------
 

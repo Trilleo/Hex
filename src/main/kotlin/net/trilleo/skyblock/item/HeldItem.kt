@@ -39,6 +39,11 @@ object HeldItem {
     var uuid: String? = null
         private set
 
+    /** Everything the held item can be recognised by, for comparing with an [ItemValue]. Null when the hand is empty. */
+    @Volatile
+    var identity: ItemIdentity? = null
+        private set
+
     /** Whether the main hand holds anything at all — distinct from "holds something Skyblock knows". */
     @Volatile
     var present: Boolean = false
@@ -76,20 +81,16 @@ object HeldItem {
         cachedStack = null
         id = null
         uuid = null
+        identity = null
         present = false
     }
 
     private fun read(stack: ItemStack) {
         cachedStack = stack
         present = !stack.isEmpty
-        val extra = SkyblockItem.attributes(stack)
-        if (extra == null) {
-            id = null
-            uuid = null
-            return
-        }
-        // One copy of the tag, both fields off it — see SkyblockItem's note on cost.
-        id = SkyblockItem.idIn(extra)
-        uuid = SkyblockItem.uuidIn(extra)
+        val found = ItemIdentity.of(stack)
+        identity = found
+        id = found?.id
+        uuid = found?.uuid
     }
 }

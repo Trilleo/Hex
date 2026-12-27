@@ -9,6 +9,7 @@ import net.trilleo.blockhighlight.BlockHighlightFeature
 import net.trilleo.blockhighlight.BlockPresets
 import net.trilleo.config.ConfigCategory
 import net.trilleo.config.gui.ConfigEntryList
+import net.trilleo.skyblock.LocationValue
 import java.util.*
 
 /**
@@ -39,7 +40,7 @@ class BlockPresetsScreen(private val parent: Screen?) :
                     // A rule named like the preset means it was added already; it can still be added again,
                     // and gets a numbered name, but the mark stops it happening by accident.
                     val added = BlockHighlightConfig.byName(preset.title.string.lowercase(Locale.ROOT)) != null
-                    val where = preset.island.ifBlank { "—" }
+                    val where = LocationValue.entries(preset.island).joinToString(", ") { LocationValue.title(it) }.ifEmpty { "—" }
                     val label = Component.empty()
                         .append(if (added) Component.literal("✔ ") else Component.empty())
                         .append(preset.title)

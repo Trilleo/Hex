@@ -15,7 +15,7 @@ Hex runs entirely on your client — it never needs to be installed on a server.
   clipboard.
 - **Keybind shortcuts** — bind a key combo to a delayed sequence of commands or chat messages.
 - **Command rings** — hold a key, flick the mouse towards a slice of a ring around your crosshair, and let go to run
-  its commands; slices can open sub-rings and appear only on chosen islands.
+  its commands; slices can open sub-rings and appear only in chosen places.
 - **Control switch shortcuts** — cycle one of Minecraft's own controls between two or more keys in-game.
 - **Attack mode switch** — a keybind that flips Minecraft's Attack/Destroy between hold and toggle in-game.
 - **Freecam** — detach the camera and fly it around while your character stays put.
@@ -23,12 +23,15 @@ Hex runs entirely on your client — it never needs to be installed on a server.
 - **Sticky angles** — while that key is held, the view settles exactly onto round angles it comes near, plus any of your
   own.
 - **Hand display** — reposition and restyle your held item in first person, cosmetically.
-- **Per-item swing** — hide the swing animation only while holding chosen Skyblock items, by ID or UUID.
+- **Per-item swing** — hide the swing animation only while holding chosen Skyblock items, or one single copy.
 - **Item customization** — rename, recolour, reskin or de-glint one specific Skyblock item, on your client only.
 - **Colour picker** — one picker for every colour in the mod: a hue/shade field, hex and RGB entry, Minecraft's sixteen
   colours, presets, and the colours you picked recently shared across every feature.
 - **Sound picker** — one picker for every sound in the mod: browse or search every sound the game has, hear any of
   them before you keep it, and set pitch and volume where you can hear them.
+- **Item picker** — one picker for every item in the mod: search all of Skyblock's items by name, ID or initials, or
+  single out one copy you own.
+- **Location picker** — one picker for every place in the mod: all of Skyblock's islands and the areas on them.
 - **Sound sequences** — build a sound out of several of the game's own, with an order and a delay, on a multitrack
   timeline with a beat grid and note-block notes. Usable anywhere a single sound is.
 - **Chroma text** — flowing rainbow colour, chosen like any other colour: item names, chat highlights, entity glows,

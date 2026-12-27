@@ -150,6 +150,8 @@ object SkyblockRepo {
                 "Skyblock data loaded: {} items, {} warps, {} islands", fresh.items.size, fresh.warpNames.size, fresh.islands.size,
             )
         }
+        // Before anyone sees it, so that no screen ever has to wait for this.
+        LiveItemStacks.prepare(fresh.items.all)
         data = fresh
         val installs = listeners.mapNotNull { prepare ->
             runCatching { prepare(fresh) }.onFailure { LOGGER.error("A feature could not use the new data", it) }.getOrNull()

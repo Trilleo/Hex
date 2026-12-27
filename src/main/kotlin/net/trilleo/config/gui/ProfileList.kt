@@ -13,6 +13,7 @@ import net.trilleo.config.AutoSwitchKind
 import net.trilleo.config.ConfigProfiles
 import net.trilleo.config.ProfileDirtyTracker
 import net.trilleo.config.ProfileEntry
+import net.trilleo.skyblock.LocationValue
 import java.util.concurrent.TimeUnit
 
 /**
@@ -132,7 +133,7 @@ class ProfileList(
                 parts += when (rule.kind) {
                     AutoSwitchKind.SINGLEPLAYER -> "auto: singleplayer"
                     AutoSwitchKind.SERVER -> "auto: ${rule.pattern}"
-                    AutoSwitchKind.SKYBLOCK_ISLAND -> "auto: ${rule.pattern}"
+                    AutoSwitchKind.SKYBLOCK_ISLAND -> "auto: ${LocationValue.phrase(rule.pattern)}"
                 }
             }
             return Component.literal(parts.joinToString(" · "))

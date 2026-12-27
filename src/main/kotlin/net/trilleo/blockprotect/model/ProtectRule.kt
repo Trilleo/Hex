@@ -1,6 +1,9 @@
 package net.trilleo.blockprotect.model
 
-import net.trilleo.skyblock.IslandList
+import net.trilleo.skyblock.Here
+import net.trilleo.skyblock.LocationValue
+import net.trilleo.skyblock.item.ItemIdentity
+import net.trilleo.skyblock.item.ItemValue
 import java.util.*
 
 /**
@@ -21,23 +24,20 @@ class ProtectRule {
     /** The protected block ids, e.g. `minecraft:melon_stem`, lowercased, de-duplicated and sorted. */
     var blocks: MutableList<String> = mutableListOf()
 
-    /** The Skyblock islands this rule applies on, or `""` for "anywhere". See [IslandList]. */
+    /** Where this rule applies: islands, areas of them, or `""` for anywhere. See [LocationValue]. */
     var island: String = ""
 
     /**
-     * The rule only protects while the main hand holds one of these, or always when empty.
-     *
-     * An entry with a `:` is a vanilla item id (`minecraft:diamond_hoe`), lowercased; anything else is a Skyblock
-     * item id (`MELON_DICER`), uppercased — so matching is a plain `==` against what [HeldIdentity] reads.
+     * The rule only protects while the main hand holds one of these, or always when empty. Every form of
+     * [ItemValue] is understood, so this can be a kind of item, one single copy, or a plain Minecraft item.
      */
     var heldItems: MutableList<String> = mutableListOf()
 
-    /** Whether this rule protects block [blockId] on [island] while the hand holds [held]. */
-    fun protects(blockId: String, island: String?, held: HeldIdentity): Boolean {
+    /** Whether this rule protects block [blockId] at [here] while the hand holds [held], null for an empty one. */
+    fun protects(blockId: String, here: Here, held: ItemIdentity?): Boolean {
         if (!enabled || blockId !in blocks) return false
-        if (!IslandList.allows(this.island, island)) return false
-        if (heldItems.isEmpty()) return true
-        return heldItems.any { it == held.skyblockId || it == held.itemId }
+        if (!LocationValue.allows(island, here)) return false
+        return heldItems.isEmpty() || ItemValue.matchesAny(heldItems, held)
     }
 
     /** A short description of what this rule covers, for the list screen and `/hexa protect list`. */
@@ -47,13 +47,8 @@ class ProtectRule {
             1 -> blocks[0].removePrefix("minecraft:")
             else -> "${blocks.size} blocks"
         }
-        val where = island.ifBlank { "any island" }
-        val holding = when (heldItems.size) {
-            0 -> ""
-            1 -> " — holding ${heldItems[0].removePrefix("minecraft:")}"
-            else -> " — holding ${heldItems.size} items"
-        }
-        return "$what — $where$holding"
+        val holding = if (heldItems.isEmpty()) "" else " — holding ${ItemValue.describe(heldItems).string}"
+        return "$what — ${LocationValue.phrase(island)}$holding"
     }
 
     /** Folds, de-duplicates and sorts [blocks]. Called whenever the list changes. */
@@ -67,34 +62,8 @@ class ProtectRule {
             .toMutableList()
     }
 
-    /** Folds [heldItems] to the case each kind matches in, and drops blanks and duplicates. */
+    /** Puts [heldItems] in the form [ItemValue] compares, without blanks and duplicates. */
     fun normalizeHeldItems() {
-        heldItems = heldItems.asSequence()
-            .map(::normalizeHeld)
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .toMutableList()
-    }
-
-    companion object {
-        /** One held-item entry folded to its matching case: vanilla ids lower, Skyblock ids upper. */
-        fun normalizeHeld(raw: String): String {
-            val value = raw.trim()
-            return if (':' in value) value.lowercase(Locale.ROOT) else value.uppercase(Locale.ROOT)
-        }
-
-        /** A comma- or space-separated list as the editor's text field holds it, folded. */
-        fun parseHeld(text: String): MutableList<String> =
-            text.split(',', ' ').map(::normalizeHeld).filter { it.isNotEmpty() }.distinct().toMutableList()
-    }
-}
-
-/**
- * What the main hand holds, in both the ways a [ProtectRule] can name it: the Skyblock item id (`MELON_DICER`)
- * when it has one, and the vanilla item id (`minecraft:diamond_hoe`) always — empty for an empty hand.
- */
-data class HeldIdentity(val skyblockId: String?, val itemId: String?) {
-    companion object {
-        val EMPTY = HeldIdentity(null, null)
+        heldItems = ItemValue.clean(heldItems).toMutableList()
     }
 }

@@ -1,6 +1,7 @@
 package net.trilleo.highlight.model
 
 import net.trilleo.reminder.model.ReminderAction
+import net.trilleo.skyblock.LocationValue
 import java.util.*
 
 /**
@@ -30,7 +31,7 @@ enum class HighlightMatch {
  * itself.
  *
  * **The payload is one generic [value] rather than a field per kind**, the idiom
- * [net.trilleo.skyblock.item.ItemRule] established: a third way to match later is an appended [HighlightMatch]
+ * the reminders' triggers share: a third way to match later is an appended [HighlightMatch]
  * constant and one branch in [matches], with no file migration, and an older build reading a newer file sees an
  * unknown kind, normalizes it, and carries on.
  *
@@ -66,7 +67,7 @@ class Highlight {
     var value: String = ""
 
     /**
-     * The Skyblock island this rule applies on, lowercased, or `""` for "anywhere".
+     * Where this rule applies: islands, areas of them, or `""` for anywhere. See [LocationValue].
      *
      * Optional here in a way it is not for a region — a mob name means the same thing wherever it appears — but
      * worth having, because the same fragment can name two unrelated mobs on two islands, and a rule scoped to
@@ -137,7 +138,7 @@ class Highlight {
             HighlightMatch.NAME_CONTAINS -> "name contains \"$value\""
             HighlightMatch.ENTITY_TYPE -> value
         }
-        val where = island.ifBlank { "any island" }
+        val where = LocationValue.phrase(island)
         // Locale.ROOT so the numbers read the same whatever language the client is in, as everywhere else this
         // mod formats one.
         return String.format(Locale.ROOT, "%s — %s — %.0fm", what, where, maxDistance)

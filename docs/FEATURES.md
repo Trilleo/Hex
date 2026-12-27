@@ -108,6 +108,49 @@ If a setting names a sound this client does not have, or a sequence that has sin
 underneath and the mod falls back to a plain click rather than going silent — a missed alert is a worse failure than a
 wrong one.
 
+## Item picker
+
+Every item in Hex is chosen the same way. A setting that holds an item shows its icon and a button with its name. Click it
+and the item picker opens, with every item in Skyblock.
+
+- **Search** by name, ID or initials such as `aotv`, with the words in any order. Small typos are forgiven.
+- **Your own items come first**, and are also found by what they are called, such as `heroic`.
+- **Choose one copy.** Items you own say **2 of yours ▶**. Click that to see each of them, with its upgrades and where it is,
+  and choose the one you mean. The setting is then about that copy only, by its UUID, and stays so when you reforge or
+  upgrade it. Only items that don't stack have a UUID.
+- **Filters** on the left: what you chose recently, your items, weapons, tools, armor, accessories, pets, books, and
+  Minecraft's own items in settings that take them.
+- **Held item** chooses what is in your main hand: that copy, or every copy of it with **Shift**.
+- **An item that isn't listed** can be chosen by typing its ID and pressing **Use "…"**. `PET` or `ENCHANTED_BOOK` stand for all
+  of them.
+
+The arrow keys go through the list while you type, **Enter** chooses, **→** shows your copies, and **Ctrl+Enter** is the same as
+**Done**. **Cancel** or Escape leaves the setting as it was.
+
+The items come from the [live Skyblock data](#live-skyblock-data), and what you own from the [item finder](#item-finder). With
+the item finder off, only what you carry is known.
+
+It is used by [per-item swing](#per-item-swing), [reminders](#reminders), [block protection](#block-protection), [item
+customization](#item-customization), and for the icons in the [notebook](#notebook) and on [command rings](#command-rings).
+
+## Location picker
+
+Every place in Hex is chosen the same way, too. The location picker has all of Skyblock's islands and the areas on them.
+
+- **An island** is the whole place, such as the Hub. **29 areas ▶** shows its areas, such as the Village, to choose one of those
+  instead. [Regions](#regions) and [profiles](#switching-automatically) take whole islands only.
+- **Several places** can be chosen in every setting but a region's island. The setting then applies in any of them.
+- **Anywhere** makes the setting apply everywhere.
+- **Where I am** chooses the island you are on, or only the area you are in with **Shift**.
+- **Search** finds islands and areas together, and islands by the names they used to have.
+
+When Hypixel renames an island, your settings go on working. One made for Galatea applies in the Moonglade Marsh.
+
+The list comes from the [live Skyblock data](#live-skyblock-data). Without it Hex knows every island and the areas you have
+been to. For any other place, type its name as your scoreboard has it and press **Use "…"**, with `hub/village` for one area.
+
+Areas are read from the scoreboard, so a setting for one takes effect a moment after you walk in.
+
 ## Sound sequences
 
 A sequence is a sound made of several of the game's sounds, with an order and a delay: four insistent notes, a rising
@@ -211,9 +254,8 @@ A profile can activate by itself when you arrive somewhere. Open **✎** on the 
 
 - **a server** — matches the address you connected to. `hypixel.net` also matches `mc.hypixel.net`.
 - **singleplayer** — any single-player world.
-- **a Skyblock island** — matches the island you are on, e.g. `private island` or `hub`. Hex asks Hypixel which island
-  it is, so this names the whole island rather than the smaller area you are standing in (`village` on the Hub), and
-  resolves a moment after joining.
+- **a Skyblock island** — matches while you are on one of the islands you choose in the
+  [location picker](#location-picker). Hex asks Hypixel which island it is, so it resolves a moment after joining.
 
 If two profiles claim the same place, the one higher in the list wins. Switching to a profile by hand turns
 auto-switching off until you disconnect, so it never overrides a deliberate choice. It is also skipped entirely while
@@ -259,8 +301,8 @@ motion moves a pointer out from the centre, and the direction it goes picks the 
 - A slice runs a sequence of commands or chat lines with per-step delays (the Keybind shortcuts editor), or opens
   another ring in place, like a folder — rest the pointer on it, and on **Back** to return. A ring with no key can be
   reached only this way.
-- Each slice can have a label, an item icon, its own colour, and a list of islands it is limited to; elsewhere it is
-  hidden.
+- Each slice can have a label, an icon from the [item picker](#item-picker), its own colour, and the
+  [locations](#location-picker) it is limited to; elsewhere it is hidden.
 - A quick tap of the key without moving the mouse repeats the last slice chosen on that ring, without showing it.
 - The tab sets the size, the background and highlight colours (chroma works), labels, tap to repeat, the sub-ring
   delay, and the hover and run sounds.
@@ -370,14 +412,13 @@ anything else and your normal hand settings apply again.
 Open the list with **Per-item swing…** in the **Hand** tab of `/hexa config`, or with `/hexa hand swing`. Each entry
 matches one of two ways:
 
-- **Item ID** — a Skyblock item ID such as `HYPERION`, matching every copy of that item, including one you buy later.
-- **UUID** — one specific item, so a second Hyperion is unaffected. Only unique (non-stackable) items have one.
+- **Every copy** of an item, including one you buy later.
+- **One copy only**, so a second Hyperion is unaffected. Only unique (non-stackable) items can be told apart.
 
-The quickest way to add something is to hold it and press **Add held item**, which picks the right kind for you and
-fills in the item's name. You can also type an ID: with [live Skyblock data](#live-skyblock-data) the rest of it appears
-in grey, **Tab** takes it, and the item's name shows beside it. Faster still, bind **Toggle Swing For Held Item** under
-Options → Controls → **Hex**: pressing it adds whatever you are holding, or removes it if it is already listed, and says
-which in chat. `/hexa hand toggle` does the same thing without a keybind.
+**Choose items…** opens the [item picker](#item-picker), where you add and remove as many as you like. **Add held item** adds
+what is in your hand: the one copy if it is unique, and every copy otherwise. Faster still, bind **Toggle Swing For Held
+Item** under Options → Controls → **Hex**: pressing it adds whatever you are holding, or removes it if it is already listed,
+and says which in chat. `/hexa hand toggle` does the same thing without a keybind.
 
 The list has its own switch and works whether or not the Hand tab's master switch is on, so you can keep it running with
 the rest of the hand settings off. It needs Skyblock's own item data, so it does nothing for vanilla items or on other
@@ -396,7 +437,8 @@ the item exactly as it always was — this only changes what your client draws.
 **Customizing an item.** Hover it in any menu — your inventory, a chest, the auction house — and press **Customize
 Hovered Item**, which you bind under Options → Controls → **Hex**. It ships unbound on purpose, because the key fires
 inside Hypixel's own menus where most letters already mean something. You can also open the **Item Customization** tab
-of `/hexa config`, press **Customized items…**, and use **Add held item**.
+of `/hexa config`, press **Customized items…**, and use **Add held item**. **Choose an item…** there lists every unique
+item Hex knows you own, so you can customize one without going to get it. See [Item picker](#item-picker).
 
 The editor shows the item before and after side by side, with its live name underneath, and offers:
 
@@ -535,19 +577,21 @@ has three parts.
 - **Timer** — you start it, or it repeats on its own.
 - **Chat message** — a line of chat starts it. This is the powerful one: it can watch for "your potion has expired" or
   "this ability is on cooldown for 30s" and start counting from there.
-- **Arriving at** / **Leaving island** — you reach or leave a named island, such as `dwarven mines`.
+- **Arriving at** / **Leaving location** — you reach or leave an island, such as the Dwarven Mines, or a single area of one.
 - **Entering** / **Leaving a region** — you walk into or out of an area you drew yourself. See [Regions](#regions).
 - **Joining a world** — you log in.
-- **Holding an item** — you put a particular Skyblock item in your main hand.
+- **Holding an item** — you put a particular item in your main hand: any copy of it, or one of your own.
 
-Islands, item IDs and regions complete as you type, here and in the conditions.
+Locations and items are chosen in the [location picker](#location-picker) and the [item picker](#item-picker), here and in
+the conditions. You can choose several, and any of them counts. Going from one chosen location straight to another does not
+start the reminder again.
 
 **When it speaks up.** *Remind me after* is the gap between the trigger and the reminder firing — write `0` to fire
 straight away, or something like `45s`, `20m`, `2h30m`, `4d`. Turn on **Repeat** for a reminder that starts itself again
 each time. **Conditions…** limit where it is allowed to fire, so a reminder that only matters in the Dwarven Mines stays
 quiet everywhere else; conditions are checked at the moment it fires, not when it started, so leaving an island silences
-its reminders rather than losing them. A condition can test a [region](#regions) as well as an island, so a reminder can
-be limited to one room.
+its reminders rather than losing them. A condition can test a [region](#regions) as well as an island or area, so a
+reminder can be limited to one room.
 
 **What it does.** Show on the panel, play a sound, show the message as a big centred title, or any combination. With
 **Show as a title** on, **Title style…** opens the [title](#titles) editor — a live editor where you type the two lines
@@ -725,7 +769,7 @@ empty and the list is every entity the game knows, so you can browse the whole s
 The list is read from the game's own registry, so anything another mod adds is in it too.
 
 A name completes the same way, from the mobs, bosses and NPCs in the [live Skyblock data](#live-skyblock-data): type
-`jaw` for `Lord Jawbus`. It only helps with spelling, and any other text works too. **Island** completes as well.
+`jaw` for `Lord Jawbus`. It only helps with spelling, and any other text works too.
 
 **On Hypixel, a mob's name is not on the mob.** It floats on a separate invisible marker a head above it. Hex follows
 that link, so a name rule lights up the *mob* rather than the marker — which is what you want, since an invisible marker
@@ -733,8 +777,9 @@ has nothing to draw an outline around. A hologram that labels nothing still matc
 floating text remain findable.
 
 Two more limits are worth knowing. **Range** decides how far away a match still counts; past it the entity neither glows
-nor announces itself. **Island** restricts a rule to one place, in case the same name means something different
-elsewhere — leave it blank and the rule works everywhere, which is the normal case.
+nor announces itself. **Location** restricts a rule to the islands or areas you choose in the
+[location picker](#location-picker), in case the same name means something different elsewhere. With **Anywhere** the rule
+works everywhere, which is the normal case.
 
 ### Seeing them
 
@@ -815,7 +860,7 @@ Inside the rule editor, **Add this block** adds whatever your crosshair is on wi
 
 ### Settings per rule
 
-- **Island** — the islands the rule works on, separated by commas. Blank means everywhere. Tab completes the names.
+- **Location** — the islands or areas the rule works in, from the [location picker](#location-picker).
 - **Outline colour** — the box colour, or Chroma for one that flows through the rainbow.
 - **Range** — how far away a block is still outlined.
 - **See through walls (X-ray)** — off by default. See below.
@@ -864,10 +909,10 @@ Block Protection** under Options → Controls → **Hex**.
 ### Settings per rule
 
 - **Blocks** — opens the same block picker as block highlight: search, click to add or remove.
-- **Island** — the islands the rule works on, separated by commas. Blank means everywhere. Tab completes the names.
-- **Only while holding** — item IDs separated by commas; the rule only protects while your main hand holds one of
-  them. Skyblock IDs (`MELON_DICER`) or Minecraft IDs (`minecraft:diamond_hoe`). Blank protects whatever you hold.
-  **Add held item** in the editor fills in what is in your hand.
+- **Location** — the islands or areas the rule protects in, from the [location picker](#location-picker).
+- **Only while holding** — the rule only protects while your main hand holds one of these items, chosen in the
+  [item picker](#item-picker): every copy of an item, one copy of yours, or a Minecraft item such as any diamond hoe. With
+  no item it protects whatever you hold. **Add held item** in the editor adds what is in your hand.
 
 ### Lock-on mining
 
@@ -1015,9 +1060,8 @@ literal means no rule anyone writes can misbehave.
 server's own broadcasts. A line only counts as a channel's when somebody is actually speaking on it, so `Guild > Steve:
 hi` is guild chat while `Guild > Steve joined.` belongs to no channel.
 
-**Islands** restricts a rule to one or several islands, comma-separated — `hub, dwarven mines` — or anywhere when left
-blank. The names complete as you type. A list rather than the single island an entity highlight takes, because chat
-follows the player around.
+**Location** restricts a rule to the islands or areas you choose in the [location picker](#location-picker). With
+**Anywhere** it works everywhere.
 
 **Paint** covers either the words that matched or the whole message. On top of the **Colour** — chosen through the
 [colour picker](#colour-picker), where **Chroma** flows the text through the rainbow — come **Bold**, **Italic**,
@@ -1146,8 +1190,8 @@ the editor. A note written by a newer Hex is shown but cannot be ticked, for the
 Editing the styled text directly — with clickable item and coordinate chips — is still to come. Notes written now carry
 over untouched, because the text is the note either way.
 
-**Details…** covers the rest of a note: its folder, its tags, the colour of the bar down its row, an item id to use as
-its icon, and whether it is pinned to the top of the list.
+**Details…** covers the rest of a note: its folder, its tags, the colour of the bar down its row, its icon, which can be any
+item in the [item picker](#item-picker), and whether it is pinned to the top of the list.
 
 ### How it looks
 
@@ -1265,8 +1309,8 @@ name when you turn it into a double chest, or break one half of it.
 ### Searching
 
 The search looks at names, Skyblock IDs, initials such as `aotv`, the enchantment on a book, the names of your chests and
-the words in tooltips. Misspelled words are matched when nothing else is found. The list on the left narrows the results
-to one kind of place.
+the words in tooltips. The words can be in any order. Misspelled words are matched when nothing else is found. The list on
+the left narrows the results to one kind of place.
 
 A reforge, stars or enchantments don't make it another item: `hyperion` finds a Heroic Hyperion ✪✪✪✪✪ first, and the
 total counts every copy. You can search for those too, such as `recombobulated`.
@@ -1582,8 +1626,9 @@ new version of the mod. It is on by default, and you don't need either mod insta
 **What uses it.** The [item finder](#item-finder) and the [crafting helper](#crafting-helper) get every item in
 Skyblock, how it looks and how to get it. [Command suggestions](#command-suggestions) and [chat
 corrections](#chat-corrections) get new warps, items and contacts. [Block highlight](#block-highlight) presets and
-[lock-on mining](#lock-on-mining) get every material you can mine and where it is found. Fields that take an island, a
-Skyblock item ID or a mob's name complete it for you. Rules you already made are never changed.
+[lock-on mining](#lock-on-mining) get every material you can mine and where it is found. The [item
+picker](#item-picker) and the [location picker](#location-picker) get every item, island and area, and entity highlights
+complete the names of mobs. Rules you already made are never changed.
 
 **Looking up an item.** `/hexa repo item <name>` finds an item's Skyblock ID by name, ID or initials such as `aotv`.
 Click the ID to copy it, or **Wiki** to open its page.
@@ -1598,7 +1643,7 @@ files that changed; a version of Hex that uses more of it downloads everything o
 - **Update automatically** — off keeps using what was last downloaded.
 - **Use NotEnoughUpdates** — items, sacks, recipes, shards, contacts, mining materials, mobs and NPCs. This is the large
   download, about 23 MB the first time.
-- **Use SkyHanni** — the warp list and the current names of the islands.
+- **Use SkyHanni** — the warp list, the current names of the islands and the areas on them.
 - **Update now** — the same as `/hexa repo update`.
 
 They belong to your installation, not to a profile.
@@ -1706,9 +1751,10 @@ going blank.
 
 Three kinds of text stay in English on purpose, because they are matched against Hypixel rather than read:
 
-- **Island names** in a reminder's Island field or an **On island** condition, and in a profile's island rule — these
-  are compared to what Hypixel reports, which is in English. Type `dwarven mines`, not the translated name.
-- **Skyblock item IDs** in the per-item swing list and the **Holding an item** trigger, such as `HYPERION`.
+- **Island and area names**, in the [location picker](#location-picker) and wherever a chosen place is shown. They are
+  Hypixel's own, and Hypixel only has them in English. Search for `dwarven mines`, not the translated name.
+- **Skyblock items and their IDs**, in the [item picker](#item-picker), for the same reason. Minecraft's own items are in your
+  language.
 - **Chat patterns** for a chat-triggered reminder, which have to match the message as the server sent it.
 
 Region and reminder *names* are yours — they are stored as you type them, in any language, and the panel and titles

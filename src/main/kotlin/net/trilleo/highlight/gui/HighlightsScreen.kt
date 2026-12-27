@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component
 import net.trilleo.highlight.HighlightCapture
 import net.trilleo.highlight.HighlightConfig
 import net.trilleo.highlight.model.Highlight
+import net.trilleo.skyblock.LocationValue
 import net.trilleo.skyblock.SkyblockLocation
 import java.util.*
 
@@ -72,9 +73,9 @@ class HighlightsScreen(private val parent: Screen?) :
 
     /** Re-reads the rules into the list. Called after every add, delete, and return from the sub-editor. */
     fun refreshRows() {
-        val island = SkyblockLocation.current
+        val here = SkyblockLocation.here
         val all = HighlightConfig.settings.highlights
-        val shown = if (hereOnly) all.filter { it.island.isEmpty() || it.island == island } else all
+        val shown = if (hereOnly) all.filter { LocationValue.allows(it.island, here) } else all
         val hint = if (all.isEmpty() || !hereOnly) {
             Component.translatable("hex.highlights.empty")
         } else {

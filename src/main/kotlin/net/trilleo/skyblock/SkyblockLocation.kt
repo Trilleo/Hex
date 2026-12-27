@@ -3,6 +3,23 @@ package net.trilleo.skyblock
 import java.util.*
 
 /**
+ * Where the player is at one moment, for comparing with a [LocationValue].
+ *
+ * @property island the island Hypixel says it is, lowercased, or null when that is not known.
+ * @property area what the sidebar calls the spot, lowercased, or null when it says nothing.
+ * @property place what stands for the island: [island], or [area] where there is nothing better. Null means "I cannot
+ *   tell", never "nowhere": see [SkyblockLocation.current].
+ */
+data class Here(val island: String?, val area: String?, val place: String?) {
+    companion object {
+        val UNKNOWN = Here(null, null, null)
+
+        /** On [island], and perhaps in [area]. */
+        fun on(island: String?, area: String? = null) = Here(island, area, island ?: area)
+    }
+}
+
+/**
  * Where on Skyblock the player currently is, from the two things Hypixel is willing to tell a client.
  *
  * There are two different questions here, and they have two different sources:
@@ -62,6 +79,22 @@ object SkyblockLocation {
      */
     val current: String? get() = island ?: area.takeUnless { IslandResolver.stillResolving }
 
+    /** Both readings at once. The same object for as long as neither changes, so it can be compared by reference. */
+    val here: Here
+        get() {
+            val now = Here(island, area, current)
+            val last = lastHere
+            return if (now == last) last else now.also { lastHere = it }
+        }
+
+    @Volatile
+    private var lastHere: Here = Here.UNKNOWN
+
+    /** [area] as the sidebar writes it, `Village`, for showing it to the player. */
+    @Volatile
+    var areaTitle: String? = null
+        private set
+
     /**
      * The Hypixel server id from the last `/locraw` reply (`"mini123A"`), or null when none has been heard on this
      * connection. Names one lobby rather than an island, which is what [net.trilleo.worldcache.WorldCache] keys a
@@ -83,6 +116,7 @@ object SkyblockLocation {
     internal fun reset() {
         island = null
         area = null
+        areaTitle = null
         acceptServer(null)
     }
 
@@ -99,7 +133,8 @@ object SkyblockLocation {
 
     /** Re-derives the area from a fresh set of sidebar lines. Called by [Sidebar] after each poll. */
     internal fun acceptArea(lines: List<String>) {
-        area = lines.firstNotNullOfOrNull(::areaOf)
+        areaTitle = lines.firstNotNullOfOrNull(::areaOf)
+        area = areaTitle?.lowercase(Locale.ROOT)
     }
 
     /**
@@ -112,7 +147,7 @@ object SkyblockLocation {
     private fun areaOf(line: String): String? {
         val marker = line.indexOfFirst { it in LOCATION_MARKERS }
         if (marker < 0) return null
-        return line.substring(marker + 1).trim().lowercase(Locale.ROOT).takeIf { it.isNotBlank() }
+        return line.substring(marker + 1).trim().takeIf { it.isNotBlank() }
     }
 
     /** The glyphs Hypixel prefixes the location line with. */

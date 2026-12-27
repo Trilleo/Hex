@@ -1,6 +1,8 @@
 package net.trilleo.config
 
 import net.minecraft.client.Minecraft
+import net.trilleo.skyblock.Here
+import net.trilleo.skyblock.LocationValue
 import net.trilleo.skyblock.Sidebar
 import net.trilleo.skyblock.SkyblockLocation
 import org.slf4j.LoggerFactory
@@ -70,13 +72,14 @@ object ProfileAutoSwitch {
         // The sidebar is read centrally in Features, ahead of this. It used to be polled from right here,
         // which meant a player who picked a profile by hand froze the island — and everything else read off
         // the sidebar — for the rest of the session, since this method returns above.
-        val island = SkyblockLocation.current
+        val here = SkyblockLocation.here
+        val island = here.place
         val islandChanged = island != null && island != lastIsland
         if (ticksRemaining <= 0 && !islandChanged) return
         if (ticksRemaining > 0) ticksRemaining--
         if (island != null) lastIsland = island
 
-        val target = runCatching { matchingProfile(client, island) }
+        val target = runCatching { matchingProfile(client, here) }
             .onFailure { LOGGER.error("Failed to evaluate auto-switch rules", it) }
             .getOrNull()
             ?: return
@@ -114,13 +117,13 @@ object ProfileAutoSwitch {
      * First rather than best: ordering is the tiebreak when two profiles claim the same context, and it is
      * the profile list's own order, so it is at least something the user can see and change.
      */
-    private fun matchingProfile(client: Minecraft, island: String?): String? =
+    private fun matchingProfile(client: Minecraft, here: Here): String? =
         ConfigProfiles.entries().firstOrNull { entry ->
             val rule = entry.autoSwitch ?: return@firstOrNull false
             when (rule.kind) {
                 AutoSwitchKind.SINGLEPLAYER -> client.isLocalServer
                 AutoSwitchKind.SERVER -> !client.isLocalServer && matchesHost(host(client), rule.pattern)
-                AutoSwitchKind.SKYBLOCK_ISLAND -> island != null && island == rule.pattern.lowercase(Locale.ROOT)
+                AutoSwitchKind.SKYBLOCK_ISLAND -> LocationValue.isIn(rule.pattern, here)
             }
         }?.name
 

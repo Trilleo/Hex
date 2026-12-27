@@ -23,17 +23,20 @@ import net.trilleo.finder.gui.CraftScreen
 import net.trilleo.finder.gui.ItemFinderScreen
 import net.trilleo.finder.model.FinderIndex
 import net.trilleo.finder.model.ItemFace
+import net.trilleo.finder.model.ItemLedger
 import net.trilleo.finder.model.PlaceGroup
 import net.trilleo.finder.model.PlaceKey
 import net.trilleo.finder.model.PlaceKind
 import net.trilleo.finder.model.SackText
 import net.trilleo.finder.model.StoredPlace
+import net.trilleo.repo.SkyblockData
 import net.trilleo.repo.SkyblockRepo
 import net.trilleo.skyblock.ProfileText
 import net.trilleo.skyblock.Sidebar
 import net.trilleo.util.Notify
 import net.trilleo.util.TextClean
 import java.util.*
+import java.util.concurrent.CompletableFuture
 
 /**
  * Remembers what is in every container the player opens, and finds it again.
@@ -82,6 +85,7 @@ object FinderFeature : Feature {
         IslandWatch.reset()
         SackWithdrawal.reset()
         ItemStore.flush()
+        index = null
     }
 
     override fun onUseBlock(client: Minecraft, hit: BlockHitResult): Boolean {
@@ -131,20 +135,46 @@ object FinderFeature : Feature {
 
     fun open(client: Minecraft, parent: Screen?, query: String) = client.gui.setScreen(ItemFinderScreen(parent, query))
 
-    /** Everything there is to search, as of now. */
+    /** What an index was built from. As long as none of it changes, neither does the index. */
+    private data class Basis(val ledger: ItemLedger, val revision: Int, val inventory: Int, val data: SkyblockData, val covered: List<PlaceGroup>)
+
+    private var basis: Basis? = null
+    private var index: FinderIndex? = null
+
+    /**
+     * Everything there is to search, as of now. Kept until something changes, because a command asks for it on every
+     * letter that is typed.
+     */
     fun index(client: Minecraft): FinderIndex {
+        val now = Basis(
+            ItemStore.ledger, ItemStore.ledger.revision, client.player?.inventory?.timesChanged ?: -1, SkyblockRepo.data,
+            PlaceGroup.entries.filter(FinderConfig::covers),
+        )
+        index?.let { if (basis == now) return it }
         val carried = Carried.place(client)
-        val places = ItemStore.ledger.all().filter { FinderConfig.covers(it.key.kind.group) } +
-                listOfNotNull(carried?.takeIf { FinderConfig.covers(it.key.kind.group) })
+        val places = stored() + listOfNotNull(carried?.takeIf { FinderConfig.covers(it.key.kind.group) })
         val words = FinderIndex.Words(::typeOf, { SkyblockRepo.data.items[it]?.name }) { UpgradeNames.of(it).string }
-        return FinderIndex(places, carried?.items?.mapNotNullTo(HashSet()) { it.uuid }.orEmpty(), words) { PlaceNames.of(it).string }
+        val built = FinderIndex(places, carried?.items?.mapNotNullTo(HashSet()) { it.uuid }.orEmpty(), words) { PlaceNames.of(it).string }
+        // The tooltips are what takes long to prepare, and most of what is typed never gets as far as them.
+        CompletableFuture.runAsync(built::warm)
+        index = built
+        basis = now
+        return built
     }
+
+    private fun stored(): List<StoredPlace> = ItemStore.ledger.all().filter { FinderConfig.covers(it.key.kind.group) }
+
+    /**
+     * What the player owns, for choosing from: what they carry, and what is remembered of the rest. What is in their hands
+     * needs no remembering, so that part is there with this feature switched off, too.
+     */
+    fun owned(client: Minecraft): List<StoredPlace> = listOfNotNull(Carried.place(client)) + stored()
 
     /**
      * Exactly which item [face] is. What a sack message or an older Hex recorded is known by its name only, which will do
      * where no other item is called the same.
      */
-    private fun typeOf(face: ItemFace): String? =
+    fun typeOf(face: ItemFace): String? =
         face.type ?: SkyblockRepo.data.items.named(face.detail.ifEmpty { face.name })?.id
 
     // ---- commands --------------------------------------------------------------------------------------

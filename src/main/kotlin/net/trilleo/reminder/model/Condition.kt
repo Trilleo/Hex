@@ -1,8 +1,10 @@
 package net.trilleo.reminder.model
 
 import net.trilleo.region.RegionTracker
+import net.trilleo.skyblock.LocationValue
 import net.trilleo.skyblock.SkyblockLocation
 import net.trilleo.skyblock.item.HeldItem
+import net.trilleo.skyblock.item.ItemValue
 
 /**
  * What a [Condition] tests.
@@ -14,13 +16,13 @@ enum class ConditionKind {
     /** True while the scoreboard looks like Skyblock's. Needs no value. */
     ON_SKYBLOCK,
 
-    /** True while the player is on the island named by [Condition.value]. */
+    /** True while the player is in any of the places in [Condition.value], a [LocationValue]. */
     ON_ISLAND,
 
-    /** True while the player is anywhere but the island named by [Condition.value]. */
+    /** True while the player is in none of the places in [Condition.value], a [LocationValue]. */
     NOT_ON_ISLAND,
 
-    /** True while the main hand holds the Skyblock item named by [Condition.value]. */
+    /** True while the main hand holds any of the items in [Condition.value], a list of [ItemValue]s. */
     HOLDING_ITEM,
 
     /** True while the player stands inside the [net.trilleo.region.model.Region] named by [Condition.value]. */
@@ -44,33 +46,44 @@ class Condition {
     var kind: ConditionKind = ConditionKind.ON_SKYBLOCK
 
     /**
-     * The island name or Skyblock item id to test against, case-folded to suit [kind] by the owning config's
-     * normalizer. Unused by [ConditionKind.ON_SKYBLOCK].
+     * What to test against, its meaning set by [kind]: see [ValueType]. Unused by [ConditionKind.ON_SKYBLOCK]. Kept in
+     * the form that is compared by [normalizeValue].
      */
     var value: String = ""
 
     /** Whether this kind reads [value] at all — a blank value on a kind that needs one is dropped on load. */
-    fun usesValue(): Boolean = kind != ConditionKind.ON_SKYBLOCK
+    fun usesValue(): Boolean = valueType != ValueType.NONE
+
+    /** What [value] means for this [kind]. */
+    val valueType: ValueType
+        get() = when (kind) {
+            ConditionKind.ON_SKYBLOCK -> ValueType.NONE
+            ConditionKind.ON_ISLAND, ConditionKind.NOT_ON_ISLAND -> ValueType.PLACE
+            ConditionKind.HOLDING_ITEM -> ValueType.ITEM
+            ConditionKind.IN_REGION, ConditionKind.NOT_IN_REGION -> ValueType.REGION
+        }
+
+    /** Puts [value] in the form it is compared in. Called whenever it or [kind] changes. */
+    fun normalizeValue() {
+        value = valueType.normalize(value)
+    }
 
     /**
      * Whether this condition currently holds.
      *
      * Reads the same best-effort sources the rest of the mod does, and inherits their caution: an unknown
-     * island (`null`) satisfies neither [ConditionKind.ON_ISLAND] nor [ConditionKind.NOT_ON_ISLAND], because
-     * [SkyblockLocation] reports null for "I cannot tell" rather than for "somewhere else", and firing on a
+     * place satisfies neither [ConditionKind.ON_ISLAND] nor [ConditionKind.NOT_ON_ISLAND], because
+     * [LocationValue.presence] is null for "I cannot tell" rather than for "somewhere else", and firing on a
      * guess is worse than staying quiet for one more poll.
      */
-    fun holds(): Boolean {
-        val island = SkyblockLocation.current
-        return when (kind) {
-            ConditionKind.ON_SKYBLOCK -> SkyblockLocation.onSkyblock
-            ConditionKind.ON_ISLAND -> island != null && island == value
-            ConditionKind.NOT_ON_ISLAND -> island != null && island != value
-            ConditionKind.HOLDING_ITEM -> HeldItem.id != null && HeldItem.id == value
-            // Asked of the tracker rather than recomputed, so a condition agrees with the alert the same
-            // region just fired instead of disagreeing by a tick on the boundary.
-            ConditionKind.IN_REGION -> RegionTracker.isInsideNamed(value)
-            ConditionKind.NOT_IN_REGION -> !RegionTracker.isInsideNamed(value)
-        }
+    fun holds(): Boolean = when (kind) {
+        ConditionKind.ON_SKYBLOCK -> SkyblockLocation.onSkyblock
+        ConditionKind.ON_ISLAND -> LocationValue.presence(value, SkyblockLocation.here) == true
+        ConditionKind.NOT_ON_ISLAND -> LocationValue.presence(value, SkyblockLocation.here) == false
+        ConditionKind.HOLDING_ITEM -> ItemValue.matchesList(value, HeldItem.identity)
+        // Asked of the tracker rather than recomputed, so a condition agrees with the alert the same
+        // region just fired instead of disagreeing by a tick on the boundary.
+        ConditionKind.IN_REGION -> RegionTracker.isInsideNamed(value)
+        ConditionKind.NOT_IN_REGION -> !RegionTracker.isInsideNamed(value)
     }
 }

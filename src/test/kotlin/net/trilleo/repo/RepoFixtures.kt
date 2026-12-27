@@ -37,6 +37,10 @@ object RepoFixtures {
               }
             }""",
         ),
+        "constants/island_graphs/HUB.json" to json("""{"areas": ["Village", "Graveyard", "bad, name"], "small": ["Bank"]}"""),
+        "constants/island_graphs/DWARVEN_MINES.json" to json("""{"areas": ["Royal Mines", "The Forge"], "small": []}"""),
+        "constants/island_graphs/GLACITE_TUNNELS.json" to json("""{"areas": ["Glacite Tunnels", "Royal Mines"], "small": []}"""),
+        "constants/island_graphs/SAFARI.json" to json("not json"),
     )
 
     private fun item(id: String, name: String, type: String, extra: String = "") =

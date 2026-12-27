@@ -168,6 +168,18 @@ inherits browsing, search, preview and sequences without doing anything. The per
 own call sites rather than moving into `SoundPlayer`: the Reminders switch is named for reminders and must not silence
 the rest of the mod.
 
+### Items and places
+
+`net.trilleo.picker` is the one place items and places are chosen. `ConfigCategory.Builder.item` and `items` open the
+[item picker](Item-Picker), and `location` the [location picker](Location-Picker). What there is to choose from is worked out in
+`ItemCatalogue` and `LocationCatalogue`, which need no running game and are covered by tests; the screens only draw it.
+
+What a setting stores is again one string with several forms, defined by `skyblock.item.ItemValue` and
+`skyblock.LocationValue`: `HYPERION`, `uuid:3f2a…|Heroic Hyperion`, `minecraft:diamond_hoe`, and `dwarven mines`, `hub/village`,
+or several with commas in between. Compare with `ItemValue.matches` and `LocationValue.allows`, never with `==`: an island can
+be renamed, and `Islands` knows which names mean the same one. Every config that holds such a value passes it through
+`normalize` when it is loaded, which is also what brings files, profiles and clipboard exports of older versions along.
+
 ## Shared Skyblock readers
 
 `net.trilleo.skyblock` is state that belongs to no single feature, ticked centrally so it stays live regardless of which
@@ -179,9 +191,11 @@ features are enabled:
 | `TabList`          | The player list, including the `Event:` widget                                                            |
 | `SkyblockEvents`   | Merges event claims from the sidebar, tab list, boss bar and chat                                         |
 | `IslandResolver`   | Asks Hypixel via `/locraw` which **island** this is — the scoreboard line is the sub-area, not the island |
-| `SkyblockLocation` | The resolved current location                                                                             |
+| `SkyblockLocation` | Where the player is, as an island and an area: `here`                                                     |
+| `Islands`          | Every island and its areas, and which names mean the same one                                             |
+| `PlaceEdges`       | Tells arriving somewhere from leaving it, also across a change of server                                  |
 | `SkyblockCalendar` | Season and Skyblock time of day                                                                           |
-| `item.HeldItem`    | Cached main-hand Skyblock item, with `ItemRule` / `SkyblockItem`                                          |
+| `item.HeldItem`    | Everything the main-hand item can be recognised by, cached                                                |
 
 All of them are reset on disconnect, so an item, island or date from one server cannot go on matching into the next.
 `SkyblockLocation.server` also holds the server id `/locraw` reported, with a `serverEpoch` that changes on every
@@ -199,6 +213,7 @@ one down**; if it has to work without a download, ship a small one and lay the l
 | `RepoFetcher`  | Asks GitHub for the newest commit, then fetches the changed files or the whole archive          |
 | `RepoStore`    | One zip for each source under `config/hex/repo/`                                                |
 | `SlimItem`     | Cuts an item file down to its name, looks, lore and recipes before it is stored                 |
+| `SlimGraph`    | Cuts a map of an island down to the names of its areas                                          |
 | `RepoParser`   | Turns the files into a `SkyblockData`. A file it can't read costs that one list, never the rest |
 | `SkyblockRepo` | Owns the thread, and hands out the current data                                                 |
 
@@ -206,7 +221,7 @@ one down**; if it has to work without a download, ship a small one and lay the l
 needs an answer for that. One that builds something out of the data registers with `onChange`: the first step runs in
 the background, and what it returns runs on the client thread.
 
-A change to what `RepoSource` or `SlimItem` keeps means raising `RepoArchive.FORMAT`. A copy in an older format is still
+A change to what a `RepoSource` keeps means raising its `format`. A copy in an older format is still
 read, so nobody without a connection loses what they had, and is replaced as soon as Hex may download.
 
 `SkyblockData.items` has every item and `SkyblockData.book` how to get each. `LiveItemStacks` turns one into a stack
