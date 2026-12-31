@@ -129,9 +129,9 @@ and the item picker opens, with every item in Skyblock.
 
 - **Search** by name, ID or initials such as `aotv`, with the words in any order. Small typos are forgiven.
 - **Your own items come first**, and are also found by what they are called, such as `heroic`.
-- **Choose one copy.** Items you own say **2 of yours ▶**. Click that to see each of them, with its upgrades and where it is,
-  and choose the one you mean. The setting is then about that copy only, by its UUID, and stays so when you reforge or
-  upgrade it. Only items that don't stack have a UUID.
+- **Choose one copy.** Items you own say **2 of yours ▶**. Click that to see each of them right below, with its upgrades and
+  where it is, and choose the one you mean. The setting is then about that copy only, by its UUID, and stays so when you
+  reforge or upgrade it. Only items that don't stack have a UUID.
 - **Filters** on the left: what you chose recently, your items, weapons, tools, armor, accessories, pets, books, and
   Minecraft's own items in settings that take them.
 - **Held item** chooses what is in your main hand: that copy, or every copy of it with **Shift**.
@@ -151,8 +151,8 @@ customization](#item-customization), and for the icons in the [notebook](#notebo
 
 Every place in Hex is chosen the same way, too. The location picker has all of Skyblock's islands and the areas on them.
 
-- **An island** is the whole place, such as the Hub. **29 areas ▶** shows its areas, such as the Village, to choose one of those
-  instead. [Regions](#regions) and [profiles](#switching-automatically) take whole islands only.
+- **An island** is the whole place, such as the Hub. **29 areas ▶** shows its areas right below it, such as the Village, to
+  choose one of those instead. [Regions](#regions) and [profiles](#switching-automatically) take whole islands only.
 - **Several places** can be chosen in every setting but a region's island. The setting then applies in any of them.
 - **Anywhere** makes the setting apply everywhere.
 - **Where I am** chooses the island you are on, or only the area you are in with **Shift**.

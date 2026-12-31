@@ -51,19 +51,44 @@ abstract class PickList<R : Any>(x: Int, y: Int, width: Int, height: Int, privat
 
     protected abstract fun narrate(row: R): Component
 
+    /** What [row] is recognised by once the rows have been worked out anew, or null when it need not be. */
+    protected open fun keyOf(row: R): Any? = row
+
     /** Called once before the rows of a frame are drawn. */
     protected open fun beginFrame() = Unit
 
     /**
-     * Replaces the rows. [keepPlace] is for the same list with something in it changed. A new search starts at the top,
+     * Replaces the rows. [keepPlace] is for the same list with something in it changed: the cursor stays on its row, and
+     * the row where it is on the screen, also when there are more or fewer above it now. A new search starts at the top,
      * with the cursor on its best result.
      */
     fun show(rows: List<R>, hint: Component, keepPlace: Boolean) {
         val scroll = scrollAmount()
+        val before = cursor
+        val key = current?.let(::keyOf)
         this.rows = rows
         this.hint = hint
-        cursor = if (keepPlace) cursor.coerceAtMost(rows.size - 1) else rows.indexOfFirst(::canChoose)
-        setScrollAmount(if (keepPlace) scroll else 0.0)
+        if (!keepPlace) {
+            cursor = rows.indexOfFirst(::canChoose)
+            setScrollAmount(0.0)
+            return
+        }
+        val now = if (key == null) -1 else indexOf(key, before)
+        cursor = if (now >= 0) now else nearest(before)
+        // At the top there is nothing to hold still, and what is new there should be seen.
+        val moved = if (now >= 0 && scroll > 0) now - before else 0
+        setScrollAmount(scroll + moved * rowHeight)
+    }
+
+    /** The row with this [key], which most of the time is still at [before]. */
+    private fun indexOf(key: Any, before: Int): Int =
+        if (rows.getOrNull(before)?.let(::keyOf) == key) before else rows.indexOfFirst { keyOf(it) == key }
+
+    /** The row to go on from when the one at [before] is gone: what has taken its place, or else the last one above. */
+    private fun nearest(before: Int): Int {
+        if (before < 0) return rows.indexOfFirst(::canChoose)
+        return (before until rows.size).firstOrNull { canChoose(rows[it]) }
+            ?: (minOf(before, rows.size) - 1 downTo 0).firstOrNull { canChoose(rows[it]) } ?: -1
     }
 
     /** Moves the cursor by [steps] rows it may rest on. */
@@ -153,8 +178,10 @@ abstract class PickList<R : Any>(x: Int, y: Int, width: Int, height: Int, privat
         val index = rowAt(event.x(), event.y())
         val row = rows.getOrNull(index)?.takeIf(::canChoose) ?: return false
         playDownSound(Minecraft.getInstance().soundManager)
+        // To Minecraft any two quick clicks are a double one, even on two different rows.
+        val again = doubled && index == cursor
         cursor = index
-        press(row, (event.x() - x - PADDING).toInt(), doubled)
+        press(row, (event.x() - x - PADDING).toInt(), again)
         return true
     }
 

@@ -75,20 +75,29 @@ sealed interface ItemRow {
     /** What choosing it gives, or null for a line that can't be chosen. */
     val value: String?
 
+    /** Which line it is, or null for one that can't be chosen. */
+    val key: RowKey<ItemFilter>?
+
     /** A kind of item. [item] is null for one the live data does not know, [owned] when the player has none. */
-    class Kind(override val value: String, val item: LiveItem?, val owned: OwnedKind?, val open: Boolean) : ItemRow
+    class Kind(override val value: String, private val section: ItemFilter, val item: LiveItem?, val owned: OwnedKind?, val open: Boolean) : ItemRow {
+        override val key get() = RowKey(section, value)
+    }
 
     /** A single copy, [under] the line of its kind or on its own. */
-    class Copy(val copy: OwnedCopy, val under: Boolean) : ItemRow {
+    class Copy(val copy: OwnedCopy, private val section: ItemFilter, val under: Boolean) : ItemRow {
         override val value: String get() = copy.value
+        override val key get() = RowKey(section, value, under)
     }
 
     /** What was typed, taken for an id. It is the way to anything no list has. */
-    class Typed(override val value: String) : ItemRow
+    class Typed(override val value: String) : ItemRow {
+        override val key get() = RowKey(ItemFilter.ALL, value)
+    }
 
     /** Says what follows. */
-    class Heading(val key: String) : ItemRow {
+    class Heading(val section: ItemFilter) : ItemRow {
         override val value: String? get() = null
+        override val key: RowKey<ItemFilter>? get() = null
     }
 }
 
@@ -129,30 +138,31 @@ class ItemCatalogue(
      * The lines to show.
      *
      * @param recent what was chosen lately, and [chosen] what is chosen now.
-     * @param open the kinds whose copies are shown below them.
+     * @param open the lines whose copies are shown below them. Only what was chosen has a section of its own, since that is
+     * where a kind can be listed a second time.
      */
-    fun rows(filter: ItemFilter, typed: String, recent: List<String>, chosen: List<String>, open: Set<String>): List<ItemRow> {
+    fun rows(filter: ItemFilter, typed: String, recent: List<String>, chosen: List<String>, open: Set<RowKey<ItemFilter>>): List<ItemRow> {
         val query = typed.trim()
         if (scope == ItemScope.COPIES) return copies(query)
         val rows = when (filter) {
             ItemFilter.ALL -> all(query, recent, open)
-            ItemFilter.RECENT -> recent.filter { named(it, query) }.flatMap { rows(it, open) }
-            ItemFilter.CHOSEN -> chosen.filter { named(it, query) }.flatMap { rows(it, open) }
+            ItemFilter.RECENT -> recent.filter { named(it, query) }.flatMap { rows(it, filter, open) }
+            ItemFilter.CHOSEN -> chosen.filter { named(it, query) }.flatMap { rows(it, filter, open) }
             ItemFilter.OWNED -> ownedKinds(query).flatMap { kind(it.value, open) }
-            ItemFilter.VANILLA -> vanilla(query).map { ItemRow.Kind(it, null, null, open = false) }
+            ItemFilter.VANILLA -> vanilla(query).map { bare(it) }
             else -> live(query, filter::covers).flatMap { kind(it.id, open) }
         }
         return rows + listOfNotNull(typed(query, rows))
     }
 
-    private fun all(query: String, recent: List<String>, open: Set<String>): List<ItemRow> {
+    private fun all(query: String, recent: List<String>, open: Set<RowKey<ItemFilter>>): List<ItemRow> {
         val first: List<ItemRow>
-        val heading: String
+        val heading: ItemFilter
         if (query.isEmpty()) {
-            heading = "recent"
-            first = recent.take(FEW_RECENT).flatMap { rows(it, open) }
+            heading = ItemFilter.RECENT
+            first = recent.take(FEW_RECENT).flatMap { rows(it, heading, open) }
         } else {
-            heading = "owned"
+            heading = ItemFilter.OWNED
             first = ownedKinds(query).take(MOST_OWNED).flatMap { kind(it.value, open) }
         }
         // Whoever types a whole name means that item, and not one of their own that has the word in its name.
@@ -161,41 +171,44 @@ class ItemCatalogue(
         }.flatMap { kind(it.id, open) }
         val shown = if (query.isEmpty()) emptySet() else (exact + first).mapNotNullTo(HashSet()) { it.value }
         val rest = live(query) { it.id !in shown }.flatMap { kind(it.id, open) } +
-                families(query).map { ItemRow.Kind(it, null, null, open = false) }
+                families(query).map { bare(it) }
         // A few Minecraft items at the end, so that a setting which takes them says so without its filter being pressed.
-        val plain = if (query.isEmpty()) emptyList() else vanilla(query).take(FEW_VANILLA).map { ItemRow.Kind(it, null, null, open = false) }
+        val plain = if (query.isEmpty()) emptyList() else vanilla(query).take(FEW_VANILLA).map { bare(it) }
         return buildList {
             addAll(exact)
             if (first.isNotEmpty()) {
                 add(ItemRow.Heading(heading))
                 addAll(first)
-                if (rest.isNotEmpty()) add(ItemRow.Heading("all"))
+                if (rest.isNotEmpty()) add(ItemRow.Heading(ItemFilter.ALL))
             }
             addAll(rest)
             if (plain.isNotEmpty()) {
-                add(ItemRow.Heading("vanilla"))
+                add(ItemRow.Heading(ItemFilter.VANILLA))
                 addAll(plain)
             }
         }
     }
 
     /** The line for [value], whichever form it has. */
-    private fun rows(value: String, open: Set<String>): List<ItemRow> {
-        val uuid = ItemValue.uuid(value) ?: return kind(value, open)
+    private fun rows(value: String, section: ItemFilter, open: Set<RowKey<ItemFilter>>): List<ItemRow> {
+        val uuid = ItemValue.uuid(value) ?: return kind(value, open, section)
         if (scope == ItemScope.KINDS) return emptyList()
         // Named by what it is called now, if it is still there.
         val copy = owned.values.firstNotNullOfOrNull { kind -> kind.copies.firstOrNull { it.item.uuid == uuid } }
-        return listOf(if (copy != null) ItemRow.Copy(copy, under = false) else ItemRow.Kind(value, null, null, open = false))
+        return listOf(if (copy != null) ItemRow.Copy(copy, section, under = false) else bare(value, section))
     }
 
     /** One kind, with its copies below it where that was asked for. */
-    private fun kind(value: String, open: Set<String>): List<ItemRow> {
+    private fun kind(value: String, open: Set<RowKey<ItemFilter>>, section: ItemFilter = ItemFilter.ALL): List<ItemRow> {
         val mine = owned[value]
         val copies = if (scope == ItemScope.KINDS) emptyList() else mine?.copies.orEmpty()
-        val isOpen = value in open && copies.isNotEmpty()
-        val row = ItemRow.Kind(value, items[value], mine, isOpen)
-        return if (isOpen) listOf(row) + copies.map { ItemRow.Copy(it, under = true) } else listOf(row)
+        val isOpen = copies.isNotEmpty() && RowKey(section, value) in open
+        val row = ItemRow.Kind(value, section, items[value], mine, isOpen)
+        return if (isOpen) listOf(row) + copies.map { ItemRow.Copy(it, section, under = true) } else listOf(row)
     }
+
+    /** A line for something of which nothing but its name is known here. */
+    private fun bare(value: String, section: ItemFilter = ItemFilter.ALL): ItemRow = ItemRow.Kind(value, section, null, null, open = false)
 
     private fun live(query: String, keep: (LiveItem) -> Boolean): List<LiveItem> =
         if (query.isEmpty()) byName.filter(keep) else items.search(query, MOST_FOUND) { isItem(it) && keep(it) }
@@ -216,7 +229,7 @@ class ItemCatalogue(
         return owned.values.flatMap { it.copies }
             .filter { copy -> fits("${copy.face.name} ${copy.face.id.orEmpty().replace('_', ' ')} ${copy.face.detail}", words) }
             .sortedWith(compareBy({ it.face.name.lowercase() }, { it.place.key.kind.ordinal }))
-            .map { ItemRow.Copy(it, under = false) }
+            .map { ItemRow.Copy(it, ItemFilter.OWNED, under = false) }
     }
 
     private fun vanilla(query: String): List<String> {

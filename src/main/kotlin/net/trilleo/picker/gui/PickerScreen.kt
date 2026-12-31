@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.network.chat.Component
+import net.trilleo.picker.RowKey
 
 /**
  * What the item picker and the location picker have in common: a search box, filters on the left, the list, and buttons
@@ -32,8 +33,8 @@ abstract class PickerScreen<R : Any, F : Any>(
 
     protected val chosen: MutableList<String> = initial.toMutableList()
 
-    /** The lines whose parts are shown below them. */
-    protected val open: MutableSet<String> = HashSet()
+    /** The lines whose parts are shown below them. The same island or item on another line is not opened with it. */
+    protected val open: MutableSet<RowKey<F>> = HashSet()
 
     protected abstract var filter: F
     protected var query: String = ""
@@ -44,6 +45,7 @@ abstract class PickerScreen<R : Any, F : Any>(
     private lateinit var search: EditBox
     private lateinit var tabs: Tabs
     private var doneButton: Button? = null
+    private var shortcutButton: Button? = null
 
     // ---- what a picker fills in ------------------------------------------------------------------------
 
@@ -51,7 +53,7 @@ abstract class PickerScreen<R : Any, F : Any>(
     protected abstract fun filters(): List<F>
     protected abstract fun filterName(filter: F): Component
     protected abstract fun rows(): List<R>
-    protected abstract fun valueOf(row: R): String?
+    protected abstract fun keyOf(row: R): RowKey<F>?
     protected abstract fun hint(): Component
     protected abstract val searchLabel: Component
     protected abstract fun same(a: String, b: String): Boolean
@@ -68,8 +70,16 @@ abstract class PickerScreen<R : Any, F : Any>(
     protected abstract fun canUseShortcut(): Boolean
     protected abstract fun useShortcut()
 
-    /** Shows or hides what is below [row]. False when there is nothing. */
-    protected abstract fun toggleOpen(row: R): Boolean
+    /** Whether [row] has others that can be shown below it. */
+    protected abstract fun canOpen(row: R): Boolean
+
+    /** Shows or hides what is below [row], right where it is. False when there is nothing. */
+    protected fun toggleOpen(row: R): Boolean {
+        val key = keyOf(row)?.takeIf { canOpen(row) } ?: return false
+        if (!open.remove(key)) open += key
+        refresh(keepPlace = true)
+        return true
+    }
 
     // ---- layout ----------------------------------------------------------------------------------------
 
@@ -99,10 +109,10 @@ abstract class PickerScreen<R : Any, F : Any>(
         // Four buttons and the gaps between them always fit, whatever the scale of the interface.
         val room = (width - MARGIN * 2 - GAP * 3) / 4
         val buttonWidth = minOf(BUTTON_WIDTH, room)
-        addRenderableWidget(
+        shortcutButton = addRenderableWidget(
             Button.builder(shortcut) { useShortcut() }.bounds(MARGIN, y, buttonWidth, BUTTON_HEIGHT)
                 .tooltip(Tooltip.create(shortcutTooltip)).build(),
-        ).active = canUseShortcut()
+        )
         if (optional) {
             addRenderableWidget(
                 Button.builder(noneLabel) { chosen.clear(); changed() }.bounds(MARGIN + buttonWidth + GAP, y, buttonWidth, BUTTON_HEIGHT).build(),
@@ -136,14 +146,23 @@ abstract class PickerScreen<R : Any, F : Any>(
         tabs.moveTo(filters.indexOf(filter))
         list.show(rows(), hint(), keepPlace && !moved)
         doneButton?.active = optional || chosen.isNotEmpty()
+        shortcutButton?.active = canUseShortcut()
+    }
+
+    /** Goes to [page] and puts the cursor on the line for [value], which nothing typed before may hide. */
+    protected fun show(page: F, value: String) {
+        filter = page
+        search.value = ""
+        refresh(keepPlace = false)
+        reveal(value)
     }
 
     /** What is chosen has changed, which the lines show by themselves unless they are about just that. */
     private fun changed() = refresh(keepPlace = true)
 
-    /** Puts the cursor on the line for [value], if there is one. */
-    protected fun reveal(value: String) {
-        val index = list.rows.indexOfFirst { row -> valueOf(row)?.let { same(it, value) } == true }
+    /** Puts the cursor on the first line for [value], if there is one. */
+    private fun reveal(value: String) {
+        val index = list.rows.indexOfFirst { row -> keyOf(row)?.let { same(it.value, value) } == true }
         if (index >= 0) list.center(index)
     }
 
@@ -161,7 +180,7 @@ abstract class PickerScreen<R : Any, F : Any>(
 
     /** A click on a line, or Enter. The second click of a double one is what finishes choosing a single thing. */
     protected fun pressed(row: R, doubled: Boolean) {
-        val value = valueOf(row) ?: return
+        val value = keyOf(row)?.value ?: return
         if (several) return choose(value)
         if (!isChosen(value)) choose(value)
         if (doubled) done()

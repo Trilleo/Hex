@@ -10,6 +10,7 @@ import net.trilleo.picker.LocationCatalogue
 import net.trilleo.picker.LocationFilter
 import net.trilleo.picker.LocationRow
 import net.trilleo.picker.PickerConfig
+import net.trilleo.picker.RowKey
 import net.trilleo.repo.LiveItemStacks
 import net.trilleo.repo.SkyblockData
 import net.trilleo.repo.SkyblockRepo
@@ -61,9 +62,8 @@ class LocationPickerScreen(
     override fun tick() {
         super.tick()
         if (data === SkyblockRepo.data && here == SkyblockLocation.here) return
-        val couldBeHere = canUseShortcut()
         reload()
-        if (couldBeHere == canUseShortcut()) refresh(keepPlace = true) else rebuildWidgets()
+        refresh(keepPlace = true)
     }
 
     override fun createList(x: Int, y: Int, width: Int, height: Int): PickList<LocationRow> = Rows(x, y, width, height)
@@ -74,7 +74,7 @@ class LocationPickerScreen(
 
     override fun rows(): List<LocationRow> = catalogue.rows(filter, query, PickerConfig.settings.locations, chosen, open)
 
-    override fun valueOf(row: LocationRow): String? = row.value
+    override fun keyOf(row: LocationRow): RowKey<LocationFilter>? = row.key
 
     override fun same(a: String, b: String): Boolean = LocationValue.same(a, b)
 
@@ -94,25 +94,16 @@ class LocationPickerScreen(
     override fun useShortcut() {
         val value = catalogue.currentArea.takeIf { minecraft.hasShiftDown() } ?: catalogue.current ?: return
         if (!isChosen(value)) choose(value)
-        filter = LocationFilter.HERE
-        refresh(keepPlace = false)
-        reveal(value)
+        show(LocationFilter.HERE, value)
     }
 
-    override fun toggleOpen(row: LocationRow): Boolean {
-        if (row !is LocationRow.Whole || row.areas == 0) return false
-        if (!open.remove(row.value)) open += row.value
-        // Among the results of a search, or on the page of everything, the areas unfold below their island. The other
-        // pages list what they are about and nothing else.
-        if (filter != LocationFilter.ALL) filter = LocationFilter.ALL
-        refresh(keepPlace = true)
-        reveal(row.value)
-        return true
-    }
+    override fun canOpen(row: LocationRow): Boolean = row is LocationRow.Whole && row.areas > 0
 
     private inner class Rows(x: Int, y: Int, width: Int, height: Int) : PickList<LocationRow>(x, y, width, height, ROW_HEIGHT, title) {
 
         override fun canChoose(row: LocationRow): Boolean = row !is LocationRow.Heading
+
+        override fun keyOf(row: LocationRow): Any? = row.key
 
         override fun beginFrame() = icons.beginFrame()
 
@@ -133,7 +124,7 @@ class LocationPickerScreen(
             val middle = top + ROW_HEIGHT / 2
             val textY = middle - font.lineHeight / 2
             if (row is LocationRow.Heading) {
-                line(extractor, Component.translatable("hex.location.heading.${row.key}"), left + GAP, textY, right - left, HEADING)
+                line(extractor, Component.translatable("hex.location.heading.${row.section.id}"), left + GAP, textY, right - left, HEADING)
                 return
             }
             val under = row is LocationRow.Part && row.under

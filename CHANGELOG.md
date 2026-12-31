@@ -14,6 +14,30 @@
       the one you sneak with.
     + Blocks that Mining Spread or Pickobulus break for you are not covered.
 
+### Fixes
+
+#### Item Picker
+
++ Fixed **2 of yours ▶** opening the copies in two places when the item is also listed under **Chosen lately**. They now
+  open only below the line you click.
++ Fixed **Held item** leading to a page without the item when it is a plain Minecraft item.
+
+#### Location Picker
+
++ Fixed **29 areas ▶** showing the areas under **All islands** when you clicked it under **Where you are** or **Chosen
+  lately**. They now open right below the line you click, and the list no longer jumps.
+    + In the **Recent** and **Chosen** filters they open there too, instead of taking you to **All islands**. The **Where I am**
+      filter has no arrow any more, since it lists the areas of your island anyway.
++ Fixed the picker offering to use an area's name as if it were an island when you searched in **Recent**, **Chosen** or
+  **Where I am**. A setting with such a place did not apply; choose the area again if you have one.
+
+#### Item Picker & Location Picker
+
++ Fixed the marked line changing to a different one when the list was updated while open, such as when you walked into
+  another area, so that **Enter** could choose the wrong thing.
++ Fixed two quick clicks on different lines counting as a double click, which chose the second one and closed the picker.
++ Fixed **Held item** and **Where I am** showing an empty list when something was still typed in the search box.
+
 ### Technical Details
 
 #### Documentation
@@ -24,6 +48,11 @@
 + Corrected docs that had fallen behind: how the wiki is published, the release commit message, what the unit tests cover,
   and the feature packages, tick order and setting rows in the architecture page.
 + The wiki's home page no longer says that Hex never sends data anywhere. It does once a trilleo.net account is linked.
+
+#### Pickers
+
++ Each line of the item and location pickers has a `RowKey`: its section of the list as well as its value. Unfolding goes by
+  that key, and `PickList` keeps the cursor on the same key when its rows change.
 
 ## Version 1.16.0
 

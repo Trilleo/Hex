@@ -19,7 +19,8 @@ An **island** is the whole place: the Hub, the Dwarven Mines, your Garden. An **
 scoreboard: the Village on the Hub, or the Royal Mines in the Dwarven Mines.
 
 - Click an island to choose all of it.
-- Click **29 areas ▶** on the right to see its areas, and choose one of those instead.
+- Click **29 areas ▶** on the right to see its areas right below it, and choose one of those instead. Click it again to
+  hide them.
 - Where a setting takes more than one place, choose as many as you like. It then applies in any of them.
 - **Anywhere** takes every place out again, so the setting applies everywhere.
 

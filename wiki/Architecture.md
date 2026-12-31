@@ -180,6 +180,7 @@ the rest of the mod.
 `net.trilleo.picker` is the one place items and places are chosen. `ConfigCategory.Builder.item` and `items` open the
 [item picker](Item-Picker), and `location` the [location picker](Location-Picker). What there is to choose from is worked out in
 `ItemCatalogue` and `LocationCatalogue`, which need no running game and are covered by tests; the screens only draw it.
+The same item or island can be on two lines of one list, so a line is known by its `RowKey`, never by its value alone.
 
 What a setting stores is again one string with several forms, defined by `skyblock.item.ItemValue` and
 `skyblock.LocationValue`: `HYPERION`, `uuid:3f2a…|Heroic Hyperion`, `minecraft:diamond_hoe`, and `dwarven mines`, `hub/village`,

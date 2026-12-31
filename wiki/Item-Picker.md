@@ -41,9 +41,9 @@ Hover an item's icon or name for its tooltip.
 
 ## Choosing one of your own
 
-Items you own say how many there are on the right, such as **2 of yours ▶**. Click that, and each of them is listed with its
-name, its upgrades and the place it is in. Choose one, and the setting is about that copy and no other. It stays the same
-copy when you rename, reforge or upgrade it.
+Items you own say how many there are on the right, such as **2 of yours ▶**. Click that, and each of them is listed right
+below with its name, its upgrades and the place it is in. Choose one, and the setting is about that copy and no other. It
+stays the same copy when you rename, reforge or upgrade it.
 
 Only items that don't stack have a UUID, so only those can be told apart.
 

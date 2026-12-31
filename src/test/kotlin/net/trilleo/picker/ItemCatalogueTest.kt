@@ -30,10 +30,11 @@ class ItemCatalogueTest {
         ItemCatalogue(if (live) RepoFixtures.data.items else ItemIndex.EMPTY, places, scope, vanilla = vanilla)
 
     private fun ItemCatalogue.show(
-        typed: String = "", filter: ItemFilter = ItemFilter.ALL, recent: List<String> = emptyList(), chosen: List<String> = emptyList(), open: Set<String> = emptySet(),
+        typed: String = "", filter: ItemFilter = ItemFilter.ALL, recent: List<String> = emptyList(), chosen: List<String> = emptyList(),
+        open: Set<RowKey<ItemFilter>> = emptySet(),
     ) = rows(filter, typed, recent, chosen, open).map { row ->
         when (row) {
-            is ItemRow.Heading -> "# ${row.key}"
+            is ItemRow.Heading -> "# ${row.section.id}"
             is ItemRow.Typed -> "? ${row.value}"
             is ItemRow.Copy -> (if (row.under) "- " else "= ") + row.copy.face.name
             is ItemRow.Kind -> row.value + (row.owned?.let { " x${it.count}" } ?: "")
@@ -63,8 +64,34 @@ class ItemCatalogueTest {
 
     @Test
     fun `a copy that was moved is in one place only`() {
-        val shown = catalogue().show("hyper", open = setOf("HYPERION"))
+        val shown = catalogue().show("hyper", open = setOf(RowKey(ItemFilter.ALL, "HYPERION")))
         assertEquals(listOf("# owned", "HYPERION x2", "- Heroic Hyperion", "- Withered Hyperion"), shown.take(4), "the one at hand first")
+    }
+
+    @Test
+    fun `the copies are shown below the line that was clicked and no other`() {
+        val copies = listOf("- Heroic Hyperion", "- Withered Hyperion")
+        fun shown(section: ItemFilter) = catalogue().show(recent = listOf("HYPERION", "COAL"), open = setOf(RowKey(section, "HYPERION")))
+        val recent = shown(ItemFilter.RECENT)
+        assertEquals(listOf("# recent", "HYPERION x2") + copies + listOf("COAL x67", "# all"), recent.take(6))
+        assertEquals(copies.size, recent.count { it.startsWith("-") })
+        val all = shown(ItemFilter.ALL)
+        assertEquals(listOf("# recent", "HYPERION x2", "COAL x67", "# all"), all.take(4))
+        assertEquals(listOf("HYPERION x2") + copies, all.drop(4).dropWhile { it != "HYPERION x2" }.take(3))
+        for (page in listOf(ItemFilter.RECENT, ItemFilter.CHOSEN)) {
+            val lately = listOf("HYPERION", "COAL")
+            assertEquals(listOf("HYPERION x2") + copies + "COAL x67", catalogue().show(filter = page, recent = lately, chosen = lately, open = setOf(RowKey(page, "HYPERION"))))
+        }
+    }
+
+    @Test
+    fun `no two lines have the same key`() {
+        val open = ItemFilter.entries.map { RowKey(it, "HYPERION") }.toSet()
+        val lately = listOf("HYPERION", "uuid:$a|Withered Hyperion", "COAL")
+        for (page in ItemFilter.entries) for (typed in listOf("", "hyperion", "coal", "pet")) {
+            val keys = catalogue(vanilla = vanilla).rows(page, typed, lately, lately, open).mapNotNull { it.key }
+            assertEquals(keys.distinct(), keys, "$page, $typed")
+        }
     }
 
     @Test
@@ -75,7 +102,7 @@ class ItemCatalogueTest {
     @Test
     fun `a setting that can't tell copies apart does not offer any`() {
         val kinds = catalogue(ItemScope.KINDS)
-        assertFalse(kinds.show("hyper", open = setOf("HYPERION")).any { it.startsWith("-") })
+        assertFalse(kinds.show("hyper", open = setOf(RowKey(ItemFilter.ALL, "HYPERION"))).any { it.startsWith("-") })
         assertEquals(emptyList<String>(), kinds.show(filter = ItemFilter.RECENT, recent = listOf("uuid:$a|Withered Hyperion")))
     }
 

@@ -19,6 +19,7 @@ import net.trilleo.picker.ItemFilter
 import net.trilleo.picker.ItemRow
 import net.trilleo.picker.ItemScope
 import net.trilleo.picker.PickerConfig
+import net.trilleo.picker.RowKey
 import net.trilleo.repo.LiveItemStacks
 import net.trilleo.repo.SkyblockData
 import net.trilleo.repo.SkyblockRepo
@@ -89,7 +90,7 @@ class ItemPickerScreen(
 
     override fun rows(): List<ItemRow> = catalogue.rows(filter, query, PickerConfig.settings.items, chosen, open)
 
-    override fun valueOf(row: ItemRow): String? = row.value
+    override fun keyOf(row: ItemRow): RowKey<ItemFilter>? = row.key
 
     override fun same(a: String, b: String): Boolean = ItemValue.same(a, b)
 
@@ -120,24 +121,20 @@ class ItemPickerScreen(
     override fun useShortcut() {
         val value = held(single = scope == ItemScope.COPIES || !minecraft.hasShiftDown()).ifEmpty { return }
         if (!isChosen(value)) choose(value)
-        if (scope == ItemScope.KINDS_AND_COPIES) held(single = false).takeIf { it.isNotEmpty() }?.let { open += it }
-        filter = ItemFilter.OWNED
-        refresh(keepPlace = false)
-        reveal(value)
+        if (scope == ItemScope.KINDS_AND_COPIES) held(single = false).takeIf { it.isNotEmpty() }?.let { open += RowKey(ItemFilter.ALL, it) }
+        // The page of the player's own items has only those of Skyblock.
+        show(if (ItemValue.isVanilla(value)) ItemFilter.VANILLA else ItemFilter.OWNED, value)
     }
 
-    override fun toggleOpen(row: ItemRow): Boolean {
-        if (row !is ItemRow.Kind || scope != ItemScope.KINDS_AND_COPIES || row.owned?.copies.isNullOrEmpty()) return false
-        if (!open.remove(row.value)) open += row.value
-        refresh(keepPlace = true)
-        return true
-    }
+    override fun canOpen(row: ItemRow): Boolean = row is ItemRow.Kind && scope == ItemScope.KINDS_AND_COPIES && !row.owned?.copies.isNullOrEmpty()
 
     // ---- lines -----------------------------------------------------------------------------------------
 
     private inner class Rows(x: Int, y: Int, width: Int, height: Int) : PickList<ItemRow>(x, y, width, height, ROW_HEIGHT, title) {
 
         override fun canChoose(row: ItemRow): Boolean = row !is ItemRow.Heading
+
+        override fun keyOf(row: ItemRow): Any? = row.key
 
         override fun beginFrame() = icons.beginFrame()
 
@@ -163,7 +160,7 @@ class ItemPickerScreen(
         override fun draw(extractor: GuiGraphicsExtractor, row: ItemRow, left: Int, top: Int, right: Int, hovered: Boolean, mouseX: Int, mouseY: Int) {
             val middle = top + ROW_HEIGHT / 2
             if (row is ItemRow.Heading) {
-                line(extractor, Component.translatable("hex.item.heading.${row.key}"), left + GAP, middle - font.lineHeight / 2, right - left, HEADING)
+                line(extractor, Component.translatable("hex.item.heading.${row.section.id}"), left + GAP, middle - font.lineHeight / 2, right - left, HEADING)
                 return
             }
             val indent = left + if (row is ItemRow.Copy && row.under) INDENT else GAP
