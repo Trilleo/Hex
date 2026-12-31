@@ -10,6 +10,8 @@
     + The new **Ground** preset turns it on for every block in the Crystal Hollows, for powder grinding. You can change
       where it applies, or have it work only while you hold your drill.
     + It also stops a block you are already breaking once you step up onto it.
+    + Hold **Hold To Dig Down** to break the floor anyway. Set a key for it under Options → Controls → **Hex**; it can be
+      the one you sneak with.
     + Blocks that Mining Spread or Pickobulus break for you are not covered.
 
 ### Technical Details

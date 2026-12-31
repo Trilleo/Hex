@@ -971,7 +971,11 @@ you stand on or the floor further ahead. Blocks level with your feet and above b
 breaking is let go once you step up onto it.
 
 The preset works in the Crystal Hollows only. Change its **Location** to use it elsewhere, or add your drill under **Only
-while holding**. To dig down, switch the rule off with ✔/✖ in the list.
+while holding**.
+
+To dig down, bind **Hold To Dig Down** under Options → Controls → **Hex** (unbound by default) and hold it: the floor
+breaks normally until you let go. It can share a key with **Sneak**. Only rules with **Only below your feet** are lifted;
+your other rules and lock-on mining still apply. Without a key, switch the rule off with ✔/✖ in the list.
 
 Hex can only stop breaks you start yourself. **Mining Spread** and **Pickobulus** break blocks for you, and may still take
 some of the floor. Mining Spread leaves the blocks beneath your feet alone as long as you are not looking downwards.

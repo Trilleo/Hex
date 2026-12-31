@@ -32,6 +32,7 @@ it. Anything you never bind simply does nothing.
 | **Toggle Block Highlights**    | Turns all block highlights on or off            | [Block highlight](Block-Highlight)       |
 | **Open Block Protection**      | Opens the protected blocks list                 | [Block protection](Block-Protection)     |
 | **Protect Block You Look At**  | Protects the block under your crosshair         | [Block protection](Block-Protection)     |
+| **Hold To Dig Down**           | Hold to break the floor despite a ground rule   | [Block protection](Block-Protection)     |
 | **Skip Suggested Scatha Tunnel** | Moves on to another suggested tunnel        | [Scatha tunnels](Scatha-Tunnels)         |
 | **Open Structure Finder**      | Opens the map and list of structures found      | [Structure finder](Structure-Finder)     |
 | **Toggle Hollows Map**         | Shows or hides the Crystal Hollows map          | [Structure finder](Structure-Finder)     |
@@ -64,9 +65,11 @@ otherwise. Change it in the **Command Suggestions** tab of `/hexa config`.
   reason.
 - **Region Here**, **Mark Region Corner** and **Walk Region** are pressed while moving around the world, so avoid
   anything near WASD that you might catch by accident.
-- **Hold To Adjust Sensitivity** is the only Hex key that is *held* rather than pressed, and it is held while you are
-  aiming — so it wants somewhere your hand already rests. A mouse side button or a key you can hold with the thumb beats
-  anything you would have to reach for.
+- **Hold To Adjust Sensitivity** is *held* rather than pressed, and it is held while you are aiming — so it wants
+  somewhere your hand already rests. A mouse side button or a key you can hold with the thumb beats anything you would
+  have to reach for.
+- **Hold To Dig Down** is held too, while you mine. Your sneak key suits it: Minecraft marks the two in yellow as a
+  conflict, but both work.
 - [Command ring](Command-Rings) keys are held too, while you keep moving — a key under your thumb or little finger
   (`V`, `C`, `Z`) suits them. Ctrl, Shift and Alt make a second ring on the same key.
 - **Dismiss Reminder** and **Snooze Reminder** are worth binding somewhere reachable if you use reminders at all —

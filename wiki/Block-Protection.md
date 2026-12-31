@@ -59,7 +59,16 @@ than your feet:
 - If you step up onto a block you are already breaking, Hex stops breaking it.
 
 The preset works in the Crystal Hollows only. Edit the rule to change its **Location**, to protect only some blocks, or to
-have it work only while you hold your drill. To dig down, switch the rule off with ✔/✖ in the list.
+have it work only while you hold your drill.
+
+### Digging down
+
+Bind **Hold To Dig Down** under Options → Controls → **Hex** and hold it: the floor breaks normally until you let go. It
+ships unbound. It can share a key with **Sneak**, so that sneaking lets you dig down; Minecraft marks the two in yellow as
+a conflict, but both work.
+
+The key lifts only rules with **Only below your feet**. Your other rules and lock-on mining still apply. Without a key,
+switch the rule off with ✔/✖ in the list.
 
 > **Mining Spread and Pickobulus are not covered.** Hex can only stop breaks you start yourself, and these break blocks
 > for you. Mining Spread leaves the blocks beneath your feet alone as long as you are not looking downwards, so keep your

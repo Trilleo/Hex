@@ -60,12 +60,16 @@ object BlockProtectFeature : Feature {
     private lateinit var openKey: KeyMapping
     private lateinit var addKey: KeyMapping
 
+    /** Held to dig down: rules for the ground let go while it is down, every other rule stays. */
+    private lateinit var digKey: KeyMapping
+
     private val decision = ProtectDecision(BlockProtectPresets::kindOf)
 
     override fun onInit() {
         BlockProtectConfig.load()
         openKey = registerKey("key.hex.protect.open")
         addKey = registerKey("key.hex.protect.add")
+        digKey = registerKey("key.hex.protect.dig")
         AttackBlockCallback.EVENT.register { player, level, _, pos, _ ->
             // The callback also fires on the integrated server in singleplayer; only the client's own swing counts.
             if (level is ClientLevel && refuses(player, level, pos)) InteractionResult.FAIL else InteractionResult.PASS
@@ -123,7 +127,9 @@ object BlockProtectFeature : Feature {
     private fun guarding(): Boolean =
         BlockProtectConfig.active && (!BlockProtectConfig.settings.skyblockOnly || SkyblockLocation.onSkyblock)
 
-    private fun protectsGround(): Boolean = BlockProtectConfig.settings.rules.any { it.enabled && it.belowFeet }
+    /** Whether any rule guards the ground right now. While [digKey] is held none does, and no block counts as ground. */
+    private fun protectsGround(): Boolean =
+        !digKey.isDown && BlockProtectConfig.settings.rules.any { it.enabled && it.belowFeet }
 
     /**
      * What the main hand holds, or null when no rule asks: reading the Skyblock id copies the item's tag, so it is only
