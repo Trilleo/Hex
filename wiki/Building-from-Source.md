@@ -36,9 +36,10 @@ Minecraft install and you can experiment freely.
 ./gradlew test
 ```
 
-Hex is a client mod, so most of it can only be verified by running the game. The test source set deliberately covers
-only the parts that are pure logic and touch no Minecraft runtime — currently the [notebook](Notebook)'s note-file
-handling, where a bug would silently mangle text a player wrote and has nowhere else. `./gradlew build` runs them too.
+Hex is a client mod, so much of it can only be verified by running the game. The test source set covers the parts that
+are pure logic and touch no Minecraft runtime, such as the [notebook](Notebook)'s note files, the
+[Water Board](Dungeon-Puzzles) solver, the ranking of [command suggestions](Command-Suggestions) and the values settings
+store. `./gradlew build` runs them too.
 
 ## Project layout
 
@@ -51,9 +52,12 @@ src/main/resources/
   hex.mixins.json                mixin config — the "client" array
   assets/hex/lang/               one language file per locale
   assets/hex/reminders/          shipped reminder presets
-  assets/hex/suggest/            the shipped command catalogue
+  assets/hex/sounds/             shipped sound sequence presets
+  assets/hex/suggest/            the shipped command catalogue, vocabulary and word list
 src/test/kotlin/net/trilleo/     unit tests for the Minecraft-free logic
+tools/                           scripts that generate shipped files
 docs/                            contributor documentation
+wiki/                            the source of this wiki
 ```
 
 ## Versions live in one place
@@ -84,6 +88,8 @@ Gradle wrapper, and uploads `build/libs/` as an artifact. A red build blocks not
 ready while it is failing.
 
 `.github/workflows/release.yml` fires on a `v*` tag — see [Releasing](Releasing).
+
+`.github/workflows/wiki.yml` publishes `wiki/` to this wiki when a push to `master` changes it.
 
 ## IDE notes
 

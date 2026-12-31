@@ -1,21 +1,21 @@
 # The GitHub wiki
 
-The wiki pages live in [`wiki/`](../wiki) in this repository and are **published by pushing them to the wiki's own Git
-repository** (`https://github.com/Trilleo/Hex.wiki.git`). Keeping the source here means wiki edits go through the same
-review as code, and a feature PR can update the wiki in the same commit.
+The wiki pages live in [`wiki/`](../wiki) in this repository and are **published automatically when a change to them
+reaches `master`**. Keeping the source here means wiki edits go through the same review as code, and a feature PR can
+update the wiki in the same commit.
 
 ## The pages
 
-| File                                                                                                                     | Page                                                                                                                                                                                                                                                                                          |
-|--------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Home.md`                                                                                                                | Landing page — feature table and quick reference                                                                                                                                                                                                                                              |
-| `_Sidebar.md`                                                                                                            | Navigation shown beside every page                                                                                                                                                                                                                                                            |
-| `_Footer.md`                                                                                                             | Footer shown under every page                                                                                                                                                                                                                                                                 |
-| `Installation.md`, `Updating.md`                                                                                         | Getting started                                                                                                                                                                                                                                                                               |
-| `Configuration.md`, `Commands.md`, `Keybinds.md`, `Config-Files.md`                                                      | Cross-cutting reference                                                                                                                                                                                                                                                                       |
-| One page per feature                                                                                                     | `Config-Profiles`, `Keybind-Shortcuts`, `Control-Switches`, `Attack-Mode-Switch`, `Freecam`, `Mouse-Sensitivity`, `Hand-Display`, `Per-Item-Swing`, `Item-Customization`, `Chroma-Text`, `Titles`, `Reminders`, `Regions`, `Entity-Highlight`, `Share-to-Chat`, `Notebook`, `Command-Suggestions`, `Chat-Corrections`, `Trilleo-Sync`, `Languages` |
-| `FAQ.md`, `Troubleshooting.md`                                                                                           | Help                                                                                                                                                                                                                                                                                          |
-| `Building-from-Source.md`, `Architecture.md`, `Adding-a-Feature.md`, `Translating.md`, `Releasing.md`, `Contributing.md` | Development                                                                                                                                                                                                                                                                                   |
+| File                                                                | Page                                             |
+|---------------------------------------------------------------------|--------------------------------------------------|
+| `Home.md`                                                           | Landing page — feature table and quick reference |
+| `_Sidebar.md`                                                       | Navigation shown beside every page               |
+| `_Footer.md`                                                        | Footer shown under every page                    |
+| `Installation.md`, `Updating.md`                                    | Getting started                                  |
+| `Configuration.md`, `Commands.md`, `Keybinds.md`, `Config-Files.md` | Cross-cutting reference                          |
+| One page per feature, all listed in `_Sidebar.md`                   | Features                                         |
+| `FAQ.md`, `Troubleshooting.md`                                      | Help                                             |
+| `Building-from-Source.md`, `Architecture.md`, `Adding-a-Feature.md`, `Translating.md`, `Releasing.md`, `Contributing.md` | Development |
 
 ## Conventions
 
@@ -30,16 +30,14 @@ review as code, and a feature PR can update the wiki in the same commit.
 
 ## Publishing
 
-The wiki repo has no branch protection and no CI; a push is a publish.
+[.github/workflows/wiki.yml](../.github/workflows/wiki.yml) copies `wiki/` to the wiki's own Git repository
+(`https://github.com/Trilleo/Hex.wiki.git`) whenever a push to `master` changes a page. It can also be started by hand
+from the repo's *Actions* tab.
 
-```bash
-git clone https://github.com/Trilleo/Hex.wiki.git /tmp/hex-wiki
-cp wiki/*.md /tmp/hex-wiki/
-cd /tmp/hex-wiki && git add -A && git commit -m "Internal: Sync wiki from main repository" && git push
-```
-
-The wiki must be **enabled and initialised** in the repository settings before that clone URL exists — create the first
-page through the web UI once, then push over it.
+- **Never edit a page through the wiki's web UI.** The workflow replaces every page with the files in `wiki/`, so the edit
+  is lost the next time it runs. A page removed from `wiki/` is removed from the wiki too.
+- The wiki must be **enabled and initialised** in the repository settings before the workflow can reach it. In a fork,
+  create the first page through the web UI once.
 
 ## Keeping it in sync
 

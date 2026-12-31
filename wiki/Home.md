@@ -3,8 +3,9 @@
 **Hex** is a client-side utility mod for [Hypixel Skyblock](https://hypixel.net/), built on
 [Fabric](https://fabricmc.net/) for Minecraft **26.3**.
 
-Everything Hex does happens on your own machine. It never needs to be installed on a server, it never sends your data
-anywhere, and it has no server-side half — there is nothing to install for your friends, your guild, or Hypixel.
+Hex runs entirely on your own machine. It never needs to be installed on a server and has no server-side half — there is
+nothing to install for your friends, your guild, or Hypixel. It sends your data nowhere unless you link a
+[trilleo.net account](Trilleo-Sync), and [privacy mode](Privacy-Mode) stops every connection Hex makes.
 
 > **New here?** [Installation](Installation) takes about two minutes, and everything after that is reachable from
 > `/hexa config`.

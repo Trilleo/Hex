@@ -90,7 +90,7 @@ Example: releasing version `1.1.0`.
 4. **Commit and tag** — the tag must be the version prefixed with `v`:
 
    ```
-   git commit -am "Release 1.1.0"
+   git commit -am "Update: Mod version 1.1.0 release"
    git tag v1.1.0
    ```
 

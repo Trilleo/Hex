@@ -69,7 +69,7 @@ No registration step is needed — Minecraft discovers language files by filenam
 ## Parity check
 
 Run from the repository root before finishing any change that touched a language file. It reports missing and extra
-keys, order drift, and placeholder mismatches against `en_us.json`:
+keys, order drift, and placeholder mismatches against `en_us.json`. On macOS and Linux the command is usually `python3`:
 
 ```bash
 python - <<'PY'
@@ -96,6 +96,6 @@ PY
 
 ## Known gaps
 
-Two areas are still English in every locale and are waiting on a later release: the **keybind editor** screens reached
-from **Edit keybinds…**, and the lines Hex prints into chat, including `/hexa` command output. Translations for those
-keys will be wanted as soon as the keys exist.
+Two areas are still partly English in every locale and are waiting on a later release: the **keybind** screens reached
+from **Edit keybinds…**, and many of the lines Hex prints into chat, such as the output of older `/hexa` commands.
+Translations for those keys will be wanted as soon as the keys exist.

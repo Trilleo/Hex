@@ -59,6 +59,8 @@ Guidelines:
   `ColorValue.resolve`, which folds a hex colour, `"chroma"` and an empty value into one packed ARGB and never fails.
   Pass `chroma = true` only where whatever draws the colour re-reads it every frame or every tick; a colour baked into a
   cached component cannot animate, and offering chroma there ships a setting that visibly does nothing.
+- **Ask for a sound with `sound(...)`, and play it with `SoundPlayer`.** That row is the whole
+  [sound picker](Sound-Picker), sequences included. `SoundPlayer` is the only thing in the mod that makes a noise.
 - **Ask for an item with `item(...)` or `items(...)`, and for a place with `location(...)`, never with a text field.** Those rows
   are the whole [item picker](Item-Picker) and [location picker](Location-Picker). Store the string they give, compare it with
   `ItemValue.matches` or `LocationValue.allows`, and pass it through their `normalize` in your config's normalizer. Allow single
@@ -68,6 +70,10 @@ Guidelines:
   socket, or pull in an HTTP library — `NetworkGateTest` fails the build if you do. Check `HexNet.offline` before
   starting network work, tell a player who asked for it with `HexNet.notifyBlocked(client, "<service>")`, and add your
   feature to the table on the [Privacy mode](Privacy-Mode) page.
+- **Look up Skyblock facts instead of writing them from memory.** Skyblock changes often, so check item IDs, chat lines,
+  menu titles, coordinates and mechanics on the [community wiki](https://hypixelskyblock.minecraft.wiki), in Hypixel's
+  [patch notes](https://hypixel.net/forums/skyblock-patch-notes.158/) or in the game itself. A list that changes with
+  Skyblock is read from the [live data](Architecture#live-skyblock-data), not written down.
 - **Never register a Fabric callback yourself** — override the `Feature` hook instead. If the hook you need does not
   exist, add it to `Feature` and wire it once in `Features`.
 - **`onHudRender` is a frame callback, not a tick.** Do no work there beyond drawing: format, measure, sort and read
@@ -145,8 +151,8 @@ Update this wiki too: a new page, a link in `_Sidebar.md`, and a row in the [Hom
 and run the client at least once (`./gradlew runClient`) — a feature that compiles is not a feature that works. Then see
 [Contributing](Contributing) for the commit convention.
 
-`build` runs the unit tests under `src/test/kotlin`. Most of Hex cannot be unit tested — it draws screens and reads a
-live client — so that source set is deliberately narrow: it covers the pieces that are **pure logic and touch no
-Minecraft runtime**, and where being wrong loses something the player cannot get back. The notebook's note-file handling
-is the current example. If what you are writing fits that description, add tests; if it needs a `Minecraft`
+`build` runs the unit tests under `src/test/kotlin`. Much of Hex cannot be unit tested, because it draws screens and
+reads a live client, so the tests cover the pieces that are **pure logic and touch no Minecraft runtime**: the notebook's
+note files, the Water Board solver, the structure scanner, suggestion ranking and the values settings store. Keep the
+deciding part of a feature free of Minecraft types, as those do, and add tests for it. If something needs a `Minecraft`
 instance, do not try, and test it by playing.

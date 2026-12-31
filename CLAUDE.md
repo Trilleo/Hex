@@ -3,6 +3,30 @@
 Hex is a client-side Fabric utility mod for Hypixel Skyblock (Kotlin, Minecraft 26.3, Java 25). It must work entirely
 client side — never add server-side logic or a `main` entrypoint.
 
+## Before a change: look up Skyblock facts, never rely on memory
+
+Skyblock is updated all the time, so what a model remembers about it is often out of date. Whenever a change depends on
+information about the game, **search the web or the community wiki first**, even when the answer seems certain.
+
+- This covers anything Hypixel decides: items and their IDs, lore, stats and recipes, mobs, islands, areas and
+  coordinates, warps and commands, menu titles, chat, scoreboard and tab list lines, events and timings, mechanics, and
+  what the [Hypixel rules](https://hypixel.net/rules) allow.
+- Where to look:
+    - The [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki), the community wiki. Its
+      [Changelog](https://hypixelskyblock.minecraft.wiki/w/Changelog) page lists what changed and when.
+    - Hypixel's own [SkyBlock Patch Notes](https://hypixel.net/forums/skyblock-patch-notes.158/), for anything recent.
+    - The [NotEnoughUpdates](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) and
+      [SkyHanni](https://github.com/SkyHanniStudios/SkyHanni-REPO) data repositories, for item IDs and other exact data.
+    - A web search for everything else.
+- Don't use the official wiki (`wiki.hypixel.net`), which closed in July 2026, or the Fandom wiki, which the community
+  left in April 2026.
+- Check how old a source is. When two disagree, go by the newer one, and by the patch notes over a wiki page.
+- If a fact can't be confirmed, say so and ask instead of guessing. Exact chat lines and menu titles are often on no
+  wiki; ask for a line from `logs/latest.log` or a screenshot.
+- Name the pages you relied on in your final message, so the facts can be reviewed with the code.
+- Lists that change with Skyblock are read from `net.trilleo.repo` while the game runs, not written down in code. See
+  the *Live Skyblock data* section of [wiki/Architecture.md](wiki/Architecture.md).
+
 ## After every change: keep translations, docs, wiki and changelog in sync
 
 Before finishing any task that changes the mod, do all of the following:
@@ -55,6 +79,17 @@ Before finishing any task that changes the mod, do all of the following:
 
 6. **Check the docs folder** — if the change affects a workflow documented in [docs/](docs/) (e.g. the release process
    in [docs/RELEASING.md](docs/RELEASING.md)), update the affected doc in the same task.
+
+## Finishing a change: provide a commit message, do not commit
+
+End every change, including one that only touches docs, with a commit message that is ready to use, and **leave the
+changes uncommitted**. The maintainer reviews them and makes the commit.
+
+- Never run `git commit`, and never amend or push.
+- Follow [docs/COMMIT_STRUCTURE.md](docs/COMMIT_STRUCTURE.md), and put the message in a code block so it can be copied.
+- The message describes everything the task has left uncommitted. After a follow-up change, give the whole message again,
+  not only the part that is new.
+- If the work holds several logical changes, give one message for each and list the files that belong to it.
 
 ## Project conventions
 

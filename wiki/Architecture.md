@@ -53,8 +53,9 @@ what it needs:
 The two chat hooks are separate because Fabric's two events are: `ALLOW_GAME` can only swallow a message and
 `MODIFY_GAME` can only replace it. They fire in that order, so a swallowed message never reaches `onChatModify`.
 
-Features are Kotlin `object`s, one package each: `attack`, `blockhighlight`, `chat`, `finder`, `freecam`, `hand`, `highlight`, `itemcustom`,
-`keybind`, `notebook`, `puzzle`, `region`, `reminder`, `sensitivity`, `structure`, `suggest`, `update`.
+Features are Kotlin `object`s, one package each: `attack`, `blockhighlight`, `blockprotect`, `chat`, `chatshare`,
+`finder`, `freecam`, `hand`, `highlight`, `itemcustom`, `keybind`, `notebook`, `privacy`, `puzzle`, `region`, `reminder`,
+`repo`, `ring`, `scatha`, `sensitivity`, `sound`, `structure`, `suggest`, `sync`, `title`, `update`, `worldcache`.
 
 ## The event hub
 
@@ -66,13 +67,14 @@ Ordering inside the tick is deliberate and documented in the source:
 1. `ConfigRegistry.tick()` — debounced writes, **outside** the enabled check, so a disabled feature's pending write
    still lands.
 2. `VanillaKeysConfig.tick()` — bindings read from a profile at startup wait for the options to exist.
-3. `Sidebar` → `TabList` → `SkyblockEvents` → `IslandResolver` — the shared Skyblock readers, before anything that reads
-   them.
-4. `ProfileAutoSwitch.tick()`
-5. `HeldItem.tick()` — one cache, several consumers.
-6. `WorldCache.tick()` — the world cache, after the resolver whose server id it keys saved lobbies by.
-7. `ServerClock.tick()` — counts the server's ticks from its ping packets, for anything that keeps time with it.
-8. Feature dispatch.
+3. `Sidebar` → `TabList` → `SkyblockEvents` → `SkyblockProfile` → `IslandResolver` — the shared Skyblock readers, before
+   anything that reads them.
+4. `PickerConfig.tick()` — learns the areas the player walks through, for the [location picker](Location-Picker).
+5. `ProfileAutoSwitch.tick()`
+6. `HeldItem.tick()` — one cache, several consumers.
+7. `WorldCache.tick()` — the world cache, after the resolver whose server id it keys saved lobbies by.
+8. `ServerClock.tick()` — counts the server's ticks from its ping packets, for anything that keeps time with it.
+9. Feature dispatch.
 
 Two details worth knowing:
 
@@ -127,9 +129,9 @@ changes for someone who never opens the Profiles screen.
 
 ## The settings menu
 
-`ConfigCategory.build(id, group) { … }` is a small DSL producing `ConfigEntry` rows — `toggle`, `slider`, `text`, `color`,
-`action`, plus cycle/enum and keybind entries. Labels are **translation keys derived from the ids**, so call sites never
-repeat a prefix:
+`ConfigCategory.build(id, group) { … }` is a small DSL producing `ConfigEntry` rows — `toggle`, `slider`, `text`, `cycle`,
+`enumOf`, `keybind` and `action`, plus `color`, `sound`, `item`, `items` and `location`, which open the shared pickers.
+Labels are **translation keys derived from the ids**, so call sites never repeat a prefix:
 
 ```
 hex.config.group.<id>             a sidebar group's name
@@ -195,6 +197,7 @@ features are enabled:
 | `Sidebar`          | The scoreboard: area, Skyblock date, some events                                                          |
 | `TabList`          | The player list, including the `Event:` widget                                                            |
 | `SkyblockEvents`   | Merges event claims from the sidebar, tab list, boss bar and chat                                         |
+| `SkyblockProfile`  | Which Skyblock profile is being played: its ID, name and game mode                                        |
 | `IslandResolver`   | Asks Hypixel via `/locraw` which **island** this is — the scoreboard line is the sub-area, not the island |
 | `SkyblockLocation` | Where the player is, as an island and an area: `here`                                                     |
 | `Islands`          | Every island and its areas, and which names mean the same one                                             |
@@ -348,8 +351,9 @@ screen and leaves vanilla input handling alone.
 - `gradle.properties` is the **single source of truth** for versions; `fabric.mod.json` gets them expanded at build
   time.
 - Mod code is Kotlin; mixins are Java.
-- Every colour goes through the [colour picker](Colour-Picker), and every sound through the
-  [sound picker](Sound-Picker). Neither has a second way in.
+- Every colour goes through the [colour picker](Colour-Picker), every sound through the [sound picker](Sound-Picker), every
+  item through the [item picker](Item-Picker) and every place through the [location picker](Location-Picker). None has a
+  second way in.
 - Every user-visible string goes through a translation key — see [Translating](Translating).
 - Commit messages follow `<tag>: <message>` — see [Contributing](Contributing).
 

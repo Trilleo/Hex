@@ -57,15 +57,15 @@ numbers, and glyphs like `✎` / `✕`.
    `language_country`.
 2. Translate the values, leaving the keys and their order untouched.
 3. Run the parity check below.
-4. Add the locale to the table at the top of this file and to the **Language** section of
-   [FEATURES.md](FEATURES.md).
+4. Add the locale to the table at the top of this file, to the **Language** section of [FEATURES.md](FEATURES.md), and
+   to the wiki's [Languages](../wiki/Languages.md) and [Translating](../wiki/Translating.md) pages.
 
 No registration step is needed — Minecraft discovers language files by filename.
 
 ## Parity check
 
 Run from the repository root before finishing a change that touched any language file. It reports missing and extra
-keys, order drift, and placeholder mismatches against `en_us.json`:
+keys, order drift, and placeholder mismatches against `en_us.json`. On macOS and Linux the command is usually `python3`:
 
 ```bash
 python - <<'PY'

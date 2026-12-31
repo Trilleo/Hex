@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Technical Details
+
+#### Documentation
+
++ `CLAUDE.md` now tells agents to look up Skyblock facts on the community wiki or the web instead of relying on what a
+  model remembers, and lists which sources are current.
++ `CLAUDE.md` now tells agents to end every change with a commit message and to leave the commit to the maintainer.
++ Corrected docs that had fallen behind: how the wiki is published, the release commit message, what the unit tests cover,
+  and the feature packages, tick order and setting rows in the architecture page.
++ The wiki's home page no longer says that Hex never sends data anywhere. It does once a trilleo.net account is linked.
+
 ## Version 1.16.0
 
 ### New Features
