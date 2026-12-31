@@ -16,15 +16,35 @@ import java.util.*
  */
 object BlockProtectPresets {
 
-    /** One preset. [key] names it in the language file, as `hex.block_protect.preset.<key>`. */
-    class Preset(val key: String, val blocks: List<String>) {
+    /**
+     * One preset. [key] names it in the language file, as `hex.block_protect.preset.<key>`.
+     *
+     * @property belowFeet see [ProtectRule.belowFeet].
+     * @property island where it applies, as a [LocationValue].
+     */
+    class Preset(
+        val key: String,
+        val blocks: List<String>,
+        val belowFeet: Boolean = false,
+        val island: String = LocationValue.ANYWHERE,
+    ) {
         val title: Component get() = Component.translatable("hex.block_protect.preset.$key")
+
+        /** What it protects: its blocks by id, or in words where it names none. */
+        val description: Component
+            get() = if (blocks.isEmpty()) {
+                Component.translatable("hex.block_protect.preset.$key.tooltip")
+            } else {
+                Component.literal(blocks.joinToString("\n") { it.removePrefix("minecraft:") })
+            }
 
         /** A fresh rule copied from this preset, named in the player's language. */
         fun toRule(): ProtectRule = ProtectRule().apply {
             id = UUID.randomUUID().toString()
             name = BlockProtectConfig.uniqueName(title.string)
             blocks = this@Preset.blocks.toMutableList()
+            belowFeet = this@Preset.belowFeet
+            island = this@Preset.island
         }
     }
 
@@ -34,6 +54,8 @@ object BlockProtectPresets {
         preset("stems", "melon_stem", "attached_melon_stem", "pumpkin_stem", "attached_pumpkin_stem"),
         preset("farmland", "farmland"),
         preset("storage", "chest", "trapped_chest", "barrel", "ender_chest", "hopper"),
+        // For powder grinding, where a block broken in the Crystal Hollows stays broken and leaves a hole to fall into.
+        Preset("ground", emptyList(), belowFeet = true, island = "crystal hollows"),
     )
 
     /** The preset with this key, or null. */

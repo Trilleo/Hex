@@ -99,6 +99,12 @@ class ProtectRuleEditScreen(
                 },
             )
         }
+        toggle(
+            "below_feet",
+            default = false,
+            get = { rule.belowFeet },
+            set = { rule.belowFeet = it; touch() },
+        )
         location("island", several = true, get = { rule.island }, set = { rule.island = it; touch() })
         items(
             "held_items",

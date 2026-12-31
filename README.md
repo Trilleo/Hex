@@ -47,7 +47,8 @@ Hex runs entirely on your client — it never needs to be installed on a server.
   with ready-made presets and a block picker. Clusters can be merged into one outline or a single dot, and a rule can
   alert you when a new block appears. Visible blocks only unless you opt in.
 - **Block protection** — pick blocks a stray swing must never break, per island or only while holding a chosen item,
-  plus lock-on mining that keeps a held attack on the kind of block it started on.
+  protect the ground below your feet while powder grinding, and use lock-on mining to keep a held attack on the kind of
+  block it started on.
 - **Scatha tunnels** — in the Crystal Hollows, find fresh Hard Stone for your next scatha tunnel with no gemstones in
   the way, and mark the gemstones ahead of the one you're digging
 - **Structure finder** — finds Crystal Hollows structures by the blocks and NPCs around you, small ones like Key Guardian

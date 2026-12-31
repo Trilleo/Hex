@@ -31,8 +31,9 @@ class ProtectDecision(private val kindOf: (String) -> String = { it }) {
         here: Here,
         held: ItemIdentity?,
         lockOn: Boolean,
+        below: Boolean = false,
     ): Verdict {
-        if (rules.any { it.protects(blockId, here, held) }) return Verdict.RULE
+        if (rules.any { it.protects(blockId, here, held, below) }) return Verdict.RULE
         if (!lockOn) return Verdict.ALLOW
         val kind = kindOf(blockId)
         val current = locked
@@ -43,8 +44,31 @@ class ProtectDecision(private val kindOf: (String) -> String = { it }) {
         return if (current == kind) Verdict.ALLOW else Verdict.LOCK
     }
 
+    /**
+     * Whether a rule for the ground refuses a block that is lower than the player's feet.
+     *
+     * Asked about a break already under way, which [decide] allowed when it started: the player can step up onto the
+     * very block they are breaking. Leaves the lock alone, since nothing new is being started.
+     */
+    fun refusesGround(blockId: String, rules: List<ProtectRule>, here: Here, held: ItemIdentity?): Boolean =
+        rules.any { it.belowFeet && it.protects(blockId, here, held, below = true) }
+
     /** Attack was released (or the world changed): the next press locks afresh. */
     fun release() {
         locked = null
+    }
+
+    companion object {
+        /** Standing on a block puts the feet exactly on its top, give or take rounding. */
+        private const val EPSILON = 1.0e-3
+
+        /**
+         * Whether a block at height [blockY] is lower than feet at [feetY].
+         *
+         * @param height how tall the block is, `0.5` for a slab. That is what tells the slab the player stands on from
+         *   the full block beside it. A fence counts as `1.0`, however far up it stops the player.
+         */
+        fun isBelowFeet(blockY: Int, height: Double, feetY: Double): Boolean =
+            blockY + height.coerceAtMost(1.0) <= feetY + EPSILON
     }
 }

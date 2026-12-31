@@ -4,6 +4,9 @@ Choose block types you never want to break by accident, and Hex refuses to start
 or your crosshair slides onto one while you hold attack. Melon stems while farming melons, the chest beside your
 minion, farmland under your crops: they stay put however wild the swing.
 
+A rule can also protect [the ground below your feet](#ground-protection), so that powder grinding in the Crystal Hollows
+leaves no holes in your path.
+
 Lock-on mining goes further without any list: once you start mining one kind of block, holding attack breaks only
 that kind until you let go.
 
@@ -24,14 +27,16 @@ Block Protection** under Options → Controls → **Hex**.
 A rule made from a block you are looking at starts on the island you are standing on; set **Location** to
 **Anywhere** to protect the block everywhere. If a rule already has that block, Hex opens that rule instead of making a second one.
 
-The presets are **Crop stems** (melon and pumpkin stems, attached or not), **Farmland**, and **Storage** (chests,
-trapped chests, barrels, ender chests, hoppers).
+The presets are **Crop stems** (melon and pumpkin stems, attached or not), **Farmland**, **Storage** (chests, trapped
+chests, barrels, ender chests, hoppers), and [**Ground**](#ground-protection) (every block below your feet, in the Crystal
+Hollows).
 
 ## Settings per rule
 
 | Setting                | What it does                                                                                 |
 |------------------------|----------------------------------------------------------------------------------------------|
 | **Blocks (n)…**        | Opens the block picker — the same one [Block highlight](Block-Highlight) uses. Search, click to add or remove |
+| **Only below your feet** | The rule only protects blocks lower than your feet. With no blocks chosen, that is every block down there. Off by default |
 | **Location**           | The islands or areas the rule protects in, from the [location picker](Location-Picker)       |
 | **Only while holding** | The rule only protects while your main hand holds one of these items. With none, it protects whatever you hold |
 
@@ -40,6 +45,25 @@ item such as any diamond hoe. The **Add held item** button in the rule editor ad
 protect stems only while farming with your melon tool and leave them breakable otherwise.
 
 The editor's **Add this block** adds the block under your crosshair to the rule without leaving the screen.
+
+## Ground protection
+
+When you grind powder, you tunnel through Hard Stone and open the treasure chests that turn up. A block you break in the
+Crystal Hollows stays broken, so one swing at the floor leaves a hole to fall into.
+
+Add the **Ground** preset, from **Presets…** or with `/hexa protect preset ground`, and you cannot break any block lower
+than your feet:
+
+- That covers the block you stand on and the floor further ahead. Blocks level with your feet and above break as usual.
+- On a slab or another low block, the block you stand on is protected and the full block beside it is not.
+- If you step up onto a block you are already breaking, Hex stops breaking it.
+
+The preset works in the Crystal Hollows only. Edit the rule to change its **Location**, to protect only some blocks, or to
+have it work only while you hold your drill. To dig down, switch the rule off with ✔/✖ in the list.
+
+> **Mining Spread and Pickobulus are not covered.** Hex can only stop breaks you start yourself, and these break blocks
+> for you. Mining Spread leaves the blocks beneath your feet alone as long as you are not looking downwards, so keep your
+> crosshair level or higher where you can.
 
 ## Lock-on mining
 
@@ -80,7 +104,7 @@ toggle attack off.
 
 ```
 /hexa protect add [name]      — protect the block under your crosshair, then open the rule
-/hexa protect preset <name>   — add a ready-made rule: stems, farmland or storage
+/hexa protect preset <name>   — add a ready-made rule: stems, farmland, storage or ground
 /hexa protect presets         — open the presets screen
 /hexa protect list            — every rule, and whether lock-on mining is on
 /hexa protect edit            — open the rules list

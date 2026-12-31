@@ -65,8 +65,8 @@ object BlockProtectConfig {
     /** The rule with this (already lowercased) name, or null. */
     fun byName(name: String): ProtectRule? = settings.rules.firstOrNull { it.name == name }
 
-    /** The first rule already naming block [id], or null. */
-    fun ruleNaming(id: String): ProtectRule? = settings.rules.firstOrNull { id in it.blocks }
+    /** The first rule already naming block [id], or null. One for the ground leaves the block unprotected elsewhere. */
+    fun ruleNaming(id: String): ProtectRule? = settings.rules.firstOrNull { !it.belowFeet && id in it.blocks }
 
     /** A name like [wanted] that no rule other than [except] already holds, suffixed if it has to be. */
     fun uniqueName(wanted: String, except: ProtectRule? = null): String {

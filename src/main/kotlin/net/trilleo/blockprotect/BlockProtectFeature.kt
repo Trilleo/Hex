@@ -5,14 +5,19 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.core.BlockPos
+import net.minecraft.core.Direction
 import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.phys.BlockHitResult
+import net.minecraft.world.phys.HitResult
 import net.trilleo.Hex
 import net.trilleo.blockhighlight.BlockHighlightCapture
 import net.trilleo.blockhighlight.BlockIds
@@ -32,14 +37,19 @@ import net.trilleo.util.Notify
 import java.util.*
 
 /**
- * Stops the player breaking blocks they did not mean to: block types named by a rule, and — with lock-on mining
- * — any block of another kind than the one the current attack press started on.
+ * Stops the player breaking blocks they did not mean to: block types named by a rule, the ground below their feet, and
+ * — with lock-on mining — any block of another kind than the one the current attack press started on.
  *
  * **How a break is stopped.** Fabric's [AttackBlockCallback] fires at the head of
  * `MultiPlayerGameMode.startDestroyBlock`, and returning `FAIL` there cancels it before the start-destroy packet
  * is sent. Vanilla's `continueDestroyBlock` calls `startDestroyBlock` again whenever the crosshair lands on a new
  * block while attack is held, so the one hook covers both a fresh click and the crosshair drifting mid-swing.
  * Nothing reaches the server, and nothing about it needs the server's help.
+ *
+ * What that hook never sees is a break already under way, and for a rule about the ground the answer changes as the
+ * player moves: they can step up onto the block they are breaking. [ClientPreAttackCallback] is asked every tick attack
+ * is held, and cancelling there has the client send the server an abort. It has to be refused every tick rather than
+ * once, because vanilla remembers the block and would otherwise carry on with it a tick later.
  *
  * Like [net.trilleo.blockhighlight.BlockHighlightFeature], [enabled] stays `true` and behaviour is gated on
  * [BlockProtectConfig.active], so the tab and its switch never disappear.
@@ -60,6 +70,8 @@ object BlockProtectFeature : Feature {
             // The callback also fires on the integrated server in singleplayer; only the client's own swing counts.
             if (level is ClientLevel && refuses(player, level, pos)) InteractionResult.FAIL else InteractionResult.PASS
         }
+        // Only while attack is held: a fresh click starts a break, which the hook above answers, and still swings.
+        ClientPreAttackCallback.EVENT.register { client, player, clicks -> clicks == 0 && targetIsGround(client, player) }
     }
 
     private fun registerKey(translationKey: String): KeyMapping =
@@ -84,18 +96,50 @@ object BlockProtectFeature : Feature {
 
     /** Whether the client must not start breaking the block at [pos]. */
     private fun refuses(player: Player, level: ClientLevel, pos: BlockPos): Boolean {
-        if (!BlockProtectConfig.active) return false
+        if (!guarding()) return false
         val settings = BlockProtectConfig.settings
-        if (settings.skyblockOnly && !SkyblockLocation.onSkyblock) return false
         val state = level.getBlockState(pos)
         if (state.isAir) return false
 
-        val blockId = BlockIds.idOf(state.block)
-        // Reading the Skyblock id copies the item's tag, so only pay for it when some rule asks what is held.
-        val asked = settings.rules.any { it.enabled && it.heldItems.isNotEmpty() }
-        val held = if (asked) ItemIdentity.of(player.mainHandItem) else null
-        val verdict = decision.decide(blockId, settings.rules, SkyblockLocation.here, held, settings.lockOn)
+        val below = protectsGround() && isBelowFeet(player, level, pos, state)
+        val verdict = decision.decide(
+            BlockIds.idOf(state.block), settings.rules, SkyblockLocation.here, heldBy(player), settings.lockOn, below,
+        )
         return verdict != ProtectDecision.Verdict.ALLOW
+    }
+
+    /** Whether the block under the crosshair has become ground that a rule protects, so that breaking it must stop. */
+    private fun targetIsGround(client: Minecraft, player: Player): Boolean {
+        if (!guarding() || !protectsGround()) return false
+        val level = client.level ?: return false
+        val hit = client.hitResult as? BlockHitResult ?: return false
+        if (hit.type != HitResult.Type.BLOCK) return false
+        val state = level.getBlockState(hit.blockPos)
+        if (state.isAir || !isBelowFeet(player, level, hit.blockPos, state)) return false
+        val rules = BlockProtectConfig.settings.rules
+        return decision.refusesGround(BlockIds.idOf(state.block), rules, SkyblockLocation.here, heldBy(player))
+    }
+
+    private fun guarding(): Boolean =
+        BlockProtectConfig.active && (!BlockProtectConfig.settings.skyblockOnly || SkyblockLocation.onSkyblock)
+
+    private fun protectsGround(): Boolean = BlockProtectConfig.settings.rules.any { it.enabled && it.belowFeet }
+
+    /**
+     * What the main hand holds, or null when no rule asks: reading the Skyblock id copies the item's tag, so it is only
+     * paid for when it matters.
+     */
+    private fun heldBy(player: Player): ItemIdentity? {
+        val asked = BlockProtectConfig.settings.rules.any { it.enabled && it.heldItems.isNotEmpty() }
+        return if (asked) ItemIdentity.of(player.mainHandItem) else null
+    }
+
+    private fun isBelowFeet(player: Player, level: ClientLevel, pos: BlockPos, state: BlockState): Boolean {
+        // What the player stands on is the collision shape, which on soul sand is lower than the block looks. Grass and
+        // the like have none, and are as tall as they look.
+        val shape = state.getCollisionShape(level, pos).takeUnless { it.isEmpty } ?: state.getShape(level, pos)
+        val height = if (shape.isEmpty) 1.0 else shape.max(Direction.Axis.Y)
+        return ProtectDecision.isBelowFeet(pos.y, height, player.y)
     }
 
     // ---- capture -----------------------------------------------------------------------------------------

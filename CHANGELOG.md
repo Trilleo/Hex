@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Improvements
+
+#### Block Protection
+
++ Added **Only below your feet** to block protection rules: a stray swing no longer digs a hole in the floor you walk on.
+    + The new **Ground** preset turns it on for every block in the Crystal Hollows, for powder grinding. You can change
+      where it applies, or have it work only while you hold your drill.
+    + It also stops a block you are already breaking once you step up onto it.
+    + Blocks that Mining Spread or Pickobulus break for you are not covered.
+
 ### Technical Details
 
 #### Documentation

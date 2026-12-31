@@ -938,7 +938,8 @@ matching blocks keeps only the first 1024; the list says so when that happens.
 
 Choose block types you never want to break by accident, and Hex refuses to start breaking them — whether you click one
 or your crosshair slides onto one while you hold attack. Melon stems while farming, the chest beside your minion,
-farmland under your crops stay put however wild the swing.
+farmland under your crops stay put however wild the swing. A rule can also protect the ground below your feet, so that
+powder grinding leaves no holes in your path.
 
 Open the list from the **Block Protection** tab of `/hexa config`, with `/hexa protect edit`, or by binding **Open
 Block Protection** under Options → Controls → **Hex**.
@@ -948,17 +949,32 @@ Block Protection** under Options → Controls → **Hex**.
 - **Look at a block** and press **Add this** in the list, run `/hexa protect add`, or bind **Protect Block You Look
   At**. Hex makes a rule for that block, named after it and set to the island you are on, and opens it. If a rule
   already has that block, that rule opens instead.
-- **Presets…** offers **Crop stems**, **Farmland** and **Storage** (chests, barrels, ender chests, hoppers).
-  `/hexa protect preset stems` does the same from chat.
+- **Presets…** offers **Crop stems**, **Farmland**, **Storage** (chests, barrels, ender chests, hoppers) and
+  [**Ground**](#ground-protection). `/hexa protect preset stems` does the same from chat.
 - **Add empty** makes a blank rule for you to fill in.
 
 ### Settings per rule
 
 - **Blocks** — opens the same block picker as block highlight: search, click to add or remove.
+- **Only below your feet** — the rule only protects blocks lower than your feet. With no blocks chosen, that is every
+  block down there. Off by default.
 - **Location** — the islands or areas the rule protects in, from the [location picker](#location-picker).
 - **Only while holding** — the rule only protects while your main hand holds one of these items, chosen in the
   [item picker](#item-picker): every copy of an item, one copy of yours, or a Minecraft item such as any diamond hoe. With
   no item it protects whatever you hold. **Add held item** in the editor adds what is in your hand.
+
+### Ground protection
+
+A block you break in the Crystal Hollows stays broken, so one swing at the floor leaves a hole to fall into. The
+**Ground** preset stops that: while its rule is on, you cannot break any block lower than your feet, whether it is the one
+you stand on or the floor further ahead. Blocks level with your feet and above break as usual, and a block you are already
+breaking is let go once you step up onto it.
+
+The preset works in the Crystal Hollows only. Change its **Location** to use it elsewhere, or add your drill under **Only
+while holding**. To dig down, switch the rule off with ✔/✖ in the list.
+
+Hex can only stop breaks you start yourself. **Mining Spread** and **Pickobulus** break blocks for you, and may still take
+some of the floor. Mining Spread leaves the blocks beneath your feet alone as long as you are not looking downwards.
 
 ### Lock-on mining
 

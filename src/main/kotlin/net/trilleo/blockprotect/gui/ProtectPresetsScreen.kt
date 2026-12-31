@@ -38,8 +38,7 @@ class ProtectPresetsScreen(private val parent: Screen?) :
                 val label = Component.empty()
                     .append(if (added) Component.literal("✔ ") else Component.empty())
                     .append(preset.title)
-                val tooltip = Component.literal(preset.blocks.joinToString("\n") { it.removePrefix("minecraft:") })
-                action(label, tooltip) {
+                action(label, preset.description) {
                     BlockProtectFeature.install(minecraft, preset.toRule(), openEditor = false)
                     rebuild()
                 }

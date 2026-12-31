@@ -36,7 +36,7 @@ nothing to install for your friends, your guild, or Hypixel. It sends your data 
 | [Regions](Regions)                         | Areas you draw that announce themselves when you walk in                |
 | [Entity highlight](Entity-Highlight)       | Mobs you pick, lit up in your colour, announcing themselves when new    |
 | [Block highlight](Block-Highlight)         | Block types you pick, outlined or merged into dots, with alerts for new ones |
-| [Block protection](Block-Protection)       | Blocks you pick can't be broken by a stray swing; lock-on mining       |
+| [Block protection](Block-Protection)       | Blocks you pick, or the floor, can't be broken by a stray swing; lock-on mining |
 | [Scatha tunnels](Scatha-Tunnels)           | Fresh Hard Stone for your next scatha tunnel, no gemstones in the way   |
 | [Structure finder](Structure-Finder)       | The structures of the Crystal Hollows, small ones included, and a map   |
 | [World cache](World-Cache)                 | Remembers blocks after they unload, and lobbies you come back to        |

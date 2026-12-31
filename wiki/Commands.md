@@ -215,6 +215,7 @@ opened instead:
 ```
 /hexa protect add my stems
 /hexa protect preset storage
+/hexa protect preset ground
 ```
 
 See [Block protection](Block-Protection).
